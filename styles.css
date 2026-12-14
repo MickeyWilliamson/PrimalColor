@@ -4251,6 +4251,12 @@ body[data-theme="light"] .daily-streak-pill {
   color: #6e4e00;
 }
 
+body[data-theme="light"] .daily-cta.completed .daily-streak-pill {
+  background: rgba(22, 163, 74, 0.16);
+  border-color: rgba(22, 163, 74, 0.55);
+  color: #15803d;
+}
+
 body[data-theme="light"] .online-cta,
 body[data-theme="light"] .tutorial-cta {
   background: rgba(255, 255, 255, 0.9);
