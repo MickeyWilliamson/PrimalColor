@@ -20,6 +20,7 @@ function createEmptyProgress() {
     totals: {
       matches: 0,
       wins: 0,
+      duelWins: 0,
       captures: 0,
       upgrades: 0,
       overdrives: 0,
@@ -65,6 +66,7 @@ export function loadProgress() {
       totals: {
         matches: Number(parsed.totals?.matches) || 0,
         wins: Number(parsed.totals?.wins) || 0,
+        duelWins: Number(parsed.totals?.duelWins) || 0,
         captures: Number(parsed.totals?.captures) || 0,
         upgrades: Number(parsed.totals?.upgrades) || 0,
         overdrives: Number(parsed.totals?.overdrives) || 0,
@@ -190,6 +192,7 @@ export function getMapBest(progress, mapId) {
  */
 export function recordMatchResult({
   mapId,
+  mode = '3way',
   difficulty = 'normal',
   victory = false,
   stars = 0,
@@ -207,6 +210,9 @@ export function recordMatchResult({
   progress.totals.captures += Math.max(0, Number(captures) || 0);
   progress.totals.upgrades += Math.max(0, Number(upgrades) || 0);
   progress.totals.overdrives += Math.max(0, Number(overdrives) || 0);
+  if (victory && mode === '1v1') {
+    progress.totals.duelWins = (Number(progress.totals.duelWins) || 0) + 1;
+  }
 
   let isNewBest = false;
   let bestTime = null;
@@ -272,12 +278,15 @@ export function recordMatchResult({
 
 export const SETTINGS_STORAGE_KEY = 'primal_color_settings_v2';
 
+const VALID_BG_STYLES = ['blank', 'minimal', 'normal', 'vibrant'];
+
 const DEFAULT_SETTINGS = {
   sfxVolume: 0.55,
   ambientVolume: 0.45,
   hapticsEnabled: true,
   muted: false,
-  backgroundStyle: 'vibrant', // 'vibrant' | 'minimal'
+  theme: 'dark', // 'dark' | 'light'
+  backgroundStyle: 'normal', // 'blank' | 'minimal' | 'normal' | 'vibrant'
   colorblindMode: false,
   playerName: '',
 };
@@ -290,6 +299,9 @@ export function loadSettings() {
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SETTINGS };
+    const bgStyle = VALID_BG_STYLES.includes(parsed.backgroundStyle)
+      ? parsed.backgroundStyle
+      : DEFAULT_SETTINGS.backgroundStyle;
     return {
       sfxVolume:
         typeof parsed.sfxVolume === 'number'
@@ -304,7 +316,8 @@ export function loadSettings() {
           ? parsed.hapticsEnabled
           : DEFAULT_SETTINGS.hapticsEnabled,
       muted: typeof parsed.muted === 'boolean' ? parsed.muted : DEFAULT_SETTINGS.muted,
-      backgroundStyle: parsed.backgroundStyle === 'minimal' ? 'minimal' : 'vibrant',
+      theme: parsed.theme === 'light' ? 'light' : 'dark',
+      backgroundStyle: bgStyle,
       colorblindMode: Boolean(parsed.colorblindMode),
       playerName: typeof parsed.playerName === 'string' ? parsed.playerName.slice(0, 14) : '',
     };
@@ -314,10 +327,8 @@ export function loadSettings() {
 }
 
 export function saveSettings(partial = {}) {
-  const next = {
-    ...loadSettings(),
-    ...partial,
-  };
+  const prev = loadSettings();
+  const next = { ...prev, ...partial };
   const storage = getStorage();
   if (storage) {
     try {

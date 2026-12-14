@@ -801,13 +801,31 @@
             </div>
 
             <div class="setting-row">
-              <span>Background Style</span>
-              <div id="bg-style-picker" class="mini-seg" role="radiogroup" aria-label="Background style">
-                <button type="button" class="mini-seg-btn active" data-bg-style="vibrant" role="radio" aria-checked="true">
-                  Vibrant
+              <span>Theme</span>
+              <div id="theme-picker" class="mini-seg" role="radiogroup" aria-label="Color theme">
+                <button type="button" class="mini-seg-btn active" data-theme="dark" role="radio" aria-checked="true">
+                  Dark
+                </button>
+                <button type="button" class="mini-seg-btn" data-theme="light" role="radio" aria-checked="false">
+                  Light
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row setting-row-stack-sm">
+              <span>Background</span>
+              <div id="bg-style-picker" class="mini-seg mini-seg-4" role="radiogroup" aria-label="Background style">
+                <button type="button" class="mini-seg-btn" data-bg-style="blank" role="radio" aria-checked="false">
+                  Blank
                 </button>
                 <button type="button" class="mini-seg-btn" data-bg-style="minimal" role="radio" aria-checked="false">
                   Minimal
+                </button>
+                <button type="button" class="mini-seg-btn active" data-bg-style="normal" role="radio" aria-checked="true">
+                  Normal
+                </button>
+                <button type="button" class="mini-seg-btn" data-bg-style="vibrant" role="radio" aria-checked="false">
+                  Vibrant
                 </button>
               </div>
             </div>

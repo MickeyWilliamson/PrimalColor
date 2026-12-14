@@ -77,7 +77,8 @@ const state = {
   introCountdown: 0,
   introFightAnnounced: false,
   lastWinShareData: null,
-  backgroundStyle: 'vibrant',
+  theme: 'dark',
+  backgroundStyle: 'normal',
   colorblindMode: false,
   sim: null,
   accumulator: 0,
@@ -201,6 +202,7 @@ const colorPickerEl = document.getElementById('color-picker');
 const modePickerEl = document.getElementById('mode-picker');
 const mapPickerEl = document.getElementById('map-picker');
 const difficultyPickerEl = document.getElementById('difficulty-picker');
+const themePickerEl = document.getElementById('theme-picker');
 const bgStylePickerEl = document.getElementById('bg-style-picker');
 const speedPickerEl = document.getElementById('speed-picker');
 const ratioPickerEl = document.getElementById('ratio-picker');
@@ -1470,6 +1472,7 @@ function showGameOver() {
   if (!state.isOnline) {
     rec = recordMatchResult({
       mapId: state.mapId,
+      mode: state.matchMode,
       difficulty: state.difficulty,
       victory: isWin,
       stars,
@@ -2039,8 +2042,27 @@ function updateHapticsUI(enabled) {
   btnHapticsToggle.textContent = enabled ? 'ON' : 'OFF';
 }
 
+function updateThemeUI(theme) {
+  const safe = theme === 'light' ? 'light' : 'dark';
+  state.theme = safe;
+  document.body.dataset.theme = safe;
+  renderer.setTheme(safe);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', safe === 'light' ? '#F4F5F8' : '#05070E');
+  }
+  if (themePickerEl) {
+    themePickerEl.querySelectorAll('.mini-seg-btn').forEach((btn) => {
+      const active = btn.dataset.theme === safe;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', String(active));
+    });
+  }
+}
+
 function updateBackgroundStyleUI(style) {
-  const safe = style === 'minimal' ? 'minimal' : 'vibrant';
+  const valid = ['blank', 'minimal', 'normal', 'vibrant'];
+  const safe = valid.includes(style) ? style : 'normal';
   state.backgroundStyle = safe;
   renderer.setBackgroundStyle(safe);
   if (bgStylePickerEl) {
@@ -2070,6 +2092,7 @@ function applySavedSettings() {
   audio.setAmbientVolume(saved.ambientVolume);
   audio.setMuted(saved.muted);
   pointer.setHapticsEnabled(saved.hapticsEnabled);
+  updateThemeUI(saved.theme);
   updateBackgroundStyleUI(saved.backgroundStyle);
   updateColorblindUI(saved.colorblindMode);
   state.playerName = saved.playerName || '';
@@ -2108,12 +2131,25 @@ if (btnHapticsToggle) {
   });
 }
 
+if (themePickerEl) {
+  themePickerEl.querySelectorAll('.mini-seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.unlock();
+      audio.playUiClick();
+      const next = btn.dataset.theme === 'light' ? 'light' : 'dark';
+      updateThemeUI(next);
+      saveSettings({ theme: next });
+    });
+  });
+}
+
 if (bgStylePickerEl) {
   bgStylePickerEl.querySelectorAll('.mini-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       audio.unlock();
       audio.playUiClick();
-      const next = btn.dataset.bgStyle === 'minimal' ? 'minimal' : 'vibrant';
+      const valid = ['blank', 'minimal', 'normal', 'vibrant'];
+      const next = valid.includes(btn.dataset.bgStyle) ? btn.dataset.bgStyle : 'normal';
       updateBackgroundStyleUI(next);
       saveSettings({ backgroundStyle: next });
     });
