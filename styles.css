@@ -3963,13 +3963,96 @@ body[data-theme="light"] .arena-card,
 body[data-theme="light"] .mini-seg,
 body[data-theme="light"] .toggle-pill,
 body[data-theme="light"] .glass-btn,
-body[data-theme="light"] .setting-row,
 body[data-theme="light"] .stat-box,
-body[data-theme="light"] .guide-card,
 body[data-theme="light"] .mp-input,
 body[data-theme="light"] .mp-select {
   background: rgba(255, 255, 255, 0.86);
   border-color: rgba(15, 23, 42, 0.15);
+  color: #0f172a;
+}
+
+body[data-theme="light"] .setting-row {
+  background: rgba(15, 23, 42, 0.035);
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #0f172a;
+}
+
+/* Light Mode Tutorial Card & Checklist */
+body[data-theme="light"] .tut-step-title,
+body[data-theme="light"] .tut-instruction {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .tut-skip-btn {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #334155;
+}
+
+body[data-theme="light"] .tut-skip-btn:hover {
+  background: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+body[data-theme="light"] .tut-check-pill {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #334155;
+}
+
+body[data-theme="light"] .tut-check-pill.done {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.55);
+  color: #15803d;
+}
+
+/* Light Mode Field Guide Cards & Controls */
+body[data-theme="light"] .guide-equality-note {
+  color: rgba(15, 23, 42, 0.72);
+}
+
+body[data-theme="light"] .v-card,
+body[data-theme="light"] .ctrl-item {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+body[data-theme="light"] .v-card strong,
+body[data-theme="light"] .ctrl-item strong {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .v-sub,
+body[data-theme="light"] .ctrl-item {
+  color: rgba(15, 23, 42, 0.74);
+}
+
+body[data-theme="light"] .v-tag {
+  background: color-mix(in srgb, var(--accent) 14%, rgba(255, 255, 255, 0.88));
+  border-color: color-mix(in srgb, var(--accent) 45%, rgba(15, 23, 42, 0.18));
+  color: #0f172a;
+}
+
+body[data-theme="light"] .overdrive-card {
+  background: linear-gradient(
+    120deg,
+    rgba(255, 217, 26, 0.18),
+    rgba(255, 51, 71, 0.08),
+    rgba(26, 140, 255, 0.1)
+  );
+  border-color: rgba(181, 132, 0, 0.42);
+}
+
+body[data-theme="light"] .od-stat {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(181, 132, 0, 0.45);
+  color: #6e4e00;
+}
+
+body[data-theme="light"] .ctrl-item kbd {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.22);
   color: #0f172a;
 }
 
