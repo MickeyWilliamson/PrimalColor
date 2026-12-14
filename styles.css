@@ -4181,6 +4181,72 @@ body[data-theme="light"] .share-result-btn {
   color: #6e4e00;
 }
 
+/* Light Mode Send Feedback Modal */
+body[data-theme="light"] .feedback-cat-btn {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #334155;
+}
+
+body[data-theme="light"] .feedback-cat-btn:hover {
+  border-color: rgba(15, 23, 42, 0.3);
+  color: #0f172a;
+}
+
+body[data-theme="light"] .feedback-cat-btn.cat-red.active {
+  background: rgba(255, 51, 71, 0.14);
+  border-color: #d92638;
+  color: #991b1b;
+  box-shadow: 0 2px 12px rgba(255, 51, 71, 0.18);
+}
+
+body[data-theme="light"] .feedback-cat-btn.cat-yellow.active {
+  background: rgba(255, 217, 26, 0.28);
+  border-color: #b58400;
+  color: #6e4e00;
+  box-shadow: 0 2px 12px rgba(181, 132, 0, 0.18);
+}
+
+body[data-theme="light"] .feedback-cat-btn.cat-blue.active {
+  background: rgba(26, 140, 255, 0.15);
+  border-color: #126fd6;
+  color: #0c4a8f;
+  box-shadow: 0 2px 12px rgba(26, 140, 255, 0.18);
+}
+
+body[data-theme="light"] .feedback-diag {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.1);
+  color: rgba(15, 23, 42, 0.72);
+}
+
+body[data-theme="light"] .feedback-status {
+  background: rgba(26, 140, 255, 0.12);
+  border-color: rgba(18, 111, 214, 0.4);
+  color: #0c4a8f;
+}
+
+body[data-theme="light"] .feedback-status.is-error {
+  background: rgba(255, 51, 71, 0.12);
+  border-color: rgba(217, 38, 56, 0.45);
+  color: #991b1b;
+}
+
+body[data-theme="light"] .feedback-fallback {
+  background: rgba(255, 217, 26, 0.16);
+  border-color: rgba(181, 132, 0, 0.4);
+}
+
+body[data-theme="light"] .feedback-fallback-text {
+  color: #6e4e00;
+}
+
+body[data-theme="light"] .feedback-success-mark {
+  background: rgba(26, 140, 255, 0.14);
+  border-color: #126fd6;
+  color: #0c4a8f;
+}
+
 
 /* ==========================================================================
    Hybrid Drop-In Brand Assets (assets/brand/manifest.json)
