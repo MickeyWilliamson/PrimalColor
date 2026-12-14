@@ -2100,9 +2100,15 @@ function applySavedSettings() {
 
   const sfxPct = Math.round(saved.sfxVolume * 100);
   const ambPct = Math.round(saved.ambientVolume * 100);
-  if (sliderVolume) sliderVolume.value = String(sfxPct);
+  if (sliderVolume) {
+    sliderVolume.value = String(sfxPct);
+    sliderVolume.style.setProperty('--slider-pct', `${sfxPct}%`);
+  }
   if (labelVolume) labelVolume.textContent = `${sfxPct}%`;
-  if (sliderAmbient) sliderAmbient.value = String(ambPct);
+  if (sliderAmbient) {
+    sliderAmbient.value = String(ambPct);
+    sliderAmbient.style.setProperty('--slider-pct', `${ambPct}%`);
+  }
   if (labelAmbient) labelAmbient.textContent = `${ambPct}%`;
   updateHapticsUI(saved.hapticsEnabled);
   updateMuteUI();
@@ -2170,6 +2176,7 @@ if (sliderVolume) {
   sliderVolume.addEventListener('input', () => {
     audio.unlock();
     const pct = Number(sliderVolume.value);
+    sliderVolume.style.setProperty('--slider-pct', `${pct}%`);
     if (labelVolume) labelVolume.textContent = `${pct}%`;
     audio.setSfxVolume(pct / 100);
     if (pct > 0 && audio.muted) {
@@ -2184,6 +2191,7 @@ if (sliderAmbient) {
   sliderAmbient.addEventListener('input', () => {
     audio.unlock();
     const pct = Number(sliderAmbient.value);
+    sliderAmbient.style.setProperty('--slider-pct', `${pct}%`);
     if (labelAmbient) labelAmbient.textContent = `${pct}%`;
     audio.setAmbientVolume(pct / 100);
     if (pct > 0 && audio.muted) {
