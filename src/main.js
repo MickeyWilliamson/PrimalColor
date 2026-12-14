@@ -3105,11 +3105,23 @@ function initPwa() {
   const updateBannerEl = document.getElementById('pwa-update-banner');
   const btnPwaUpdate = document.getElementById('btn-pwa-update');
   const btnPwaUpdateDismiss = document.getElementById('btn-pwa-update-dismiss');
+  const bootTimeMs = Date.now();
   let waitingWorker = null;
+  let userRequestedReload = false;
   let reloadingForUpdate = false;
 
-  const showUpdateBanner = (worker) => {
-    if (!worker || !updateBannerEl) return;
+  const isFreshBoot = () => Date.now() - bootTimeMs < 10000;
+
+  const handleWaitingWorker = (worker) => {
+    if (!worker) return;
+    // Because sw.js uses network-first for HTML/CSS/JS, a fresh page load already
+    // has the latest app code. Silently let the new SW take over cache management
+    // instead of showing a redundant "NEW VERSION READY" popup on startup.
+    if (isFreshBoot() && state.screen === 'start') {
+      worker.postMessage({ type: 'SKIP_WAITING' });
+      return;
+    }
+    if (!updateBannerEl) return;
     waitingWorker = worker;
     updateBannerEl.classList.remove('hidden');
   };
@@ -3118,6 +3130,7 @@ function initPwa() {
     btnPwaUpdate.addEventListener('click', () => {
       audio.unlock();
       audio.playUiClick();
+      userRequestedReload = true;
       if (waitingWorker) {
         btnPwaUpdate.disabled = true;
         btnPwaUpdate.textContent = 'UPDATING...';
@@ -3137,7 +3150,7 @@ function initPwa() {
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloadingForUpdate) return;
+      if (!userRequestedReload || reloadingForUpdate) return;
       reloadingForUpdate = true;
       window.location.reload();
     });
@@ -3147,16 +3160,23 @@ function initPwa() {
         .register('./sw.js', { scope: './' })
         .then((reg) => {
           if (reg.waiting && navigator.serviceWorker.controller) {
-            showUpdateBanner(reg.waiting);
+            handleWaitingWorker(reg.waiting);
           }
           reg.addEventListener('updatefound', () => {
             const installing = reg.installing;
             if (!installing) return;
             installing.addEventListener('statechange', () => {
               if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                showUpdateBanner(installing);
+                handleWaitingWorker(installing);
               }
             });
+          });
+
+          // Check for genuine updates when returning to a long-lived backgrounded tab/PWA
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              reg.update().catch(() => {});
+            }
           });
         })
         .catch(() => {

@@ -4408,6 +4408,28 @@ body[data-theme="light"] .feedback-success-mark {
   color: #0c4a8f;
 }
 
+/* Light Mode PWA Update Banner */
+body[data-theme="light"] .pwa-update-banner {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16), 0 0 18px rgba(26, 140, 255, 0.14);
+}
+
+body[data-theme="light"] .pwa-update-text {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .pwa-update-dismiss {
+  border-color: rgba(15, 23, 42, 0.16);
+  background: rgba(15, 23, 42, 0.06);
+  color: #334155;
+}
+
+body[data-theme="light"] .pwa-update-dismiss:hover {
+  background: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
 
 /* ==========================================================================
    Hybrid Drop-In Brand Assets (assets/brand/manifest.json)
