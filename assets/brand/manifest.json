@@ -1,0 +1,7 @@
+{
+  "_comment": "Replace null with filenames in assets/brand/ (or assets/fonts/ for customFont) to swap in your handmade Affinity title, emblem, or font. Set back to null anytime to revert.",
+  "titleWordmark": null,
+  "emblem": null,
+  "hideGeoAccent": false,
+  "customFont": null
+}

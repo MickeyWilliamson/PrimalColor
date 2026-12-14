@@ -11,6 +11,8 @@ const CORE_ASSETS = [
   './index.html',
   './styles.css',
   './manifest.webmanifest',
+  './assets/audio/manifest.json',
+  './assets/brand/manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

@@ -27,7 +27,7 @@ const AMBIENT_BASS = [73.42, 55.0, 61.74, 49.0];
 const AMBIENT_STEP_MS = 288; // ~104 BPM 8th-note grid
 
 export class SynthAudio {
-  constructor() {
+  constructor(options = {}) {
     this.ctx = null;
     this.masterGain = null;
     this.sfxGain = null;
@@ -42,13 +42,28 @@ export class SynthAudio {
     this.muted = false;
     this.musicEnabled = true;
     this.ambientActive = false;
+    this.menuAmbientActive = false;
     this.ambientIntensity = 0; // 0..1 combat heat
     this.tabHidden = false;
 
     this._ambientTimer = null;
     this._ambientStep = 0;
 
-    // Rate limiters to prevent voice flooding during huge 3-way brawls
+    // Hybrid drop-in handmade audio assets (assets/audio/manifest.json)
+    this.manifestUrl = options.manifestUrl || './assets/audio/manifest.json';
+    this.audioBaseUrl = options.audioBaseUrl || './assets/audio/';
+    this._manifestEntries = null;
+    this._manifestLoading = null;
+    this._customBuffers = new Map(); // slotName -> AudioBuffer[]
+    this._customLastIdx = new Map(); // slotName -> last variation index
+    this._decodingSlots = new Set();
+    this._battleLoopNode = null;
+    this._battleLoopFilter = null;
+    this._battleLoopGain = null;
+    this._menuLoopNode = null;
+    this._menuLoopGain = null;
+
+    // Rate limiters to prevent voice flooding during huge battles
     this.lastClashAt = 0;
     this.lastShieldAt = 0;
     this.lastBeamAt = 0;
@@ -56,8 +71,153 @@ export class SynthAudio {
     this.lastPlayerCaptureAt = 0;
   }
 
+  /**
+   * Loads assets/audio/manifest.json once (zero extra fetches for null slots).
+   * Any non-null slot automatically decodes once Web Audio is unlocked and
+   * overrides the matching procedural synth sound; null slots fall back to synth.
+   */
+  async loadCustomManifest(manifestUrl = this.manifestUrl) {
+    if (this._manifestEntries) return this._manifestEntries;
+    if (this._manifestLoading) return this._manifestLoading;
+    if (typeof fetch !== 'function') return {};
+
+    this._manifestLoading = (async () => {
+      try {
+        const res = await fetch(manifestUrl, { cache: 'no-cache' });
+        if (!res.ok) {
+          this._manifestEntries = {};
+          return this._manifestEntries;
+        }
+        const raw = await res.json();
+        const entries = {};
+        if (raw && typeof raw === 'object') {
+          for (const [slot, val] of Object.entries(raw)) {
+            if (slot.startsWith('_') || !val) continue;
+            const list = Array.isArray(val) ? val : [val];
+            const clean = list
+              .filter((item) => typeof item === 'string' && item.trim().length > 0)
+              .map((item) => item.trim());
+            if (clean.length > 0) {
+              entries[slot] = clean;
+            }
+          }
+        }
+        this._manifestEntries = entries;
+        if (this.ctx) {
+          this._decodePendingCustomAudio();
+        }
+        return entries;
+      } catch {
+        this._manifestEntries = {};
+        return this._manifestEntries;
+      } finally {
+        this._manifestLoading = null;
+      }
+    })();
+
+    return this._manifestLoading;
+  }
+
+  _resolveAudioUrl(file) {
+    if (/^(https?:)?\/\//.test(file) || file.startsWith('./') || file.startsWith('/')) {
+      return file;
+    }
+    return `${this.audioBaseUrl}${file}`;
+  }
+
+  _decodePendingCustomAudio() {
+    if (!this.ctx || !this._manifestEntries || typeof fetch !== 'function') return;
+    for (const [slot, files] of Object.entries(this._manifestEntries)) {
+      if (this._customBuffers.has(slot) || this._decodingSlots.has(slot)) continue;
+      this._decodingSlots.add(slot);
+      Promise.all(
+        files.map(async (file) => {
+          try {
+            const res = await fetch(this._resolveAudioUrl(file));
+            if (!res.ok) return null;
+            const arrayBuf = await res.arrayBuffer();
+            if (!this.ctx) return null;
+            return await this.ctx.decodeAudioData(arrayBuf.slice(0));
+          } catch {
+            return null;
+          }
+        })
+      )
+        .then((decoded) => {
+          const valid = decoded.filter(Boolean);
+          if (valid.length > 0) {
+            this._customBuffers.set(slot, valid);
+            if (slot === 'ambient-battle' || slot === 'ambient-menu') {
+              this._syncAmbientLoop();
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          this._decodingSlots.delete(slot);
+        });
+    }
+  }
+
+  hasCustomSound(slot) {
+    const list = this._customBuffers.get(slot);
+    return Boolean(list && list.length > 0);
+  }
+
+  _pickCustomBuffer(slots) {
+    const list = Array.isArray(slots) ? slots : [slots];
+    for (let i = 0; i < list.length; i++) {
+      const slot = list[i];
+      const buffers = this._customBuffers.get(slot);
+      if (buffers && buffers.length > 0) {
+        let idx = 0;
+        if (buffers.length > 1) {
+          const prev = this._customLastIdx.get(slot);
+          idx = Math.floor(Math.random() * buffers.length);
+          if (idx === prev) {
+            idx = (idx + 1) % buffers.length;
+          }
+          this._customLastIdx.set(slot, idx);
+        }
+        return { slot, buffer: buffers[idx] };
+      }
+    }
+    return null;
+  }
+
+  _playCustom(
+    slots,
+    { gain = 0.72, pan = 0, playbackRate = 1, jitter = 0, sendWet = 0.08, bus = 'sfx' } = {}
+  ) {
+    if (bus === 'sfx' && this.sfxVolume <= 0.001) return false;
+    if (bus === 'ambient' && this.ambientVolume <= 0.001) return false;
+    const picked = this._pickCustomBuffer(slots);
+    if (!picked) return false;
+
+    const ctx = this._ensureGraph(true);
+    if (!ctx) return false;
+
+    const src = ctx.createBufferSource();
+    src.buffer = picked.buffer;
+    const rateJitter = jitter > 0 ? 1 + (Math.random() * 2 - 1) * jitter : 1;
+    src.playbackRate.value = Math.max(0.5, Math.min(2.0, playbackRate * rateJitter));
+
+    const env = ctx.createGain();
+    env.gain.value = Math.max(0.0001, gain);
+
+    src.connect(env);
+    this._connectOutput(env, pan, sendWet, bus);
+    src.start(ctx.currentTime);
+    return true;
+  }
+
   unlock() {
     this._ensureGraph(true);
+    if (!this._manifestEntries && !this._manifestLoading) {
+      this.loadCustomManifest();
+    } else if (this.ctx) {
+      this._decodePendingCustomAudio();
+    }
   }
 
   _syncBusGains() {
@@ -127,6 +287,9 @@ export class SynthAudio {
       this.compressor.connect(this.ctx.destination);
 
       this._buildNoiseBuffer();
+      if (this._manifestEntries) {
+        this._decodePendingCustomAudio();
+      }
     }
 
     if (this.ctx.state === 'suspended') {
@@ -171,6 +334,7 @@ export class SynthAudio {
   setMuted(muted) {
     this.muted = Boolean(muted);
     this._syncBusGains();
+    this._syncAmbientLoop();
   }
 
   setMusicEnabled(enabled) {
@@ -184,7 +348,19 @@ export class SynthAudio {
 
   setAmbientActive(active, intensity = 0) {
     this.ambientActive = Boolean(active);
+    if (this.ambientActive) {
+      this.menuAmbientActive = false;
+    }
     this.ambientIntensity = Math.max(0, Math.min(1, Number(intensity) || 0));
+    if (this._battleLoopFilter && this.ctx) {
+      const cutoff = 2200 + this.ambientIntensity * 11800;
+      this._battleLoopFilter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.22);
+    }
+    this._syncAmbientLoop();
+  }
+
+  setMenuAmbientActive(active) {
+    this.menuAmbientActive = Boolean(active);
     this._syncAmbientLoop();
   }
 
@@ -200,14 +376,99 @@ export class SynthAudio {
     this._syncAmbientLoop();
   }
 
+  _stopCustomLoop(kind) {
+    const nodeKey = kind === 'menu' ? '_menuLoopNode' : '_battleLoopNode';
+    const gainKey = kind === 'menu' ? '_menuLoopGain' : '_battleLoopGain';
+    const filterKey = kind === 'menu' ? null : '_battleLoopFilter';
+    const node = this[nodeKey];
+    const gain = this[gainKey];
+    if (node) {
+      try {
+        if (gain && this.ctx) {
+          const now = this.ctx.currentTime;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setTargetAtTime(0.0001, now, 0.08);
+          node.stop(now + 0.26);
+        } else {
+          node.stop();
+        }
+      } catch {
+        // Ignore already-stopped loop nodes
+      }
+    }
+    this[nodeKey] = null;
+    this[gainKey] = null;
+    if (filterKey) this[filterKey] = null;
+  }
+
+  _startCustomLoop(kind, buffer) {
+    const ctx = this._ensureGraph(false);
+    if (!ctx || !this.ambientGain) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(kind === 'menu' ? 0.65 : 0.85, now + 0.35);
+
+    if (kind === 'battle') {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2200 + this.ambientIntensity * 11800, now);
+      src.connect(filter);
+      filter.connect(gain);
+      this._battleLoopFilter = filter;
+      this._battleLoopNode = src;
+      this._battleLoopGain = gain;
+    } else {
+      src.connect(gain);
+      this._menuLoopNode = src;
+      this._menuLoopGain = gain;
+    }
+
+    gain.connect(this.ambientGain);
+    src.start(now);
+  }
+
   _syncAmbientLoop() {
-    const shouldRun =
-      this.ambientActive && this.musicEnabled && this.ambientVolume > 0.001 && !this.tabHidden;
-    if (shouldRun && !this._ambientTimer) {
-      this._ambientTimer = window.setInterval(() => this._tickAmbient(), AMBIENT_STEP_MS);
-    } else if (!shouldRun && this._ambientTimer) {
-      window.clearInterval(this._ambientTimer);
-      this._ambientTimer = null;
+    const canPlayAmbient =
+      this.musicEnabled && this.ambientVolume > 0.001 && !this.tabHidden && !this.muted;
+    const shouldRunBattle = this.ambientActive && canPlayAmbient;
+    const shouldRunMenu =
+      this.menuAmbientActive && !this.ambientActive && canPlayAmbient && this.hasCustomSound('ambient-menu');
+
+    // Battle loop: prefer handmade ambient-battle.mp3 if present, otherwise procedural pulse
+    if (shouldRunBattle && this.hasCustomSound('ambient-battle')) {
+      if (this._ambientTimer) {
+        window.clearInterval(this._ambientTimer);
+        this._ambientTimer = null;
+      }
+      if (!this._battleLoopNode) {
+        const picked = this._pickCustomBuffer('ambient-battle');
+        if (picked) this._startCustomLoop('battle', picked.buffer);
+      }
+    } else {
+      if (this._battleLoopNode) {
+        this._stopCustomLoop('battle');
+      }
+      if (shouldRunBattle && !this._ambientTimer) {
+        this._ambientTimer = window.setInterval(() => this._tickAmbient(), AMBIENT_STEP_MS);
+      } else if (!shouldRunBattle && this._ambientTimer) {
+        window.clearInterval(this._ambientTimer);
+        this._ambientTimer = null;
+      }
+    }
+
+    // Optional handmade Main Menu ambient loop
+    if (shouldRunMenu) {
+      if (!this._menuLoopNode) {
+        const picked = this._pickCustomBuffer('ambient-menu');
+        if (picked) this._startCustomLoop('menu', picked.buffer);
+      }
+    } else if (this._menuLoopNode) {
+      this._stopCustomLoop('menu');
     }
   }
 
@@ -350,6 +611,7 @@ export class SynthAudio {
   }
 
   playUiClick() {
+    if (this._playCustom('ui-click', { gain: 0.65, jitter: 0.02, sendWet: 0.04 })) return;
     this._voice({
       freq: 587.33,
       freqEnd: 739.99,
@@ -362,6 +624,18 @@ export class SynthAudio {
   }
 
   playOrbSelect(faction) {
+    const specificSlot = `orb-${faction}`;
+    const hasSpecific = this.hasCustomSound(specificSlot);
+    const ratioMap = { red: 0.88, yellow: 1.0, blue: 1.15 };
+    if (
+      this._playCustom([specificSlot, 'orb-select'], {
+        gain: 0.72,
+        playbackRate: hasSpecific ? 1 : ratioMap[faction] || 1,
+        sendWet: 0.12,
+      })
+    ) {
+      return;
+    }
     const noteMap = { red: 293.66, yellow: 369.99, blue: 440.0 };
     const f = noteMap[faction] || 369.99;
     this._voice({ freq: f, duration: 0.24, type: 'triangle', gain: 0.18, sendWet: 0.55 });
@@ -369,9 +643,20 @@ export class SynthAudio {
   }
 
   playSelectTick(chainCount = 1, x = null, arenaWidth = 1600) {
+    const pan = this._panFromX(x, arenaWidth);
+    const step = Math.max(0, Math.min(7, chainCount - 1));
+    if (
+      this._playCustom('select-tick', {
+        gain: 0.68,
+        pan,
+        playbackRate: Math.pow(2, (step * 2) / 12),
+        sendWet: 0.08,
+      })
+    ) {
+      return;
+    }
     const idx = Math.max(0, Math.min(PENTATONIC.length - 1, chainCount - 1));
     const freq = PENTATONIC[idx];
-    const pan = this._panFromX(x, arenaWidth);
     this._voice({
       freq,
       duration: 0.11,
@@ -392,6 +677,7 @@ export class SynthAudio {
   }
 
   playCancel() {
+    if (this._playCustom('cancel', { gain: 0.65, sendWet: 0.04 })) return;
     this._voice({
       freq: 329.63,
       freqEnd: 220.0,
@@ -406,6 +692,17 @@ export class SynthAudio {
   playLaunch(chainLength = 1, sendFraction = 0.5, x = null, arenaWidth = 1600) {
     const pan = this._panFromX(x, arenaWidth);
     const ratioBoost = sendFraction >= 0.95 ? 2 : sendFraction >= 0.7 ? 1 : 0;
+    if (
+      this._playCustom('launch', {
+        gain: 0.72,
+        pan,
+        playbackRate: 0.96 + ratioBoost * 0.06 + Math.min(3, Math.max(0, chainLength - 1)) * 0.03,
+        jitter: 0.03,
+        sendWet: 0.08,
+      })
+    ) {
+      return;
+    }
     const baseIdx = Math.min(PENTATONIC.length - 3, Math.max(0, chainLength - 1 + ratioBoost));
     const base = PENTATONIC[baseIdx];
 
@@ -449,6 +746,7 @@ export class SynthAudio {
       this.playShield(x, arenaWidth);
       return;
     }
+    if (this._playCustom('clash', { gain: 0.42, pan, jitter: 0.07, sendWet: 0.05 })) return;
     const note = PENTATONIC[Math.floor(Math.random() * 6)];
     this._voice({
       freq: note * (0.98 + Math.random() * 0.04),
@@ -468,6 +766,7 @@ export class SynthAudio {
     this.lastShieldAt = nowMs;
 
     const pan = this._panFromX(x, arenaWidth);
+    if (this._playCustom('shield', { gain: 0.62, pan, jitter: 0.04, sendWet: 0.1 })) return;
     this._voice({ freq: 880, duration: 0.12, type: 'sine', gain: 0.11, pan, sendWet: 0.45 });
     this._voice({
       freq: 1318.5,
@@ -486,6 +785,7 @@ export class SynthAudio {
     this.lastBeamAt = nowMs;
 
     const pan = this._panFromX(x, arenaWidth);
+    if (this._playCustom('beam', { gain: 0.52, pan, jitter: 0.05, sendWet: 0.08 })) return;
     this._voice({
       freq: 1240,
       freqEnd: 440,
@@ -508,6 +808,17 @@ export class SynthAudio {
         this.playerCaptureCombo = 0;
       }
       this.lastPlayerCaptureAt = nowMs;
+
+      if (
+        this._playCustom('capture-player', {
+          gain: 0.85,
+          pan,
+          playbackRate: Math.pow(2, (this.playerCaptureCombo * 1.5) / 12),
+          sendWet: 0.12,
+        })
+      ) {
+        return;
+      }
 
       const shift = Math.pow(2, (this.playerCaptureCombo * 2) / 12);
       const chord = [293.66, 369.99, 440.0, 587.33];
@@ -535,6 +846,7 @@ export class SynthAudio {
         });
       });
     } else {
+      if (this._playCustom('capture-rival', { gain: 0.6, pan, sendWet: 0.08 })) return;
       const rivalNotes = [246.94, 293.66];
       rivalNotes.forEach((n, idx) => {
         this._voice({
@@ -553,6 +865,17 @@ export class SynthAudio {
 
   playUpgrade(tier = 2, x = null, arenaWidth = 1600) {
     const pan = this._panFromX(x, arenaWidth);
+    const hasMax = this.hasCustomSound('upgrade-max');
+    if (
+      this._playCustom(tier >= 3 ? ['upgrade-max', 'upgrade'] : ['upgrade'], {
+        gain: 0.78,
+        pan,
+        playbackRate: tier >= 3 && !hasMax ? 1.12 : 1,
+        sendWet: 0.12,
+      })
+    ) {
+      return;
+    }
     const notes = tier >= 3 ? [440, 587.33, 739.99, 1174.66] : [369.99, 493.88, 739.99];
     notes.forEach((n, idx) => {
       this._voice({
@@ -570,6 +893,9 @@ export class SynthAudio {
 
   playZoneSpawn(type, x = null, arenaWidth = 1600) {
     const pan = this._panFromX(x, arenaWidth);
+    if (this._playCustom([`zone-${type}`, 'zone-spawn'], { gain: 0.72, pan, sendWet: 0.14 })) {
+      return;
+    }
     if (type === 'orange') {
       this._voice({
         freq: 329.63,
@@ -617,6 +943,7 @@ export class SynthAudio {
   }
 
   playOverdrive(isPlayer = true) {
+    if (this._playCustom('overdrive', { gain: isPlayer ? 0.9 : 0.5, sendWet: 0.14 })) return;
     const scale = isPlayer ? 1 : 0.55;
     this._voice({
       freq: 92,
@@ -644,6 +971,7 @@ export class SynthAudio {
 
   playRallySet(x = null, arenaWidth = 1600) {
     const pan = this._panFromX(x, arenaWidth);
+    if (this._playCustom('rally-set', { gain: 0.65, pan, sendWet: 0.08 })) return;
     this._voice({ freq: 493.88, duration: 0.11, type: 'sine', gain: 0.13, pan, sendWet: 0.4 });
     this._voice({
       freq: 739.99,
@@ -657,6 +985,7 @@ export class SynthAudio {
   }
 
   playTutorialStepComplete() {
+    if (this._playCustom('tutorial-step', { gain: 0.75, sendWet: 0.1 })) return;
     const notes = [587.33, 739.99, 880.0];
     notes.forEach((n, idx) => {
       this._voice({
@@ -672,6 +1001,7 @@ export class SynthAudio {
   }
 
   playVictory() {
+    if (this._playCustom('victory', { gain: 0.9, sendWet: 0.12 })) return;
     const chord = [293.66, 369.99, 440.0, 587.33, 739.99, 880.0];
     chord.forEach((n, idx) => {
       this._voice({
@@ -688,6 +1018,7 @@ export class SynthAudio {
   }
 
   playDefeat() {
+    if (this._playCustom('defeat', { gain: 0.85, sendWet: 0.1 })) return;
     const notes = [369.99, 329.63, 293.66, 220.0];
     notes.forEach((n, idx) => {
       this._voice({
