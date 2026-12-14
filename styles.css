@@ -3978,6 +3978,17 @@ body[data-theme="light"] .icon-glass-btn:hover {
   background: rgba(255, 255, 255, 0.98);
 }
 
+body[data-theme="light"] .icon-install-btn {
+  border-color: #d4a000;
+  color: #7c5900;
+}
+
+body[data-theme="light"] .icon-install-btn:hover {
+  border-color: #b58400;
+  background: #fff8db;
+  color: #5c4000;
+}
+
 body[data-theme="light"] .glass-backdrop {
   background: rgba(15, 23, 42, 0.34);
 }
