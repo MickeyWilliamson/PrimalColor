@@ -3940,6 +3940,19 @@ body[data-theme="light"] .glass-modal {
   box-shadow: 0 22px 54px rgba(15, 23, 42, 0.18);
 }
 
+body[data-theme="light"] .glass-modal::before {
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--c-red) 0 10px,
+    #ffffff 10px 14px,
+    var(--c-yellow) 14px 24px,
+    #ffffff 24px 28px,
+    var(--c-blue) 28px 38px,
+    #ffffff 38px 42px
+  );
+  opacity: 0.96;
+}
+
 body[data-theme="light"] .glass-pill,
 body[data-theme="light"] .territory-pill,
 body[data-theme="light"] .command-bar,
@@ -4025,9 +4038,16 @@ body[data-theme="light"] .cmd-sep {
   background: rgba(15, 23, 42, 0.16);
 }
 
-body[data-theme="light"] .cmd-toggle-btn:hover,
-body[data-theme="light"] .ratio-btn:hover {
+body[data-theme="light"] .cmd-toggle-btn:not(.active):hover,
+body[data-theme="light"] .ratio-btn:not(.active):hover {
   background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+body[data-theme="light"] .ratio-btn.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: 0 2px 12px var(--accent-glow);
 }
 
 body[data-theme="light"] .cmd-toggle-btn.active {
