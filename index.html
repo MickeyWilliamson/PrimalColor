@@ -278,6 +278,25 @@
               ?
             </button>
             <button
+              id="btn-title-customize"
+              class="icon-glass-btn icon-customize-btn"
+              type="button"
+              title="Customize Troops, Explosions & Titles"
+              aria-label="Open Customize"
+            >
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 3l2.2 5.3L19.5 10l-5.3 2.2L12 17.5l-2.2-5.3L4.5 10l5.3-1.7L12 3z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+                <circle cx="18.5" cy="18.5" r="2" fill="currentColor" />
+              </svg>
+              <span id="customize-new-dot" class="customize-new-dot hidden" aria-hidden="true"></span>
+            </button>
+            <button
               id="btn-install-app"
               class="icon-glass-btn icon-install-btn hidden"
               type="button"
@@ -801,13 +820,31 @@
             </div>
 
             <div class="setting-row">
-              <span>Background Style</span>
-              <div id="bg-style-picker" class="mini-seg" role="radiogroup" aria-label="Background style">
-                <button type="button" class="mini-seg-btn active" data-bg-style="vibrant" role="radio" aria-checked="true">
-                  Vibrant
+              <span>Theme</span>
+              <div id="theme-picker" class="mini-seg" role="radiogroup" aria-label="Color theme">
+                <button type="button" class="mini-seg-btn active" data-theme="dark" role="radio" aria-checked="true">
+                  Dark
+                </button>
+                <button type="button" class="mini-seg-btn" data-theme="light" role="radio" aria-checked="false">
+                  Light
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row setting-row-stack-sm">
+              <span>Background</span>
+              <div id="bg-style-picker" class="mini-seg mini-seg-4" role="radiogroup" aria-label="Background style">
+                <button type="button" class="mini-seg-btn" data-bg-style="blank" role="radio" aria-checked="false">
+                  Blank
                 </button>
                 <button type="button" class="mini-seg-btn" data-bg-style="minimal" role="radio" aria-checked="false">
                   Minimal
+                </button>
+                <button type="button" class="mini-seg-btn active" data-bg-style="normal" role="radio" aria-checked="true">
+                  Normal
+                </button>
+                <button type="button" class="mini-seg-btn" data-bg-style="vibrant" role="radio" aria-checked="false">
+                  Vibrant
                 </button>
               </div>
             </div>
@@ -826,6 +863,13 @@
                 <button type="button" class="mini-seg-btn" data-speed="1.5">1.5×</button>
                 <button type="button" class="mini-seg-btn" data-speed="2">2×</button>
               </div>
+            </div>
+
+            <div class="setting-row">
+              <span>Cosmetics &amp; Titles</span>
+              <button id="btn-settings-customize" class="toggle-pill" type="button">
+                CUSTOMIZE
+              </button>
             </div>
 
             <div class="setting-row">
@@ -859,6 +903,70 @@
             <button id="btn-restart-match" class="glass-btn hidden" type="button">Restart</button>
             <button id="btn-back-setup" class="glass-btn hidden" type="button">Main Menu</button>
           </div>
+        </div>
+      </section>
+
+      <!-- Frosted Glass Customize / Cosmetics Armory Modal -->
+      <section
+        id="screen-customize"
+        class="glass-backdrop hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="customize-title"
+      >
+        <div class="glass-modal customize-modal">
+          <div class="modal-header">
+            <div class="guide-title-group">
+              <span id="customize-count-badge" class="guide-badge">UNLOCKABLES</span>
+              <h2 id="customize-title">CUSTOMIZE</h2>
+            </div>
+            <button
+              id="btn-close-customize"
+              class="icon-glass-btn icon-close-btn"
+              type="button"
+              aria-label="Close Customize"
+            >
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M6 6l12 12M18 6L6 18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div class="customize-preview-wrap">
+            <canvas
+              id="customize-preview-canvas"
+              class="customize-preview-canvas"
+              width="520"
+              height="156"
+              aria-label="Live cosmetic preview"
+            ></canvas>
+            <div class="customize-preview-overlay">
+              <span id="customize-preview-caption" class="customize-preview-caption">Orb · Classic Ring</span>
+              <button id="btn-preview-burst" class="customize-burst-btn" type="button">
+                TEST BURST
+              </button>
+            </div>
+          </div>
+
+          <div id="customize-tabs" class="customize-tabs" role="tablist" aria-label="Cosmetic categories">
+            <button type="button" class="customize-tab active" data-tab="troopShape" role="tab" aria-selected="true">
+              Troops
+            </button>
+            <button type="button" class="customize-tab" data-tab="captureBurst" role="tab" aria-selected="false">
+              Explosions
+            </button>
+            <button type="button" class="customize-tab" data-tab="title" role="tab" aria-selected="false">
+              Titles
+            </button>
+          </div>
+
+          <div id="customize-grid" class="customize-grid" role="tabpanel"></div>
         </div>
       </section>
 
@@ -1267,6 +1375,14 @@
           </div>
 
           <div id="cpu-reveal" class="cpu-reveal"></div>
+
+          <div id="gameover-unlock-banner" class="gameover-unlock-banner hidden" role="status" aria-live="polite">
+            <div class="unlock-banner-copy">
+              <span class="unlock-banner-badge">NEW UNLOCK!</span>
+              <strong id="gameover-unlock-text" class="unlock-banner-text"></strong>
+            </div>
+            <button id="btn-gameover-customize" class="unlock-banner-btn" type="button">CUSTOMIZE</button>
+          </div>
 
           <div class="modal-actions">
             <button id="btn-share-result" class="glass-btn share-result-btn hidden" type="button">

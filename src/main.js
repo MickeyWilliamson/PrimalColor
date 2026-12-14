@@ -33,6 +33,13 @@ import {
   recordMatchResult,
   saveSettings,
 } from './sim/progress.js';
+import {
+  DEFAULT_EQUIPPED_COSMETICS,
+  getNewlyUnlockedItems,
+  getTitleTagById,
+  getUnlockSnapshot,
+  sanitizeEquippedCosmetics,
+} from './sim/cosmetics.js';
 import { TUTORIAL_MAP, TutorialDirector } from './sim/tutorial.js';
 import { PointerController } from './input/pointerController.js';
 import { ParticleSystem } from './render/particles.js';
@@ -67,6 +74,10 @@ const state = {
   settingsOpenedFrom: 'start',
   guideOpenedFrom: 'start',
   feedbackOpenedFrom: 'start',
+  customizeOpenedFrom: 'start',
+  customizeTab: 'troopShape',
+  previewCosmeticId: null,
+  hasUnseenUnlocks: false,
   feedbackCategory: 'bug',
   isTutorial: false,
   tutorial: null,
@@ -77,7 +88,9 @@ const state = {
   introCountdown: 0,
   introFightAnnounced: false,
   lastWinShareData: null,
-  backgroundStyle: 'vibrant',
+  theme: 'dark',
+  backgroundStyle: 'normal',
+  equipped: { ...DEFAULT_EQUIPPED_COSMETICS },
   colorblindMode: false,
   sim: null,
   accumulator: 0,
@@ -201,9 +214,26 @@ const colorPickerEl = document.getElementById('color-picker');
 const modePickerEl = document.getElementById('mode-picker');
 const mapPickerEl = document.getElementById('map-picker');
 const difficultyPickerEl = document.getElementById('difficulty-picker');
+const themePickerEl = document.getElementById('theme-picker');
 const bgStylePickerEl = document.getElementById('bg-style-picker');
 const speedPickerEl = document.getElementById('speed-picker');
 const ratioPickerEl = document.getElementById('ratio-picker');
+
+// Customize / Cosmetics Modal Controls
+const screenCustomizeEl = document.getElementById('screen-customize');
+const btnTitleCustomize = document.getElementById('btn-title-customize');
+const customizeNewDotEl = document.getElementById('customize-new-dot');
+const btnSettingsCustomize = document.getElementById('btn-settings-customize');
+const btnCloseCustomize = document.getElementById('btn-close-customize');
+const customizeCountBadgeEl = document.getElementById('customize-count-badge');
+const customizePreviewCanvasEl = document.getElementById('customize-preview-canvas');
+const customizePreviewCaptionEl = document.getElementById('customize-preview-caption');
+const btnPreviewBurst = document.getElementById('btn-preview-burst');
+const customizeTabsEl = document.getElementById('customize-tabs');
+const customizeGridEl = document.getElementById('customize-grid');
+const gameoverUnlockBannerEl = document.getElementById('gameover-unlock-banner');
+const gameoverUnlockTextEl = document.getElementById('gameover-unlock-text');
+const btnGameoverCustomize = document.getElementById('btn-gameover-customize');
 
 const btnPlay = document.getElementById('btn-play');
 const btnDaily = document.getElementById('btn-daily');
@@ -1418,7 +1448,9 @@ function buildSharePayload({ isWin, stars, elapsedSec, dailyStatus }) {
       : `PRIMAL COLOR · ${state.sim.mapDef.name} (${modeLabel}) ${starStr}`;
   const streakPart =
     state.isDailyMatch && dailyStatus?.streak > 0 ? ` · 🔥${dailyStatus.streak} Streak` : '';
-  const line2 = `${factionEmoji} ${isWin ? 'Victory' : 'Battle'} in ${formatTime(elapsedSec)} (${diffLabel})${streakPart}`;
+  const titleTag = getTitleTagById(state.equipped?.title);
+  const titlePart = titleTag ? ` [${titleTag}]` : '';
+  const line2 = `${factionEmoji}${titlePart} ${isWin ? 'Victory' : 'Battle'} in ${formatTime(elapsedSec)} (${diffLabel})${streakPart}`;
   return {
     title: 'Primal Color',
     text: `${header}\n${line2}\nCan you beat my time? ${shareUrl}`,
@@ -1466,9 +1498,12 @@ function showGameOver() {
 
   let rec = null;
   let dailyStatus = null;
+  let newlyUnlocked = [];
   if (!state.isOnline) {
+    const beforeProgress = loadProgress();
     rec = recordMatchResult({
       mapId: state.mapId,
+      mode: state.matchMode,
       difficulty: state.difficulty,
       victory: isWin,
       stars,
@@ -1485,6 +1520,27 @@ function showGameOver() {
         elapsedSec: state.sim.elapsed,
       });
       updateDailyCtaUI();
+    }
+
+    const afterProgress = loadProgress();
+    newlyUnlocked = getNewlyUnlockedItems(beforeProgress, afterProgress);
+    if (newlyUnlocked.length > 0) {
+      state.hasUnseenUnlocks = true;
+      if (customizeNewDotEl) customizeNewDotEl.classList.remove('hidden');
+    }
+  }
+
+  if (gameoverUnlockBannerEl && gameoverUnlockTextEl) {
+    if (newlyUnlocked.length > 0) {
+      const names = newlyUnlocked
+        .slice(0, 2)
+        .map((item) => item.name)
+        .join(' · ');
+      const extra = newlyUnlocked.length > 2 ? ` +${newlyUnlocked.length - 2} more` : '';
+      gameoverUnlockTextEl.textContent = `${names}${extra}`;
+      gameoverUnlockBannerEl.classList.remove('hidden');
+    } else {
+      gameoverUnlockBannerEl.classList.add('hidden');
     }
   }
 
@@ -1737,6 +1793,7 @@ colorPickerEl.querySelectorAll('.faction-orb').forEach((btn) => {
     state.playerFaction = btn.dataset.color;
     audio.playOrbSelect(state.playerFaction);
     updateColorSelectionUI();
+    applyEquippedCosmetics();
     buildMapPicker();
     createAttractSim();
   });
@@ -2038,8 +2095,27 @@ function updateHapticsUI(enabled) {
   btnHapticsToggle.textContent = enabled ? 'ON' : 'OFF';
 }
 
+function updateThemeUI(theme) {
+  const safe = theme === 'light' ? 'light' : 'dark';
+  state.theme = safe;
+  document.body.dataset.theme = safe;
+  renderer.setTheme(safe);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', safe === 'light' ? '#F4F5F8' : '#05070E');
+  }
+  if (themePickerEl) {
+    themePickerEl.querySelectorAll('.mini-seg-btn').forEach((btn) => {
+      const active = btn.dataset.theme === safe;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', String(active));
+    });
+  }
+}
+
 function updateBackgroundStyleUI(style) {
-  const safe = style === 'minimal' ? 'minimal' : 'vibrant';
+  const valid = ['blank', 'minimal', 'normal', 'vibrant'];
+  const safe = valid.includes(style) ? style : 'normal';
   state.backgroundStyle = safe;
   renderer.setBackgroundStyle(safe);
   if (bgStylePickerEl) {
@@ -2049,6 +2125,18 @@ function updateBackgroundStyleUI(style) {
       btn.setAttribute('aria-checked', String(active));
     });
   }
+}
+
+function applyEquippedCosmetics(nextEquipped = state.equipped) {
+  const progress = loadProgress();
+  const safe = sanitizeEquippedCosmetics(nextEquipped, progress);
+  state.equipped = safe;
+  renderer.setPlayerCosmetics({
+    troopShape: safe.troopShape,
+    faction: state.playerFaction,
+  });
+  particles.setCaptureBurstStyle(safe.captureBurst);
+  return safe;
 }
 
 function updateColorblindUI(enabled) {
@@ -2069,7 +2157,9 @@ function applySavedSettings() {
   audio.setAmbientVolume(saved.ambientVolume);
   audio.setMuted(saved.muted);
   pointer.setHapticsEnabled(saved.hapticsEnabled);
+  updateThemeUI(saved.theme);
   updateBackgroundStyleUI(saved.backgroundStyle);
+  applyEquippedCosmetics(saved.equipped);
   updateColorblindUI(saved.colorblindMode);
   state.playerName = saved.playerName || '';
   if (mpNameInput) mpNameInput.value = state.playerName;
@@ -2107,14 +2197,390 @@ if (btnHapticsToggle) {
   });
 }
 
+if (themePickerEl) {
+  themePickerEl.querySelectorAll('.mini-seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.unlock();
+      audio.playUiClick();
+      const next = btn.dataset.theme === 'light' ? 'light' : 'dark';
+      updateThemeUI(next);
+      saveSettings({ theme: next });
+    });
+  });
+}
+
 if (bgStylePickerEl) {
   bgStylePickerEl.querySelectorAll('.mini-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       audio.unlock();
       audio.playUiClick();
-      const next = btn.dataset.bgStyle === 'minimal' ? 'minimal' : 'vibrant';
+      const valid = ['blank', 'minimal', 'normal', 'vibrant'];
+      const next = valid.includes(btn.dataset.bgStyle) ? btn.dataset.bgStyle : 'normal';
       updateBackgroundStyleUI(next);
       saveSettings({ backgroundStyle: next });
+    });
+  });
+}
+
+/* =========================================================================
+   CUSTOMIZE / COSMETICS ARMORY MODAL + LIVE ANIMATED PREVIEW
+   ========================================================================= */
+const previewParticles = new ParticleSystem();
+let customizePreviewRaf = null;
+let customizePreviewLastTs = 0;
+let customizePreviewClock = 0;
+let customizePreviewBurstTimer = 0;
+
+function getPreviewSpec() {
+  const troopShape =
+    state.customizeTab === 'troopShape' && state.previewCosmeticId
+      ? state.previewCosmeticId
+      : state.equipped.troopShape;
+  const captureBurst =
+    state.customizeTab === 'captureBurst' && state.previewCosmeticId
+      ? state.previewCosmeticId
+      : state.equipped.captureBurst;
+  const titleId =
+    state.customizeTab === 'title' && state.previewCosmeticId
+      ? state.previewCosmeticId
+      : state.equipped.title;
+  return { troopShape, captureBurst, titleId };
+}
+
+function triggerCustomizePreviewBurst() {
+  if (!customizePreviewCanvasEl) return;
+  const { captureBurst } = getPreviewSpec();
+  const w = customizePreviewCanvasEl.width;
+  const h = customizePreviewCanvasEl.height;
+  const col = COLORS[state.playerFaction] || COLORS.red;
+  const mixCol =
+    state.playerFaction === 'red'
+      ? COLORS.orange
+      : state.playerFaction === 'yellow'
+        ? COLORS.green
+        : COLORS.purple;
+  previewParticles.spawnCaptureBurst(w * 0.72, h * 0.48, col, mixCol, captureBurst);
+}
+
+function drawCustomizePreviewFrame(ts) {
+  if (!screenCustomizeEl || screenCustomizeEl.classList.contains('hidden') || !customizePreviewCanvasEl) {
+    customizePreviewRaf = null;
+    return;
+  }
+  const dt = customizePreviewLastTs ? Math.min(0.05, (ts - customizePreviewLastTs) / 1000) : 0.016;
+  customizePreviewLastTs = ts;
+  customizePreviewClock += dt;
+  customizePreviewBurstTimer += dt;
+  if (customizePreviewBurstTimer >= 2.2) {
+    customizePreviewBurstTimer = 0;
+    triggerCustomizePreviewBurst();
+  }
+
+  const ctx = customizePreviewCanvasEl.getContext('2d');
+  const w = customizePreviewCanvasEl.width;
+  const h = customizePreviewCanvasEl.height;
+  const isLight = state.theme === 'light';
+  const fac = state.playerFaction || 'red';
+  const col = COLORS[fac] || COLORS.red;
+  const { troopShape, titleId } = getPreviewSpec();
+
+  // Background
+  ctx.fillStyle = isLight ? '#F4F5F8' : '#080B16';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle architectural grid
+  ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(215, 228, 255, 0.065)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 24; x < w; x += 32) {
+    ctx.moveTo(x + 0.5, 0);
+    ctx.lineTo(x + 0.5, h);
+  }
+  for (let y = 20; y < h; y += 32) {
+    ctx.moveTo(0, y + 0.5);
+    ctx.lineTo(w, y + 0.5);
+  }
+  ctx.stroke();
+
+  // Source & target towers
+  const ax = w * 0.22;
+  const ay = h * 0.48;
+  const bx = w * 0.72;
+  const by = h * 0.48;
+
+  // Dashed supply route
+  ctx.save();
+  ctx.strokeStyle = isLight && fac === 'yellow' ? '#C79600' : col;
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 7]);
+  ctx.lineDashOffset = -customizePreviewClock * 28;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+  ctx.restore();
+
+  // Draw source & target mini towers
+  for (const [tx, ty, isTarget] of [
+    [ax, ay, false],
+    [bx, by, true],
+  ]) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(tx, ty, isTarget ? 22 : 20, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = isLight ? '#0F172A' : 'rgba(255,255,255,0.85)';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(tx, ty, 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(6, 8, 18, 0.84)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Animated troops flying along the lane in the previewed troopShape
+  const troopCount = 7;
+  const r = 6.5;
+  ctx.save();
+  ctx.fillStyle = col;
+  ctx.strokeStyle =
+    isLight && fac === 'yellow'
+      ? 'rgba(110, 78, 0, 0.9)'
+      : isLight
+        ? 'rgba(15, 23, 42, 0.78)'
+        : 'rgba(4, 6, 14, 0.65)';
+  ctx.lineWidth = troopShape === 'ring' ? 2.5 : 1.4;
+  ctx.beginPath();
+  for (let i = 0; i < troopCount; i++) {
+    const p = (customizePreviewClock * 0.42 + i / troopCount) % 1;
+    const x = ax + (bx - ax) * p;
+    const y = ay + Math.sin(p * Math.PI * 2 + i * 1.1) * 11;
+    const ang =
+      troopShape === 'diamond' || troopShape === 'chevron'
+        ? Math.atan2(Math.cos(p * Math.PI * 2 + i * 1.1) * 0.25, 1)
+        : customizePreviewClock * 2.2 + i;
+    if (troopShape === 'ring') {
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    } else {
+      renderer._traceTroopShape(ctx, troopShape, x, y, r, ang);
+    }
+  }
+  if (troopShape === 'ring') {
+    ctx.strokeStyle = isLight ? '#0F172A' : '#04060E';
+    ctx.lineWidth = 4.4;
+    ctx.stroke();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+  } else {
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Render live capture burst particles
+  previewParticles.update(dt);
+  ctx.save();
+  if (isLight) {
+    // Keep additive particles crisp on light background
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  previewParticles.draw(ctx);
+  ctx.restore();
+
+  // Optional player title preview pill at top-left of preview canvas
+  const tag = getTitleTagById(titleId);
+  if (tag) {
+    ctx.save();
+    const label = `${state.playerName || 'Commander'} · ${tag}`;
+    ctx.font = '800 12px "Space Grotesk", sans-serif';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = isLight ? 'rgba(255,255,255,0.92)' : 'rgba(7, 10, 22, 0.78)';
+    ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.2)' : 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(12, 10, tw + 20, 24, 999);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isLight ? '#0F172A' : '#FFFFFF';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 22, 22);
+    ctx.restore();
+  }
+
+  customizePreviewRaf = requestAnimationFrame(drawCustomizePreviewFrame);
+}
+
+function renderCustomizeModal() {
+  if (!customizeGridEl) return;
+  const progress = loadProgress();
+  const snap = getUnlockSnapshot(progress);
+  const tab = state.customizeTab;
+  const items = snap[tab] || [];
+  const equippedId = state.equipped[tab];
+
+  if (customizeCountBadgeEl) {
+    const totalUnlocked = ['troopShape', 'captureBurst', 'title'].reduce(
+      (sum, cat) => sum + snap[cat].filter((i) => i.unlocked).length,
+      0
+    );
+    const totalItems =
+      snap.troopShape.length + snap.captureBurst.length + snap.title.length;
+    customizeCountBadgeEl.textContent = `${totalUnlocked} / ${totalItems} UNLOCKED`;
+  }
+
+  if (customizeTabsEl) {
+    customizeTabsEl.querySelectorAll('.customize-tab').forEach((btn) => {
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+  }
+
+  if (customizePreviewCaptionEl) {
+    const spec = getPreviewSpec();
+    const tItem = snap.troopShape.find((i) => i.id === spec.troopShape);
+    const bItem = snap.captureBurst.find((i) => i.id === spec.captureBurst);
+    customizePreviewCaptionEl.textContent = `${tItem?.name || 'Orb'} · ${bItem?.name || 'Classic Ring'}`;
+  }
+
+  customizeGridEl.innerHTML = '';
+  for (const item of items) {
+    const isEquipped = item.id === equippedId;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `cosmetic-card${isEquipped ? ' is-equipped' : ''}${item.unlocked ? '' : ' is-locked'}`;
+    card.dataset.cosmeticId = item.id;
+
+    const statusLabel = isEquipped ? 'EQUIPPED' : item.unlocked ? 'EQUIP' : 'LOCKED';
+    const pct = item.target > 0 ? Math.round((item.current / item.target) * 100) : 100;
+
+    card.innerHTML = `
+      <div class="cosmetic-card-head">
+        <span class="cosmetic-card-name"></span>
+        <span class="cosmetic-status-pill">${statusLabel}</span>
+      </div>
+      ${item.tag ? `<span class="cosmetic-title-tag"></span>` : ''}
+      <p class="cosmetic-card-desc"></p>
+      ${
+        item.unlocked
+          ? ''
+          : `<div class="cosmetic-progress-wrap">
+               <div class="cosmetic-progress-meta">
+                 <span class="cosmetic-unlock-label"></span>
+                 <span>${item.current} / ${item.target}</span>
+               </div>
+               <div class="cosmetic-progress-track">
+                 <div class="cosmetic-progress-fill" style="width:${pct}%"></div>
+               </div>
+             </div>`
+      }
+    `;
+    card.querySelector('.cosmetic-card-name').textContent = item.name;
+    card.querySelector('.cosmetic-card-desc').textContent = item.desc;
+    if (item.tag) {
+      card.querySelector('.cosmetic-title-tag').textContent = item.tag;
+    }
+    if (!item.unlocked) {
+      card.querySelector('.cosmetic-unlock-label').textContent = item.unlockText;
+    }
+
+    card.addEventListener('click', () => {
+      audio.unlock();
+      audio.playUiClick();
+      state.previewCosmeticId = item.id;
+      if (item.unlocked) {
+        const next = { ...state.equipped, [tab]: item.id };
+        const safe = applyEquippedCosmetics(next);
+        saveSettings({ equipped: safe });
+        if (tab === 'captureBurst') triggerCustomizePreviewBurst();
+        showToast(`Equipped ${item.name}!`, COLORS[state.playerFaction]);
+      } else {
+        if (tab === 'captureBurst') triggerCustomizePreviewBurst();
+        showToast(`Previewing ${item.name} · ${item.unlockText}`, COLORS.yellow);
+      }
+      renderCustomizeModal();
+    });
+
+    customizeGridEl.appendChild(card);
+  }
+}
+
+function openCustomizeModal(from = 'start') {
+  if (!screenCustomizeEl) return;
+  audio.unlock();
+  audio.playUiClick();
+  state.customizeOpenedFrom = from;
+  state.previewCosmeticId = null;
+  state.hasUnseenUnlocks = false;
+  if (customizeNewDotEl) customizeNewDotEl.classList.add('hidden');
+  if (from === 'settings') {
+    screenSettingsEl.classList.add('hidden');
+  }
+  screenCustomizeEl.classList.remove('hidden');
+  renderCustomizeModal();
+  previewParticles.clear();
+  customizePreviewLastTs = 0;
+  customizePreviewBurstTimer = 1.6;
+  triggerCustomizePreviewBurst();
+  if (!customizePreviewRaf) {
+    customizePreviewRaf = requestAnimationFrame(drawCustomizePreviewFrame);
+  }
+}
+
+function closeCustomizeModal() {
+  if (!screenCustomizeEl) return;
+  audio.playUiClick();
+  screenCustomizeEl.classList.add('hidden');
+  state.previewCosmeticId = null;
+  if (customizePreviewRaf) {
+    cancelAnimationFrame(customizePreviewRaf);
+    customizePreviewRaf = null;
+  }
+  if (state.customizeOpenedFrom === 'settings') {
+    screenSettingsEl.classList.remove('hidden');
+  }
+}
+
+if (btnTitleCustomize) {
+  btnTitleCustomize.addEventListener('click', () => openCustomizeModal('start'));
+}
+if (btnSettingsCustomize) {
+  btnSettingsCustomize.addEventListener('click', () => openCustomizeModal('settings'));
+}
+if (btnGameoverCustomize) {
+  btnGameoverCustomize.addEventListener('click', () => openCustomizeModal('gameover'));
+}
+if (btnCloseCustomize) {
+  btnCloseCustomize.addEventListener('click', closeCustomizeModal);
+}
+if (screenCustomizeEl) {
+  screenCustomizeEl.addEventListener('click', (e) => {
+    if (e.target === screenCustomizeEl) closeCustomizeModal();
+  });
+}
+if (btnPreviewBurst) {
+  btnPreviewBurst.addEventListener('click', () => {
+    audio.unlock();
+    audio.playUiClick();
+    triggerCustomizePreviewBurst();
+  });
+}
+if (customizeTabsEl) {
+  customizeTabsEl.querySelectorAll('.customize-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.unlock();
+      audio.playUiClick();
+      state.customizeTab = btn.dataset.tab;
+      state.previewCosmeticId = null;
+      renderCustomizeModal();
+      if (state.customizeTab === 'captureBurst') {
+        triggerCustomizePreviewBurst();
+      }
     });
   });
 }
@@ -2175,10 +2641,14 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  // Escape ALWAYS closes Feedback, Online, Onboarding, Guide, or Settings modal cleanly
+  // Escape ALWAYS closes Feedback, Customize, Online, Onboarding, Guide, or Settings modal cleanly
   if (e.key === 'Escape') {
     if (screenFeedbackEl && !screenFeedbackEl.classList.contains('hidden')) {
       closeFeedbackModal();
+      return;
+    }
+    if (screenCustomizeEl && !screenCustomizeEl.classList.contains('hidden')) {
+      closeCustomizeModal();
       return;
     }
     if (screenMultiplayerEl && !screenMultiplayerEl.classList.contains('hidden')) {
@@ -2755,7 +3225,17 @@ function renderMpLobby(roomState) {
           </div>
           <div class="mp-seat-tags">${tags.join('')}</div>
         `;
-        row.querySelector('.mp-seat-name').textContent = s.name;
+        const nameEl = row.querySelector('.mp-seat-name');
+        nameEl.textContent = s.name;
+        if (isMe) {
+          const titleTag = getTitleTagById(state.equipped?.title);
+          if (titleTag) {
+            const badge = document.createElement('span');
+            badge.className = 'mp-title-tag';
+            badge.textContent = titleTag;
+            nameEl.appendChild(badge);
+          }
+        }
       } else {
         const isThirdCpuSlot = roomState.mode === '3way' && i === 2 && seats.length >= 2;
         row.innerHTML = `

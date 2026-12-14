@@ -32,6 +32,11 @@ export class ParticleSystem {
     this.lastShieldCalloutAt = 0;
     this.lastSiphonCalloutAt = 0;
     this.lastDecalAt = 0;
+    this.playerCaptureBurstStyle = 'classic';
+  }
+
+  setCaptureBurstStyle(style) {
+    this.playerCaptureBurstStyle = typeof style === 'string' ? style : 'classic';
   }
 
   clear() {
@@ -76,7 +81,8 @@ export class ParticleSystem {
         case 'capture': {
           const newColor = COLORS[ev.newOwner] || COLORS.white;
           const mixColor = ev.mixColor || newColor;
-          this.spawnCaptureBurst(ev.x, ev.y, newColor, mixColor);
+          const style = ev.newOwner === playerFaction ? this.playerCaptureBurstStyle : 'classic';
+          this.spawnCaptureBurst(ev.x, ev.y, newColor, mixColor, style);
           this.spawnFloorDecal(ev.x, ev.y, mixColor, 44 + Math.random() * 16, 0.24);
           if (ev.newOwner === playerFaction) {
             this.spawnCallout(ev.x, ev.y - 46, 'CAPTURED!', newColor, 1.05);
@@ -292,8 +298,149 @@ export class ParticleSystem {
     }
   }
 
-  spawnCaptureBurst(x, y, newColor, mixColor) {
+  spawnCaptureBurst(x, y, newColor, mixColor, style = 'classic') {
     const r = SIM_CONFIG.towerRadius || 38;
+
+    if (style === 'polygon_wave') {
+      // Prism Echo: triple staggered geometric shockwaves + sharp diamond sparks
+      this.spawnRing(x, y, r - 2, r + 132, newColor, 5.4, 0.64, false, 0.16);
+      this.spawnRing(x, y, r + 6, r + 98, mixColor, 3.8, 0.52, true, 0);
+      this.spawnRing(x, y, r + 14, r + 66, COLORS.white, 2.8, 0.4, false, 0);
+      for (let i = 0; i < 20; i++) {
+        if (this.particles.length >= MAX_PARTICLES) break;
+        const angle = (i / 20) * Math.PI * 2;
+        const speed = 115 + (i % 2) * 85;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 5 + (i % 2) * 2.5,
+          color: i % 3 === 0 ? COLORS.white : i % 2 === 0 ? newColor : mixColor,
+          shape: i % 2 === 0 ? 'diamond' : 'hollowTri',
+          rot: angle,
+          vRot: (i % 2 === 0 ? 1 : -1) * 6,
+          drag: 0.93,
+          life: 0.48 + Math.random() * 0.22,
+          maxLife: 0.72,
+        });
+      }
+      return;
+    }
+
+    if (style === 'starburst') {
+      // Solar Rays: 12 crisp radial light spears + bright white flash ring
+      this.spawnRing(x, y, r - 4, r + 118, COLORS.white, 4.6, 0.44, false, 0.22);
+      this.spawnRing(x, y, r + 6, r + 102, newColor, 4.2, 0.56, false, 0.1);
+      for (let i = 0; i < 24; i++) {
+        if (this.particles.length >= MAX_PARTICLES) break;
+        const angle = (i / 24) * Math.PI * 2;
+        const longRay = i % 2 === 0;
+        const speed = longRay ? 240 + Math.random() * 60 : 120 + Math.random() * 50;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: longRay ? 5.6 : 3.6,
+          color: longRay ? newColor : i % 4 === 1 ? COLORS.white : mixColor,
+          shape: 'spark',
+          rot: angle,
+          vRot: 0,
+          drag: 0.91,
+          life: longRay ? 0.54 : 0.4,
+          maxLife: 0.56,
+        });
+      }
+      return;
+    }
+
+    if (style === 'spiral') {
+      // Vortex Swirl: tangential spiraling shards around twin rings
+      this.spawnRing(x, y, r, r + 112, mixColor, 4.6, 0.58, true, 0.14);
+      this.spawnRing(x, y, r + 10, r + 78, newColor, 3.6, 0.46, false, 0.08);
+      for (let i = 0; i < 28; i++) {
+        if (this.particles.length >= MAX_PARTICLES) break;
+        const angle = (i / 28) * Math.PI * 2;
+        const radial = 75 + (i % 4) * 32;
+        const tangent = 115;
+        const vx = Math.cos(angle) * radial - Math.sin(angle) * tangent;
+        const vy = Math.sin(angle) * radial + Math.cos(angle) * tangent;
+        this.particles.push({
+          x: x + Math.cos(angle) * (r * 0.45),
+          y: y + Math.sin(angle) * (r * 0.45),
+          vx,
+          vy,
+          size: 4.2 + (i % 3) * 1.4,
+          color: i % 3 === 0 ? mixColor : i % 3 === 1 ? newColor : COLORS.white,
+          shape: i % 2 === 0 ? 'pill' : 'circle',
+          rot: angle + Math.PI * 0.35,
+          vRot: 9,
+          drag: 0.93,
+          life: 0.52 + Math.random() * 0.24,
+          maxLife: 0.78,
+        });
+      }
+      return;
+    }
+
+    if (style === 'mosaic') {
+      // Bauhaus Confetti: bold tumbling geometric shapes
+      this.spawnRing(x, y, r, r + 106, newColor, 5.0, 0.54, false, 0.12);
+      this.spawnRing(x, y, r + 8, r + 74, COLORS.white, 2.8, 0.42, true, 0);
+      const geoShapes = ['square', 'triangle', 'circle', 'pill', 'squiggle', 'hollowTri'];
+      for (let i = 0; i < 30; i++) {
+        if (this.particles.length >= MAX_PARTICLES) break;
+        const angle = (i / 30) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const speed = 85 + Math.random() * 175;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 5.2 + Math.random() * 4.4,
+          color: i % 4 === 0 ? COLORS.white : i % 3 === 0 ? mixColor : newColor,
+          shape: geoShapes[i % geoShapes.length],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 14,
+          drag: 0.91,
+          life: 0.48 + Math.random() * 0.36,
+          maxLife: 0.84,
+        });
+      }
+      return;
+    }
+
+    if (style === 'supernova') {
+      // Primal Nova: triple primary halo + dense star-spark eruption
+      this.spawnRing(x, y, r - 4, r + 144, newColor, 5.8, 0.68, false, 0.2);
+      this.spawnRing(x, y, r + 4, r + 114, COLORS.white, 3.8, 0.54, false, 0.1);
+      this.spawnRing(x, y, r + 12, r + 84, mixColor, 3.4, 0.44, true, 0);
+      const novaColors = [newColor, COLORS.white, mixColor, COLORS.red, COLORS.yellow, COLORS.blue];
+      for (let i = 0; i < 36; i++) {
+        if (this.particles.length >= MAX_PARTICLES) break;
+        const angle = (i / 36) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+        const fast = i % 2 === 0;
+        const speed = fast ? 175 + Math.random() * 145 : 75 + Math.random() * 110;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: fast ? 4.4 + Math.random() * 2.4 : 5.2 + Math.random() * 3.6,
+          color: novaColors[i % novaColors.length],
+          shape: fast ? 'spark' : i % 3 === 0 ? 'diamond' : 'triangle',
+          rot: angle,
+          vRot: (Math.random() - 0.5) * 12,
+          drag: 0.92,
+          life: 0.46 + Math.random() * 0.36,
+          maxLife: 0.82,
+        });
+      }
+      return;
+    }
+
+    // Default: 'classic' (Chromatic Bloom)
     this.spawnRing(x, y, r, r + 108, newColor, 5.2, 0.58, false, 0.14);
     this.spawnRing(x, y, r + 10, r + 72, mixColor, 3.2, 0.44, true, 0);
 

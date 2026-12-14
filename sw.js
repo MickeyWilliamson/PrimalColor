@@ -4,7 +4,7 @@
  * so the game installs cleanly on mobile and plays offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-6';
+const CACHE_NAME = 'primal-color-v3-8';
 
 const CORE_ASSETS = [
   './',
@@ -27,6 +27,7 @@ const CORE_ASSETS = [
   './src/render/particles.js',
   './src/sim/ai.js',
   './src/sim/combat.js',
+  './src/sim/cosmetics.js',
   './src/sim/gameSim.js',
   './src/sim/maps.js',
   './src/sim/progress.js',
