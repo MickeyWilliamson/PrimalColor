@@ -289,27 +289,19 @@ const DEFAULT_SETTINGS = {
   backgroundStyle: 'normal', // 'blank' | 'minimal' | 'normal' | 'vibrant'
   colorblindMode: false,
   playerName: '',
-  equipped: {
-    troopShape: 'orb',
-    captureBurst: 'classic',
-    title: 'none',
-  },
 };
 
 export function loadSettings() {
   const storage = getStorage();
-  if (!storage) return { ...DEFAULT_SETTINGS, equipped: { ...DEFAULT_SETTINGS.equipped } };
+  if (!storage) return { ...DEFAULT_SETTINGS };
   try {
     const raw = storage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS, equipped: { ...DEFAULT_SETTINGS.equipped } };
+    if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') {
-      return { ...DEFAULT_SETTINGS, equipped: { ...DEFAULT_SETTINGS.equipped } };
-    }
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SETTINGS };
     const bgStyle = VALID_BG_STYLES.includes(parsed.backgroundStyle)
       ? parsed.backgroundStyle
       : DEFAULT_SETTINGS.backgroundStyle;
-    const eq = parsed.equipped && typeof parsed.equipped === 'object' ? parsed.equipped : {};
     return {
       sfxVolume:
         typeof parsed.sfxVolume === 'number'
@@ -328,24 +320,15 @@ export function loadSettings() {
       backgroundStyle: bgStyle,
       colorblindMode: Boolean(parsed.colorblindMode),
       playerName: typeof parsed.playerName === 'string' ? parsed.playerName.slice(0, 14) : '',
-      equipped: {
-        troopShape: typeof eq.troopShape === 'string' ? eq.troopShape : 'orb',
-        captureBurst: typeof eq.captureBurst === 'string' ? eq.captureBurst : 'classic',
-        title: typeof eq.title === 'string' ? eq.title : 'none',
-      },
     };
   } catch {
-    return { ...DEFAULT_SETTINGS, equipped: { ...DEFAULT_SETTINGS.equipped } };
+    return { ...DEFAULT_SETTINGS };
   }
 }
 
 export function saveSettings(partial = {}) {
   const prev = loadSettings();
-  const next = {
-    ...prev,
-    ...partial,
-    equipped: partial.equipped ? { ...prev.equipped, ...partial.equipped } : prev.equipped,
-  };
+  const next = { ...prev, ...partial };
   const storage = getStorage();
   if (storage) {
     try {

@@ -175,12 +175,10 @@ export class CanvasRenderer {
     // Smooth faction ambient nebula weights
     this.nebulaWeights = { red: 0.33, yellow: 0.33, blue: 0.34 };
 
-    // Visual accessibility, theme, backdrop style & cosmetic preferences
+    // Visual accessibility, theme & backdrop style preferences
     this.theme = 'dark'; // 'dark' | 'light'
     this.backgroundStyle = 'normal'; // 'blank' | 'minimal' | 'normal' | 'vibrant'
     this.colorblindMode = false;
-    this.playerTroopShape = 'orb'; // 'orb' | 'diamond' | 'chevron' | 'ring' | 'square' | 'star'
-    this.playerFaction = 'red';
 
     // Procedurally varied asymmetric backdrop (refreshes per match / arena)
     this.backdrop = buildBackdropComposition(Math.floor(Math.random() * 99991) + 1);
@@ -196,15 +194,6 @@ export class CanvasRenderer {
   setBackgroundStyle(style) {
     const valid = ['blank', 'minimal', 'normal', 'vibrant'];
     this.backgroundStyle = valid.includes(style) ? style : 'normal';
-  }
-
-  setPlayerCosmetics({ troopShape, faction } = {}) {
-    if (troopShape) {
-      this.playerTroopShape = troopShape;
-    }
-    if (faction) {
-      this.playerFaction = faction;
-    }
   }
 
   setColorblindMode(enabled) {
@@ -1960,63 +1949,12 @@ export class CanvasRenderer {
   /* =========================================================================
      LAYER 6 — EXPRESSIVE TROOPS WITH 5-POINT COMET TRAILS & PRISM BEAMS
      ========================================================================= */
-  _traceTroopShape(ctx, shape, x, y, r, angle = 0) {
-    if (shape === 'diamond') {
-      const rx = r * 1.32;
-      const ry = r * 0.94;
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      ctx.moveTo(x + c * rx, y + s * rx);
-      ctx.lineTo(x - s * ry, y + c * ry);
-      ctx.lineTo(x - c * rx, y - s * rx);
-      ctx.lineTo(x + s * ry, y - c * ry);
-      ctx.closePath();
-    } else if (shape === 'chevron') {
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      const px = (lx, ly) => x + lx * c - ly * s;
-      const py = (lx, ly) => y + lx * s + ly * c;
-      ctx.moveTo(px(r * 1.35, 0), py(r * 1.35, 0));
-      ctx.lineTo(px(-r * 0.95, r * 1.05), py(-r * 0.95, r * 1.05));
-      ctx.lineTo(px(-r * 0.35, 0), py(-r * 0.35, 0));
-      ctx.lineTo(px(-r * 0.95, -r * 1.05), py(-r * 0.95, -r * 1.05));
-      ctx.closePath();
-    } else if (shape === 'square') {
-      const hs = r * 0.96;
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      const px = (lx, ly) => x + lx * c - ly * s;
-      const py = (lx, ly) => y + lx * s + ly * c;
-      ctx.moveTo(px(-hs, -hs), py(-hs, -hs));
-      ctx.lineTo(px(hs, -hs), py(hs, -hs));
-      ctx.lineTo(px(hs, hs), py(hs, hs));
-      ctx.lineTo(px(-hs, hs), py(-hs, hs));
-      ctx.closePath();
-    } else if (shape === 'star') {
-      const outerR = r * 1.32;
-      const innerR = r * 0.56;
-      for (let k = 0; k < 8; k++) {
-        const a = angle + (k * Math.PI) / 4;
-        const rad = k % 2 === 0 ? outerR : innerR;
-        const sx = x + Math.cos(a) * rad;
-        const sy = y + Math.sin(a) * rad;
-        if (k === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
-      }
-      ctx.closePath();
-    } else {
-      ctx.moveTo(x + r, y);
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-    }
-  }
-
   _drawLayer6TroopsAndBeams(ctx, sim) {
     const r = SIM_CONFIG.troopRadius || 6;
     const troops = sim.troops || [];
     const buckets = { red: [], yellow: [], blue: [], neutral: [] };
     const frame = this.frameCounter;
     const isLight = this.theme === 'light';
-    const playerFac = sim.playerFaction || this.playerFaction;
 
     // Update 5-point trail ring buffers for transit troops
     for (let i = 0; i < troops.length; i++) {
@@ -2056,7 +1994,6 @@ export class CanvasRenderer {
       if (list.length === 0) continue;
       const ramp = getRamp(owner);
       const isOd = Boolean(sim.momentum?.[owner]?.overdriveLeft > 0);
-      const shape = owner === playerFac ? this.playerTroopShape : 'orb';
 
       // 6A. Tapered 3-tier comet ribbons for transit troops
       const segStyles = [
@@ -2106,8 +2043,7 @@ export class CanvasRenderer {
         ctx.restore();
       }
 
-      // 6C. Solid troop bodies (with spawn scale-in pop & optional cosmetic shape for player)
-      const isRing = shape === 'ring';
+      // 6C. Solid troop bodies (with spawn scale-in pop for fresh spawns)
       ctx.fillStyle = ramp.core;
       ctx.beginPath();
       for (let i = 0; i < list.length; i++) {
@@ -2117,58 +2053,32 @@ export class CanvasRenderer {
           const p = tr.age / 0.22;
           trR = r * (p < 0.65 ? 0.25 + (p / 0.65) * 0.95 : 1.2 - ((p - 0.65) / 0.35) * 0.2);
         }
-        if (shape === 'orb' || isRing) {
-          ctx.moveTo(tr.x + trR, tr.y);
-          ctx.arc(tr.x, tr.y, trR, 0, Math.PI * 2);
-        } else {
-          let ang = 0;
-          if (shape === 'diamond' || shape === 'chevron') {
-            ang =
-              tr.state === 'transit' && (tr.vx || tr.vy)
-                ? Math.atan2(tr.vy, tr.vx)
-                : (tr.orbitAngle || 0) + Math.PI * 0.5;
-          } else {
-            ang = this.time * 1.9 + (tr.id % 7) * 0.9;
-          }
-          this._traceTroopShape(ctx, shape, tr.x, tr.y, trR, ang);
-        }
+        ctx.moveTo(tr.x + trR, tr.y);
+        ctx.arc(tr.x, tr.y, trR, 0, Math.PI * 2);
       }
-      if (!isRing) {
-        ctx.fill();
-        ctx.strokeStyle =
-          isLight && owner === 'yellow'
-            ? 'rgba(110, 78, 0, 0.88)'
-            : isLight
-              ? 'rgba(15, 23, 42, 0.72)'
-              : 'rgba(4, 6, 14, 0.62)';
-        ctx.lineWidth = isLight && owner === 'yellow' ? 1.65 : 1.25;
-        ctx.stroke();
-      } else {
-        // Hollow Halo Ring troop: bold ink rim + bright primary ring stroke
-        ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.78)' : 'rgba(4, 6, 14, 0.72)';
-        ctx.lineWidth = 4.2;
-        ctx.stroke();
-        ctx.strokeStyle = ramp.core;
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-      }
+      ctx.fill();
+
+      ctx.strokeStyle =
+        isLight && owner === 'yellow'
+          ? 'rgba(110, 78, 0, 0.88)'
+          : isLight
+            ? 'rgba(15, 23, 42, 0.72)'
+            : 'rgba(4, 6, 14, 0.62)';
+      ctx.lineWidth = isLight && owner === 'yellow' ? 1.65 : 1.25;
+      ctx.stroke();
 
       // 6D. Luminous hot-white specular core dots (makes swarms sparkle!)
-      if (!isRing) {
-        ctx.fillStyle = isOd ? '#FFF5A8' : ramp.hi;
-        ctx.globalAlpha = owner === 'neutral' ? 0.4 : isLight ? 0.72 : 0.85;
-        const coreR = shape === 'star' ? r * 0.3 : r * 0.38;
-        ctx.beginPath();
-        for (let i = 0; i < list.length; i++) {
-          const tr = list[i];
-          const ox = shape === 'orb' ? -r * 0.16 : 0;
-          const oy = shape === 'orb' ? -r * 0.16 : 0;
-          ctx.moveTo(tr.x + ox + coreR, tr.y + oy);
-          ctx.arc(tr.x + ox, tr.y + oy, coreR, 0, Math.PI * 2);
-        }
-        ctx.fill();
-        ctx.globalAlpha = 1;
+      ctx.fillStyle = isOd ? '#FFF5A8' : ramp.hi;
+      ctx.globalAlpha = owner === 'neutral' ? 0.4 : isLight ? 0.72 : 0.85;
+      const coreR = r * 0.38;
+      ctx.beginPath();
+      for (let i = 0; i < list.length; i++) {
+        const tr = list[i];
+        ctx.moveTo(tr.x - r * 0.16 + coreR, tr.y - r * 0.16);
+        ctx.arc(tr.x - r * 0.16, tr.y - r * 0.16, coreR, 0, Math.PI * 2);
       }
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     // 6E. Prism Chromatic Zapper Laser Beams
