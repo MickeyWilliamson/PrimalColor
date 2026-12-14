@@ -4002,10 +4002,51 @@ body[data-theme="light"] .tutorial-cta {
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
 }
 
-body[data-theme="light"] .count-chip {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(15, 23, 42, 0.14);
+body[data-theme="light"] .balance-counts {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
   color: #0f172a;
+}
+
+body[data-theme="light"] .count-chip {
+  background: transparent;
+  border: none;
+  color: #0f172a;
+}
+
+body[data-theme="light"] .count-chip.is-player {
+  text-shadow: none;
+}
+
+body[data-theme="light"] .cmd-sep {
+  background: rgba(15, 23, 42, 0.16);
+}
+
+body[data-theme="light"] .cmd-toggle-btn:hover,
+body[data-theme="light"] .ratio-btn:hover {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+body[data-theme="light"] .cmd-toggle-btn.active {
+  background: var(--c-yellow);
+  border-color: #9e7400;
+  color: #0f172a;
+  box-shadow: 0 2px 10px rgba(158, 116, 0, 0.28);
+}
+
+body[data-theme="light"] .cmd-stop-rally-btn {
+  background: rgba(255, 51, 71, 0.14);
+  border-color: #d92638;
+  color: #b91c1c;
+}
+
+body[data-theme="light"] .cmd-stop-rally-btn:hover {
+  background: #ff3347;
+  border-color: #b91c1c;
+  color: #ffffff;
 }
 
 body[data-theme="light"] .cb-mark {
