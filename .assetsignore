@@ -3,5 +3,7 @@
 .assetsignore
 .gitattributes
 README.md
+**/*.md
+marketing
 wrangler.jsonc
 worker

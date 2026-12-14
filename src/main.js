@@ -1093,6 +1093,7 @@ function openStartScreen() {
   state.lastTutorialRenderSig = '';
   state.screen = 'start';
   audio.setAmbientActive(false, 0);
+  audio.setMenuAmbientActive(true);
   hudEl.classList.add('hidden');
   if (hudOnlinePillEl) hudOnlinePillEl.classList.add('hidden');
   if (btnSpeed) btnSpeed.classList.remove('hidden');
@@ -3254,8 +3255,101 @@ function setupCarouselDesktopScroll() {
   );
 }
 
+/**
+ * Hybrid drop-in brand asset loader (assets/brand/manifest.json).
+ * Any null entry keeps the built-in HTML/SVG title, emblem, or font untouched;
+ * setting a filename swaps it in cleanly once loaded (falling back on error).
+ */
+async function loadCustomBrandAssets() {
+  if (typeof fetch !== 'function') return;
+  let manifest;
+  try {
+    const res = await fetch('./assets/brand/manifest.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    manifest = await res.json();
+  } catch {
+    return;
+  }
+  if (!manifest || typeof manifest !== 'object') return;
+
+  const resolveBrandUrl = (file, base = './assets/brand/') =>
+    /^(https?:)?\/\//.test(file) || file.startsWith('./') || file.startsWith('/')
+      ? file
+      : `${base}${file}`;
+
+  if (typeof manifest.titleWordmark === 'string' && manifest.titleWordmark.trim()) {
+    const titleEl = document.getElementById('game-title');
+    if (titleEl) {
+      const img = new Image();
+      img.className = 'title-wordmark-img';
+      img.alt = 'PRIMAL COLOR';
+      img.decoding = 'async';
+      img.onload = () => {
+        titleEl.textContent = '';
+        titleEl.classList.add('has-custom-wordmark');
+        titleEl.appendChild(img);
+      };
+      img.src = resolveBrandUrl(manifest.titleWordmark.trim());
+    }
+  }
+
+  if (typeof manifest.emblem === 'string' && manifest.emblem.trim()) {
+    const emblemWrap = document.querySelector('.prism-emblem');
+    if (emblemWrap) {
+      const img = new Image();
+      img.className = 'emblem-custom-img';
+      img.alt = '';
+      img.decoding = 'async';
+      img.onload = () => {
+        emblemWrap.classList.add('has-custom-emblem');
+        emblemWrap.appendChild(img);
+      };
+      img.src = resolveBrandUrl(manifest.emblem.trim());
+    }
+  }
+
+  if (manifest.hideGeoAccent === true) {
+    const geoAccent = document.querySelector('.title-geo-accent');
+    if (geoAccent) geoAccent.classList.add('hidden');
+  }
+
+  if (manifest.customFont && typeof FontFace === 'function') {
+    const cf = manifest.customFont;
+    if (typeof cf === 'string' && cf.trim()) {
+      document.documentElement.style.setProperty(
+        '--font-main',
+        `'${cf.trim()}', 'Space Grotesk', system-ui, -apple-system, sans-serif`
+      );
+    } else if (typeof cf === 'object' && typeof cf.family === 'string' && cf.family.trim()) {
+      const family = cf.family.trim();
+      const loads = [];
+      if (typeof cf.regular === 'string' && cf.regular.trim()) {
+        const url = resolveBrandUrl(cf.regular.trim(), './assets/fonts/');
+        loads.push(new FontFace(family, `url(${url})`, { weight: '500' }).load());
+      }
+      if (typeof cf.bold === 'string' && cf.bold.trim()) {
+        const url = resolveBrandUrl(cf.bold.trim(), './assets/fonts/');
+        loads.push(new FontFace(family, `url(${url})`, { weight: '700 800' }).load());
+      }
+      if (loads.length > 0) {
+        Promise.all(loads)
+          .then((faces) => {
+            faces.forEach((face) => document.fonts.add(face));
+            document.documentElement.style.setProperty(
+              '--font-main',
+              `'${family}', 'Space Grotesk', system-ui, -apple-system, sans-serif`
+            );
+          })
+          .catch(() => {});
+      }
+    }
+  }
+}
+
 // Initialize
 initPwa();
+audio.loadCustomManifest();
+loadCustomBrandAssets();
 populateMpMapSelect();
 setupCarouselDesktopScroll();
 renderer.resize();
@@ -3276,6 +3370,7 @@ updateSpeedUI();
 updateRatioUI();
 updateRallyUI();
 createAttractSim();
+audio.setMenuAmbientActive(true);
 renderer.resize();
 requestAnimationFrame(frame);
 
