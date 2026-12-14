@@ -4109,6 +4109,29 @@ body[data-theme="light"] .mp-tag.host {
   color: #6e4e00;
 }
 
+body[data-theme="light"] .mp-badge,
+body[data-theme="light"] .hud-online-pill {
+  background: rgba(26, 140, 255, 0.14);
+  border-color: rgba(18, 111, 214, 0.45);
+  color: #0c4a8f;
+}
+
+body[data-theme="light"] .mp-room-code,
+body[data-theme="light"] .mp-code-input {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .mp-ping-chip,
+body[data-theme="light"] .newbest-badge {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.5);
+  color: #15803d;
+}
+
+body[data-theme="light"] .momentum-wrap.overdrive .momentum-label {
+  color: #7c5900;
+}
+
 body[data-theme="light"] .mp-tag.cpu {
   background: rgba(26, 140, 255, 0.14);
   border-color: rgba(18, 111, 214, 0.45);
