@@ -4,7 +4,7 @@
  * so the game installs cleanly on mobile and plays offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-17';
+const CACHE_NAME = 'primal-color-v3-18';
 
 const CORE_ASSETS = [
   './',
@@ -38,7 +38,7 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS.map(path => new Request(path, {cache: 'reload'}))))
   );
 });
 
@@ -95,7 +95,7 @@ self.addEventListener('fetch', (event) => {
 
   // Same-origin app shell & JS modules: network-first, fallback to cache for offline play
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();

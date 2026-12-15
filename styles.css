@@ -3626,7 +3626,7 @@ body.colorblind-mode .cb-mark {
   padding: 5px 12px;
   border-radius: 999px;
   border: none;
-  background: var(--c-blue);
+  background: #1256b5;
   color: #ffffff;
   font-family: inherit;
   font-size: 0.72rem;
