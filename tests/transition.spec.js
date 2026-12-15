@@ -40,6 +40,9 @@ test('first capture advances without clearing the battlefield', async ({page})=>
   await page.mouse.move(to.x,to.y,{steps:8});
   await page.mouse.up();
   await expect(page.locator('#tut-step-badge')).toHaveAttribute('aria-label','Step 2 of 6',{timeout:15000});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  expect(await points()).toEqual([from,to]);
+  expect(await page.evaluate(()=>window.bootcamp.r.shakeTrauma)).toBe(0);
   // Force reflow even if the font and viewport happen to fit both cues on one line.
   await page.evaluate(async()=>{
     const {r}=window.bootcamp;

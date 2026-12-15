@@ -439,6 +439,8 @@ export class CanvasRenderer {
     // Decay trauma-squared micro screen-shake (capped at 10px)
     let shakeX = 0;
     let shakeY = 0;
+    // Hold the coaching targets steady even on the capture frame.
+    if (tutorialState) this.shakeTrauma = 0;
     if (this.shakeTrauma > 0.001) {
       const mag = this.shakeTrauma * this.shakeTrauma * 10;
       shakeX = (Math.sin(this.time * 67.3) * 0.6 + (Math.random() - 0.5) * 0.8) * mag;

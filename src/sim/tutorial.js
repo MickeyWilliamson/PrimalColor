@@ -501,7 +501,7 @@ export class TutorialDirector {
         title: 'Chain Attack',
         instruction: chainDone
           ? 'Capture the marked tower with another wave.'
-          : 'Drag through two of your towers to attack together, or send 75% or 100%.',
+          : 'Drag through two towers or send a 75% or 100% wave.',
         subtip: isTouch
           ? 'Chain-dragging combines multiple towers into one synchronized wave.'
           : 'Hold Shift while releasing (or scroll wheel) to send a 100% wave.',
@@ -535,8 +535,8 @@ export class TutorialDirector {
         totalSteps: this.totalSteps,
         title: 'Supply Lines',
         instruction: isTouch
-          ? 'Tap RALLY, then drag between the highlighted towers to supply troops.'
-          : 'Click RALLY, then drag between the highlighted towers to supply troops.',
+          ? 'Tap RALLY, then drag between the marked towers.'
+          : 'Click RALLY, then drag between the marked towers.',
         subtip: 'Supply lines feed troops automatically — tap ✕ on any active line to cut it.',
         checks: [{ label: 'Link a Supply / Rally line', done: rallyDone }],
         highlightTowerIds: [p0, targetId],
@@ -622,7 +622,7 @@ export class TutorialDirector {
       title: 'Overdrive',
       instruction: odDone
         ? 'Capture the rival Forge to win!'
-        : 'Attack the rival Forge. Clashes charge Overdrive for a speed boost.',
+        : 'Attack the rival Forge to charge Overdrive.',
       subtip: 'Overdrive activates automatically at 100% for 6.5s (and Purple Void Vortex slows foes while siphoning troops).',
       checks: [
         { label: 'Trigger Overdrive (100%)', done: odDone },
