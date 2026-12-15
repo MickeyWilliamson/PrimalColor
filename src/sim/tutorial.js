@@ -1,5 +1,5 @@
 /**
- * Primal Color 2.1 — Interactive 5-Step Device-Adaptive Playable Tutorial Director
+ * Primal Color 2.1 — Interactive 6-Step Device-Adaptive Playable Tutorial Director
  *
  * Runs directly on the real GameSim engine (with AI disabled) in a dedicated
  * 6-tower training arena. Adapts every instruction and hint live between

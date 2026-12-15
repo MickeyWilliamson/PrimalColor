@@ -1,0 +1,12 @@
+{
+  "name": "primal-color",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "balance": "node tests/balance.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}
