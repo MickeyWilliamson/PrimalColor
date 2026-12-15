@@ -15,6 +15,8 @@ On the review branch only, open `?menu=b` for choreographed tower waves or `?men
 
 The follow-up `?menu=studio` experiment compares three SVG wordmarks inside the orbit. Pieces compares the original towers with Offset, Tilt and Pattern and lets the reviewer switch troop silhouettes. The chosen treatment carries into play. Team assigns a distinct silhouette to each faction for the preview session. Mixed assigns one per troop ID. All choices are visual only. No artwork or default has been approved. Keep chapter and difficulty changes separate.
 
+Open `?menu=paper` to compare Geometric, Cut paper and Maximal on the real setup controls. Ticker compares Original with Dashes, Tape and Sweep. All three use the same spawn progress in matches and hide on neutral or capped towers. The sample loops tier-one intervals with fixed counts. This review pairs the Cut paper logo with patterned towers and dots. Share a combination using the updated URL. Production defaults and the other review URLs remain available.
+
 ## Remaining Wave 1 proposals
 
 | Slice | Implementation | Acceptance check |

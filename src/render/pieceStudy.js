@@ -90,3 +90,57 @@ export function traceTroop(ctx, tr, r, art, rotation) {
     ctx.rect(x - r * .92, y - r * .92, r * 1.84, r * 1.84);
   }
 }
+
+// Draw last, in the tower's upright coordinate system. No part of the
+// progress track depends on distinguishing a faction color from the field.
+export function drawSpawnTicker(ctx, style, radius, progress) {
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'round';
+  const track = '#46516a';
+  if (style === 'tape') {
+    // Six slanted cells, with a fractional last cell for continuous progress.
+    ctx.translate(0, radius * .97);
+    ctx.transform(1, -.055, -.32, 1, 0, 0);
+    ctx.fillStyle = ink;
+    ctx.fillRect(-28, -7, 56, 14);
+    for (let i = 0; i < 6; i++) {
+      const x = -24 + i * 8.4;
+      ctx.fillStyle = track;
+      ctx.fillRect(x, -4.2, 6.4, 8.4);
+      ctx.fillStyle = ivory;
+      ctx.fillRect(x, -4.2, 6.4 * Math.min(1, Math.max(0, progress * 6 - i)), 8.4);
+    }
+  } else {
+    const dial = style === 'dash';
+    const r = radius + (dial ? 6 : 7);
+    const start = dial ? -Math.PI / 2 : Math.PI * .94;
+    const span = dial ? Math.PI * 2 : -Math.PI * .88;
+    const end = start + span * progress;
+    const arc = (color, width, stop) => {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.arc(0, 0, r, start, stop, !dial);
+      ctx.stroke();
+    };
+    arc(ink, 10, start + span);
+    if (dial) {
+      const pitch = r * span / 12;
+      ctx.setLineDash([pitch - 4.5, 4.5]);
+    }
+    arc(track, 5.8, start + span);
+    if (progress > 0) arc(ivory, 5.8, end);
+    if (!dial) {
+      // A moving diamond stays distinct from every circular troop.
+      ctx.translate(Math.cos(end) * r, Math.sin(end) * r);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = ink;
+      ctx.fillRect(-6, -6, 12, 12);
+      ctx.fillStyle = ivory;
+      ctx.fillRect(-4, -4, 8, 8);
+    }
+  }
+  ctx.restore();
+}

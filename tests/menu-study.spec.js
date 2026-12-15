@@ -85,3 +85,47 @@ test('art studies switch in place and hand off to a playable match', async ({pag
   await expect(current).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('paper menu and foreground spawn tickers survive resize, play and return', async ({page}, info) => {
+  test.setTimeout(65000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({width:412,height:915});
+  await page.goto('/?menu=paper');
+  const dock = page.locator('#screen-start');
+  const picker = dock.locator('.art-review');
+  const choose = async name => {
+    const button = picker.getByRole('button',{name,exact:true});
+    await button.tap();
+    await expect(button).toHaveAttribute('aria-pressed','true');
+  };
+  for (const name of ['Geometric','Maximal','Cut paper']) {
+    await choose(name);
+    await page.screenshot({path:info.outputPath(name+'.png')});
+  }
+  await dock.locator('[data-color="blue"]').tap();
+  await dock.locator('[data-mode="1v1"]').tap();
+  await dock.locator('[data-difficulty="easy"]').tap();
+  await choose('Ticker');
+  for (const option of ['Original','Dashes','Sweep','Tape']) {
+    await choose(option);
+    await page.screenshot({path: info.outputPath('timer-'+option+'.png')});
+  }
+  await expect(page).toHaveURL(/ticker=tape/);
+  await page.reload();
+  await expect(picker.getByRole('button',{name:'Tape',exact:true})).toHaveAttribute('aria-pressed','true');
+  for (const [width,height] of [[375,667],[402,874],[667,375],[874,402],[1280,800]]) {
+    await page.setViewportSize({width,height});
+    await expect(dock.locator('#btn-play')).toBeInViewport({ratio:.98});
+    await expect(dock.locator('#btn-online')).toBeInViewport({ratio:.98});
+    await expect.poll(async () => (await picker.locator('canvas').boundingBox())?.height).toBeGreaterThan(75);
+  }
+  await page.setViewportSize({width:412,height:915});
+  await dock.locator('#btn-play').tap();
+  await page.locator('#btn-onboard-skip').click();
+  await page.getByRole('button',{name:'Pause',exact:true}).tap();
+  await page.locator('#btn-back-setup').click();
+  await choose('Menu');
+  await expect(picker.getByRole('button',{name:'Cut paper',exact:true})).toHaveAttribute('aria-pressed','true');
+  expect(errors).toEqual([]);
+});

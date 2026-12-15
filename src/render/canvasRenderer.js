@@ -19,7 +19,7 @@ import {
 } from '../config.js';
 import { getRallyCancelPos, getUpgradePillPos } from '../input/pointerController.js';
 
-import { paintTower, traceTroop } from './pieceStudy.js';
+import { paintTower, traceTroop, drawSpawnTicker } from './pieceStudy.js';
 
 const FALLBACK_RAMPS = {
   red: { core: '#FF3347', hi: '#FF8A95', deep: '#9E0B22', glow: 'rgba(255, 51, 71, 0.44)' },
@@ -1753,8 +1753,11 @@ export class CanvasRenderer {
       // 5E. Liquid radial spawn progress arc (with bright leading spark dot)
       const softCap = t.softCap || SIM_CONFIG.softSpawnCap || 50;
       const spawnInt = t.spawnInterval || SIM_CONFIG.spawnInterval || 1.25;
-      if (t.owner !== 'neutral' && t.garrison < softCap) {
-        const progress = Math.max(0, Math.min(1, (t.spawnTimer || 0) / spawnInt));
+      const ticker = this.studyArt?.ticker;
+      const foregroundTicker = ticker && ticker !== 'original';
+      const spawning = t.owner !== 'neutral' && t.garrison < softCap;
+      const progress = Math.max(0, Math.min(1, (t.spawnTimer || 0) / spawnInt));
+      if (spawning && !foregroundTicker) {
         const arcR = baseR * tierScale + 4.5;
         const startA = -Math.PI * 0.5;
         const endA = startA + progress * Math.PI * 2;
@@ -1971,6 +1974,10 @@ export class CanvasRenderer {
       }
 
       ctx.restore(); // end squash/stretch scale
+
+      if (spawning && foregroundTicker) {
+        drawSpawnTicker(ctx, ticker, baseR * tierScale, progress);
+      }
 
       // 5H. Visible MAX pill at lower rim when tower reaches its auto-spawn troop cap
       if (t.owner !== 'neutral' && t.garrison >= softCap) {

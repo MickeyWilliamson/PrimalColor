@@ -1,5 +1,5 @@
 import { drawOrbit } from './menuStudy.js';
-import { FACTION_COLORS } from '../config.js';
+import { FACTION_COLORS, getTowerTierConfig } from '../config.js';
 
 const palette = ['red','yellow','blue'];
 const towers = ['forge','prism','bastion'];
@@ -32,7 +32,9 @@ function drawPieces(ctx, renderer, w, h, t) {
       haze.addColorStop(1, color + '00');
       ctx.fillStyle = haze;
       ctx.fillRect(x - 91, -91, 182, 182);
-      scene.towers.push({id: i, x, y: 0, owner, garrison, archetype: towers[i], spawnTimer: t % 1});
+      const {spawnInterval} = getTowerTierConfig(towers[i], 1);
+      const spawnTimer = t === 0 ? spawnInterval * .67 : t % spawnInterval;
+      scene.towers.push({id: i, x, y: 0, owner, garrison, archetype: towers[i], spawnInterval, spawnTimer});
       for (let j = 0; j < garrison; j++) {
         const a = Math.PI * 2 * j / garrison + t * .52 + i;
         const radius = 61 + Math.sin(j * 3.4 + t) * 4;
@@ -55,9 +57,53 @@ function drawPieces(ctx, renderer, w, h, t) {
   } else row(enlarged, h / 2);
 }
 
-export function createStudio(screen, renderer, params) {
-  const hero = screen.querySelector('.title-hero');
-  hero.classList.add('art-review');
+// The paper review shares the studio canvas and the existing, playable setup.
+function paperReview(screen, hero, renderer, params) {
+  const styles = {geo: 'Geometric', cut: 'Cut paper', max: 'Maximal'};
+  const timers = {original: 'Original', dash: 'Dashes', tape: 'Tape', sweep: 'Sweep'};
+  const buttons = (key, choices) => Object.entries(choices).map(([id, label]) =>
+    `<button type="button" data-${key}="${id}">${label}</button>`).join('');
+  hero.innerHTML = `
+    <h1 id="game-title">PRIMAL COLOR</h1>
+    <div class="review-tabs" role="group" aria-label="Compare">
+      ${buttons('view', {menu: 'Menu', ticker: 'Ticker'})}
+    </div>
+    <div class="review-options">
+      <div data-row="menu" role="group" aria-label="Menu style">${buttons('style', styles)}</div>
+      <div data-row="ticker" role="group" aria-label="Spawn ticker">${buttons('ticker', timers)}</div>
+    </div>
+    <canvas aria-hidden="true"></canvas>`;
+  const state = {
+    view: params.get('view') === 'ticker' ? 'ticker' : 'menu',
+    style: Object.hasOwn(styles, params.get('style')) ? params.get('style') : 'cut',
+    ticker: Object.hasOwn(timers, params.get('ticker')) ? params.get('ticker') : 'tape',
+  };
+  renderer.studyArt = { tower: 'print', troops: 'dots', ticker: state.ticker };
+  function apply() {
+    screen.dataset.paper = state.style;
+    renderer.studyArt.ticker = state.ticker;
+    for (const row of hero.querySelectorAll('[data-row]')) row.hidden = row.dataset.row !== state.view;
+    for (const button of hero.querySelectorAll('button')) {
+      const active = Object.keys(state).some(key => button.dataset[key] === state[key]);
+      button.setAttribute('aria-pressed', String(active));
+    }
+  }
+  hero.addEventListener('click', event => {
+    const choice = event.target.closest('button');
+    if (!choice) return;
+    const url = new URL(location.href);
+    for (const key of Object.keys(state)) {
+      if (choice.dataset[key]) state[key] = choice.dataset[key];
+      url.searchParams.set(key, state[key]);
+    }
+    apply();
+    history.replaceState(history.state, '', url);
+  });
+  apply();
+  return () => state.view === 'ticker';
+}
+
+function originalReview(hero, renderer, params, setTitle) {
   hero.innerHTML = `
     <h1 id="game-title">PRIMAL COLOR</h1>
     <div class="review-tabs" role="group" aria-label="Preview">
@@ -80,15 +126,6 @@ export function createStudio(screen, renderer, params) {
         </select></label>
       </div>
     </div>`;
-  const canvas = hero.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-  const images = {};
-  for (const mark of marks) {
-    const image = new Image();
-    image.src = new URL('../../assets/brand/study-' + mark + '.svg', import.meta.url).href;
-    images[mark] = image;
-  }
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const [tower, troops] = hero.querySelectorAll('select');
   let view = params.get('view') === 'pieces' ? 'pieces' : 'title';
   let title = marks.includes(params.get('title')) ? params.get('title') : 'print';
@@ -98,6 +135,7 @@ export function createStudio(screen, renderer, params) {
   if (!troops.value) troops.value = 'dots';
   const art = renderer.studyArt = {order: orders[crypto.getRandomValues(new Uint8Array(1))[0] % 6]};
   const sync = () => {
+    setTitle(title);
     art.tower = tower.value;
     art.troops = troops.value;
     for (const row of hero.querySelectorAll('[data-row]')) row.hidden = row.dataset.row !== view;
@@ -122,6 +160,25 @@ export function createStudio(screen, renderer, params) {
   });
   hero.addEventListener('change', update);
   sync();
+  return () => view === 'pieces';
+}
+
+export function createStudio(screen, renderer, params) {
+  const hero = screen.querySelector('.title-hero');
+  hero.classList.add('art-review');
+  let title = 'cut';
+  const showPieces = params.get('menu') === 'paper'
+    ? paperReview(screen, hero, renderer, params)
+    : originalReview(hero, renderer, params, mark => { title = mark; });
+  const canvas = hero.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const images = {};
+  for (const mark of marks) {
+    const image = new Image();
+    image.src = new URL('../../assets/brand/study-' + mark + '.svg', import.meta.url).href;
+    images[mark] = image;
+  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
@@ -132,7 +189,7 @@ export function createStudio(screen, renderer, params) {
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
     const t = reduced.matches ? 0 : time;
-    if (view === 'pieces') {
+    if (showPieces()) {
       drawPieces(ctx, renderer, w, h, t);
       return;
     }

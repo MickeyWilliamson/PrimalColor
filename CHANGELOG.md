@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Try three menu layouts and three foreground spawn timers on patterned towers with ?menu=paper on the review branch.
 - Compare title artwork, tower outlines and troop silhouettes with ?menu=studio on the review branch.
 - Preview two optional start screens on the Wave 1A branch with ?menu=b or ?menu=c. The default remains unchanged.
 - Added contributor guidance and a playtest process.
