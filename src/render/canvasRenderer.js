@@ -334,6 +334,13 @@ export class CanvasRenderer {
       safeSide = 6;
     }
 
+    // Measure only on camera updates, never change simulation coordinates.
+    if (isPlaying && this.tutorialCard?.getClientRects().length) {
+      const card = this.tutorialCard.getBoundingClientRect();
+      const top = this.canvas.getBoundingClientRect().top;
+      safeTop = Math.max(safeTop, Math.ceil(card.bottom - top) + 8);
+    }
+
     const availW = Math.max(120, this.width - safeSide * 2);
     const availH = Math.max(120, this.height - safeTop - safeBottom);
 

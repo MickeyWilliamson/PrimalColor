@@ -255,6 +255,38 @@ const cpuRevealEl = document.getElementById('cpu-reveal');
 // Core Engine Systems
 const particles = new ParticleSystem();
 const renderer = new CanvasRenderer(canvas, particles);
+renderer.tutorialCard = tutorialHudEl;
+if (tutorialHudEl && window.ResizeObserver) {
+  new ResizeObserver(() => renderer.resize()).observe(tutorialHudEl);
+}
+
+// Opt in with ?touchdebug=1. Keep the display independent of game input.
+if (new URLSearchParams(location.search).get('touchdebug') === '1') {
+  const panel = document.createElement('output');
+  panel.setAttribute('aria-live', 'off');
+  panel.style.cssText = 'position:fixed;bottom:10%;left:4px;z-index:99999;pointer-events:none;background:#111d;color:white;font:12px monospace;white-space:pre';
+  document.body.append(panel);
+  let down = 0, up = 0, cancel = 0, lost = 0;
+  function showTouchState(event) {
+    if (event?.type === 'pointerdown') down++;
+    if (event?.type === 'pointerup') up++;
+    if (event?.type === 'pointercancel') cancel++;
+    if (event?.type === 'lostpointercapture') lost++;
+    const v = window.visualViewport;
+    const rect = canvas.getBoundingClientRect();
+    panel.textContent = [
+      'down ' + down + ' up ' + up + ' cancel ' + cancel + ' lost ' + lost,
+      'viewport y ' + Math.round(v?.offsetTop || 0) + ' height ' + Math.round(v?.height || innerHeight) + ' zoom ' + (v?.scale || 1).toFixed(2),
+      'canvas y ' + Math.round(rect.top) + ' height ' + Math.round(rect.height)
+    ].join('\n');
+  }
+  for (const type of ['pointerdown','pointerup','pointercancel','lostpointercapture','resize','scroll']) {
+    window.addEventListener(type, showTouchState, {capture:true, passive:true});
+  }
+  window.visualViewport?.addEventListener('resize', showTouchState);
+  window.visualViewport?.addEventListener('scroll', showTouchState);
+  showTouchState();
+}
 const audio = new SynthAudio();
 
 const pointer = new PointerController(
@@ -745,7 +777,7 @@ function syncTutorialHud() {
 
   tutorialHudEl.classList.remove('hidden');
   if (tutStepBadgeEl) {
-    tutStepBadgeEl.textContent = `STEP ${ts.stepIndex + 1} / ${ts.totalSteps || 5}`;
+    tutStepBadgeEl.textContent = `STEP ${ts.stepIndex + 1} / ${ts.totalSteps || 6}`;
   }
   if (tutStepTitleEl) {
     tutStepTitleEl.textContent = ts.title || '';
