@@ -1,4 +1,4 @@
-/* Loaded only for ?menu=kit. Paper surfaces, primary inks and hard shadows.
+/* Loaded only for the kit and focused Collage previews. Paper surfaces, primary inks and hard shadows.
    Keep all artwork outside the readable area and all hit boxes axis aligned. */
 body[data-kit] {
   --ink:#080f22;
@@ -372,4 +372,154 @@ body[data-kit="comic"] #hud #btn-tut-skip { background:var(--sun); color:var(--i
 }
 @media(max-height:540px) and (max-width:960px) {
   body[data-kit] #hud :is(.hud-map-name,.hud-divider) { display:none; }
+}
+
+/* Keep scroll input and the fixed actions, without a platform-specific rail. */
+body[data-kit] #screen-settings .settings-list,
+body[data-kit] #screen-guide .guide-scroll { scrollbar-width:none; }
+body[data-kit] #screen-settings .settings-list::-webkit-scrollbar,
+body[data-kit] #screen-guide .guide-scroll::-webkit-scrollbar { display:none; width:0; }
+body[data-collage] :is(.settings-list,.guide-scroll):focus-visible { outline:2px solid var(--sky); outline-offset:1px; }
+body[data-collage] .glass-modal .icon-close-btn {
+  border-radius:50%; border:2px solid var(--ink); background:var(--rose);
+  color:var(--ink); width:39px; height:39px; box-shadow:2px 2px var(--ink);
+}
+body[data-collage] .glass-modal .icon-close-btn path { stroke-width:3; }
+body[data-collage] .glass-modal .icon-close-btn:hover { background:#ff6071; }
+body[data-collage] .glass-modal .icon-close-btn:active { transform:translate(2px,2px); box-shadow:none; }
+body[data-collage] #screen-settings .settings-list { padding:5px 5px 9px 0; margin-inline:0; }
+
+/* Utility buttons use the same paper, ink and misregistered colour as PLAY.
+   The artwork can tilt without changing the outer touch targets. */
+body[data-collage] #screen-start[data-paper] .title-util-btns { gap:13px; }
+body[data-collage] #screen-start[data-paper] .title-top-bar { top:calc(var(--top) + 2px); }
+body[data-collage] #screen-start[data-paper] .title-top-bar .icon-glass-btn {
+  --slant:3deg; --back:var(--sky); --front:var(--milk);
+  position:relative; isolation:isolate; border:none; background:none; box-shadow:none;
+  color:var(--ink); width:44px; height:44px; backdrop-filter:none; -webkit-backdrop-filter:none;
+  overflow:visible; border-radius:0;
+}
+body[data-collage] #screen-start[data-paper] .title-top-bar .icon-glass-btn::before,
+body[data-collage] #screen-start[data-paper] .title-top-bar .icon-glass-btn::after {
+  content:''; pointer-events:none; position:absolute; inset:2px;
+  border:2px solid var(--ink); background:var(--front); z-index:-1;
+  transform:rotate(var(--slant)); box-shadow:2px 2px var(--ink);
+}
+body[data-collage] #screen-start[data-paper] .title-top-bar .icon-glass-btn::after {
+  transform:translate(4px,4px) rotate(calc(-1 * var(--slant)));
+  background:var(--back); z-index:-2; box-shadow:none; border-width:1.5px;
+}
+body[data-collage] #screen-start[data-paper] #btn-title-guide {
+  --slant:-7deg; --front:var(--sun); --back:var(--rose);
+  font-size:27px; line-height:1; font-style:italic; font-weight:950;
+}
+body[data-collage] #screen-start[data-paper] #btn-title-guide::before {
+  background:radial-gradient(circle,var(--ink) 1px,transparent 1.3px) bottom left / 6px 6px repeat-x,var(--sun);
+}
+body[data-collage] #screen-start[data-paper] #btn-title-guide::after { border-radius:50%; transform:translate(4px,5px); }
+body[data-collage] #screen-start[data-paper] #btn-title-mute { --slant:5deg; }
+body[data-collage] #screen-start[data-paper] #btn-title-mute::before { border-radius:50%; }
+body[data-collage] #screen-start[data-paper] #btn-title-mute::after { border-radius:50%; background:var(--tape),var(--sky); }
+body[data-collage] #screen-start[data-paper] #btn-title-mute.muted::before { background:var(--rose); }
+body[data-collage] #screen-start[data-paper] #btn-title-mute .icon-sound-off, body[data-collage] #screen-start[data-paper] #btn-title-mute path { color:var(--ink); opacity:1; }
+body[data-collage] #screen-start[data-paper] #btn-start-settings { --slant:-4deg; --back:var(--sun); --front:var(--sky); }
+body[data-collage] #screen-start[data-paper] #btn-start-settings::before { transform:skew(-4deg) rotate(var(--slant)); }
+body[data-collage] #screen-start[data-paper] #btn-start-settings path { stroke-width:2.6; opacity:1; }
+body[data-collage] #screen-start[data-paper] #btn-start-settings circle { fill:var(--milk); stroke:var(--ink); stroke-width:1.8; }
+body[data-collage] #screen-start[data-paper] .title-top-bar .icon-svg { width:24px; height:24px; }
+body[data-collage] #screen-start[data-paper] .title-top-bar .icon-glass-btn:active { transform:translate(2px,2px); }
+body[data-collage] #screen-start[data-paper] .title-top-bar .icon-glass-btn:focus-visible { outline:3px solid var(--print); outline-offset:4px; }
+body[data-collage] #screen-start[data-paper] .kit-choices { top:calc(var(--top) + 2px); }
+body[data-collage] #screen-start[data-paper][data-paper] { padding-top:calc(var(--top) + 56px); }
+@media(max-width:392px) {
+  body[data-collage] #screen-start[data-paper] .title-util-btns { gap:7px; }
+  body[data-collage] #screen-start[data-paper] .kit-choices button { padding:0 7px; }
+}
+@media(max-width:350px) {
+  body[data-collage] #screen-start[data-paper] .kit-choices { top:calc(var(--top) + 54px); }
+  body[data-collage] #screen-start[data-paper][data-paper] { padding-top:calc(var(--top) + 98px); }
+}
+
+/* The backing sheet and individual cut-outs tilt independently. The text
+   stays on the layout grid so column widths, baselines and wrapping are stable. */
+body[data-collage] #screen-guide .guide-scroll {
+  padding:6px 4px 12px; gap:18px; scroll-padding-block:10px;
+}
+body[data-collage] #screen-guide .guide-section { gap:10px; }
+body[data-collage] #screen-guide .guide-sec-head { row-gap:6px; }
+body[data-collage] #screen-guide .guide-sec-label { margin-left:2px; }
+body[data-collage] #screen-guide .kit-choices button { font-size:12px; padding:0 9px; }
+body[data-collage] #screen-guide .guide-cards-3 {
+  position:relative; isolation:isolate; padding:11px 10px 13px;
+  gap:13px; background:none;
+}
+body[data-collage] #screen-guide .guide-cards-3::before,
+body[data-collage] #screen-guide .guide-cards-3::after {
+  content:''; position:absolute; pointer-events:none; z-index:-2;
+  inset:3px 0; background:var(--paper-grid),var(--sky);
+  clip-path:polygon(0 2%,99% 0,100% 98%,1% 100%);
+}
+body[data-collage] #screen-guide .guide-cards-3::after {
+  inset:0 3px 0 73%; background:var(--spot),var(--rose);
+  clip-path:polygon(11% 0,98% 3%,100% 100%,0 96%);
+}
+body[data-collage] #screen-guide :is(.v-card,.overdrive-card,.ctrl-item) {
+  --angle:-1.3deg; --accent-edge:var(--sky); --card-stock:var(--card);
+  position:relative; isolation:isolate; border:none; box-shadow:none;
+  background:none; border-radius:0;
+}
+body[data-collage] #screen-guide :is(.v-card,.overdrive-card,.ctrl-item)::before {
+  content:''; position:absolute; inset:0; pointer-events:none; z-index:-1;
+  border:2px solid var(--ink); background:var(--card-stock);
+  transform:rotate(var(--angle)); box-shadow:3px 4px var(--ink);
+}
+body[data-collage] #screen-guide .v-card::after {
+  content:''; position:absolute; top:-5px; right:12%;
+  width:32px; height:8px; border:1px solid var(--ink);
+  pointer-events:none; background:var(--tape),var(--milk);
+  transform:rotate(6deg);
+}
+body[data-collage] #screen-guide .v-card:nth-child(2) { --angle:1.55deg; --accent-edge:var(--sun); }
+body[data-collage] #screen-guide .v-card:nth-child(2)::after { left:13%; transform:rotate(-6deg); }
+body[data-collage] #screen-guide .v-card:nth-child(3) { --angle:-.85deg; --accent-edge:var(--rose); }
+body[data-collage] #screen-guide .v-card { padding:13px 9px 11px; }
+body[data-collage] #screen-guide .v-card strong { letter-spacing:.015em; font-weight:900; }
+body[data-collage] #screen-guide .v-tag { transform:none; color:var(--ink); background:var(--milk); }
+body[data-collage] #screen-guide .v-card-tier .v-card-svg { border:1.5px solid var(--ink); transform:rotate(var(--angle)); }
+body[data-collage] #screen-guide .v-zone-orange { --accent-edge:#ff932a; }
+body[data-collage] #screen-guide .v-zone-green { --accent-edge:#34db9c; }
+body[data-collage] #screen-guide .v-zone-purple { --accent-edge:#c581ff; }
+body[data-collage] #screen-guide .v-card:has(.v-zone-head)::before { border-bottom:4px solid var(--accent-edge); }
+body[data-collage] #screen-guide .overdrive-card { margin:3px 4px 6px; --angle:-.6deg; }
+body[data-collage] #screen-guide .overdrive-card::before { border-color:var(--line); box-shadow:3px 3px var(--ink),6px 6px var(--rose); }
+body[data-collage] #screen-guide .ctrl-grid { gap:10px; margin:2px 4px; }
+body[data-collage] #screen-guide .ctrl-item { --angle:-.35deg; padding:10px; }
+body[data-collage] #screen-guide .ctrl-item:nth-child(even) { --angle:.35deg; }
+body[data-collage] #screen-guide .ctrl-item::before { border:1px solid var(--line); box-shadow:2px 3px var(--ink); }
+body[data-collage] #screen-guide .ctrl-item kbd { transform:skew(-5deg); }
+body[data-collage] #screen-guide[data-cards="dots"] .guide-cards-3::before { background:var(--spot),var(--rose); }
+body[data-collage] #screen-guide[data-cards="dots"] .guide-cards-3::after { background:var(--paper-grid),var(--sky); inset:0 72% 0 1%; }
+body[data-collage] #screen-guide[data-cards="dots"] .v-card::before {
+  border-radius:14px 1px; border-color:var(--ink);
+  box-shadow:0 0 0 2px var(--milk),4px 5px var(--ink);
+}
+body[data-collage] #screen-guide[data-cards="dots"] .v-card::after { display:none; }
+body[data-collage] #screen-guide[data-cards="dots"] .v-card strong { font-style:italic; }
+body[data-collage] #screen-guide[data-cards="dots"] .v-tag { background:var(--sun); border-radius:20px; }
+body[data-collage] #screen-guide[data-cards="dots"] .guide-sec-label { box-shadow:2px 2px var(--ink),4px 4px var(--rose); }
+@media(max-width:640px) {
+  body[data-collage] #screen-guide .guide-cards-3 { padding:12px 11px 15px; gap:13px; }
+  body[data-collage] #screen-guide .v-card { --angle:-1deg; margin-right:5px; padding:11px 10px 10px; }
+  body[data-collage] #screen-guide .v-card:nth-child(2) { --angle:.9deg; margin:0 0 0 5px; }
+  body[data-collage] #screen-guide .v-card:nth-child(3) { --angle:-.8deg; }
+  body[data-collage] #screen-guide .v-card:nth-child(2)::after { left:auto; right:19%; }
+  body[data-collage] #screen-guide .ctrl-item { --angle:-.65deg; }
+  body[data-collage] #screen-guide .ctrl-item:nth-child(even) { --angle:.65deg; }
+  body[data-collage] #screen-guide .v-sub { text-wrap:pretty; }
+  body[data-collage] #screen-guide .kit-choices button { padding-inline:7px; }
+}
+@media(max-width:370px) {
+  body[data-collage] #screen-guide .kit-choices button { font-size:11px; padding-inline:5px; }
+  body[data-collage] #screen-guide .v-card { grid-template-columns:48px minmax(0,1fr); }
+  body[data-collage] #screen-guide .v-card-svg { width:47px; height:47px; }
 }

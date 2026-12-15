@@ -169,8 +169,9 @@ export function createStudio(screen, renderer, params) {
   hero.classList.add('art-review');
   let title = 'cut';
   let showPieces = () => false;
-  if (params.get('menu') === 'kit') {
-    createKit(screen, hero, renderer, params);
+  const focused = params.get('menu') === 'collage';
+  if (focused || params.get('menu') === 'kit') {
+    createKit(screen, hero, renderer, params, mark => { title = mark; });
   } else if (params.get('menu') === 'paper') {
     showPieces = paperReview(screen, hero, renderer, params);
   } else {
@@ -179,7 +180,7 @@ export function createStudio(screen, renderer, params) {
   const canvas = hero.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const images = {};
-  for (const mark of marks) {
+  for (const mark of focused ? ['solid', 'pattern'] : marks) {
     const image = new Image();
     image.src = new URL('../../assets/brand/study-' + mark + '.svg', import.meta.url).href;
     images[mark] = image;
