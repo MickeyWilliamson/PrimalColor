@@ -2,16 +2,16 @@
 
 Proposed PR boundaries within [the four waves](ROADMAP.md). Start with one independently playable change. Review [status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [testing](TESTING.md) first.
 
-## Wave 1A Calm start screen
+## Wave 1A Mobile menu review
 
-**Outcome** — A player sees the selected background and existing controls without an automated match running behind the title.
+**Decision to make** — How much background motion works on smaller screens? The current battle works reasonably well on a large monitor. Keep it as the desktop baseline. No removal or default change is approved.
 
-1. Trace start-screen initialization, the idle simulation loop and return-to-menu cleanup in src/main.js. Identify which canvas layers depend on a simulation.
-2. Keep the themed backdrop and existing title. Remove menu-only battle updates and drawing. Preserve the AI simulation used by tests and active matches.
-3. Exercise cold launch, leaving Bootcamp, returning from a match, opening Settings and joining a room by link. Check all four backdrop settings in both themes on phones and desktop.
-4. Verify that no unattended troops, capture effects or match audio continue on the menu. Start a real match and confirm simulation, sound and controls resume. Attach screenshots and a preview to the PR.
+1. Capture the existing menu on large desktop, portrait phone and landscape phone. Identify where troops, flashes or motion distract from controls or the title.
+2. Compare the current phone menu with quieter motion and the themed backdrop alone. Treat these as options for review. Preserve room for title art and chapter controls.
+3. Check Blank, Minimal, Normal and Vibrant in light and dark mode. Compare label contrast, tap targets, crowding and responsiveness. Record device or emulator and viewport.
+4. Bring the comparison to the owner before choosing defaults. If a change is selected, verify cold start, return from Bootcamp or a match, Settings, room invites and actual match audio and simulation.
 
-Leave chapter controls, new art and difficulty changes for later PRs.
+Keep chapter controls, art and difficulty changes separate.
 
 ## Remaining Wave 1 proposals
 
