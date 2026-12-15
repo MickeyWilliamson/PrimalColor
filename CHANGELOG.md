@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Compare title artwork, tower outlines and troop silhouettes with ?menu=studio on the review branch.
 - Preview two optional start screens on the Wave 1A branch with ?menu=b or ?menu=c. The default remains unchanged.
 - Added contributor guidance and a playtest process.
 - Fit the tutorial camera below the instruction card and correct the six-step counter.

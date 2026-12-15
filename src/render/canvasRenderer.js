@@ -19,6 +19,8 @@ import {
 } from '../config.js';
 import { getRallyCancelPos, getUpgradePillPos } from '../input/pointerController.js';
 
+import { paintTower, traceTroop } from './pieceStudy.js';
+
 const FALLBACK_RAMPS = {
   red: { core: '#FF3347', hi: '#FF8A95', deep: '#9E0B22', glow: 'rgba(255, 51, 71, 0.44)' },
   yellow: { core: '#FFD91A', hi: '#FFF5A8', deep: '#A67C00', glow: 'rgba(255, 217, 26, 0.40)' },
@@ -1780,47 +1782,53 @@ export class CanvasRenderer {
       ctx.save();
       ctx.scale(scaleX, scaleY);
 
-      // Soft dark elevation drop shadow
-      ctx.save();
-      ctx.translate(0, 6);
-      this._traceArchetypePath(ctx, archetype, baseR);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
-      ctx.fill();
-      ctx.restore();
+      const treatment = this.studyArt?.tower;
+      const flat = treatment && treatment !== 'original';
+      if (flat) {
+        paintTower(this, ctx, archetype, baseR, ramp, treatment);
+      } else {
+        // Soft dark elevation drop shadow
+        ctx.save();
+        ctx.translate(0, 6);
+        this._traceArchetypePath(ctx, archetype, baseR);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+        ctx.fill();
+        ctx.restore();
 
-      // Multi-stop luminous radial body fill
-      this._traceArchetypePath(ctx, archetype, baseR);
-      const bodyGrad = ctx.createRadialGradient(-baseR * 0.28, -baseR * 0.3, baseR * 0.1, 0, 0, baseR * 1.2);
-      bodyGrad.addColorStop(0, ramp.hi);
-      bodyGrad.addColorStop(0.45, ramp.core);
-      bodyGrad.addColorStop(1, ramp.deep);
-      ctx.fillStyle = bodyGrad;
-      ctx.globalAlpha = 1;
-      ctx.fill();
+        // Multi-stop luminous radial body fill
+        this._traceArchetypePath(ctx, archetype, baseR);
+        const bodyGrad = ctx.createRadialGradient(-baseR * 0.28, -baseR * 0.3, baseR * 0.1, 0, 0, baseR * 1.2);
+        bodyGrad.addColorStop(0, ramp.hi);
+        bodyGrad.addColorStop(0.45, ramp.core);
+        bodyGrad.addColorStop(1, ramp.deep);
+        ctx.fillStyle = bodyGrad;
+        ctx.globalAlpha = 1;
+        ctx.fill();
 
-      // Subtle inner architectural bevel line (archetype identity)
-      ctx.save();
-      this._traceArchetypePath(ctx, archetype, baseR * 0.76);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
+        // Subtle inner architectural bevel line (archetype identity)
+        ctx.save();
+        this._traceArchetypePath(ctx, archetype, baseR * 0.76);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
 
-      // Bastion corner studs or Prism turret reticle detail
-      if (archetype === 'bastion') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-        const off = baseR * 0.62;
-        for (const [bx, by] of [[-off, -off], [off, -off], [off, off], [-off, off]]) {
+        // Bastion corner studs or Prism turret reticle detail
+        if (archetype === 'bastion') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          const off = baseR * 0.62;
+          for (const [bx, by] of [[-off, -off], [off, -off], [off, off], [-off, off]]) {
+            ctx.beginPath();
+            ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (archetype === 'prism') {
+          // Subtle glowing crystal apex tick
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
           ctx.beginPath();
-          ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+          ctx.arc(0, -baseR * 0.86, 2.8, 0, Math.PI * 2);
           ctx.fill();
         }
-      } else if (archetype === 'prism') {
-        // Subtle glowing crystal apex tick
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-        ctx.beginPath();
-        ctx.arc(0, -baseR * 0.86, 2.8, 0, Math.PI * 2);
-        ctx.fill();
       }
 
       // Live secondary-color liquid capture / siege fill inside silhouette
@@ -1844,6 +1852,13 @@ export class CanvasRenderer {
         ctx.globalAlpha = Math.min(1, 0.45 + flash * 0.55);
         ctx.lineWidth = 4.5;
         ctx.stroke();
+      } else if (flat) {
+        // Keep the ownership keyline, without a second concentric bevel.
+        if (t.owner === sim.playerFaction) {
+          ctx.strokeStyle = this.theme === 'light' ? '#080f22' : '#fffdf4';
+          ctx.lineWidth = 2.3;
+          ctx.stroke();
+        }
       } else if (this.theme === 'light') {
         ctx.strokeStyle =
           t.owner === sim.playerFaction
@@ -2093,8 +2108,12 @@ export class CanvasRenderer {
           const p = tr.age / 0.22;
           trR = r * (p < 0.65 ? 0.25 + (p / 0.65) * 0.95 : 1.2 - ((p - 0.65) / 0.35) * 0.2);
         }
-        ctx.moveTo(tr.x + trR, tr.y);
-        ctx.arc(tr.x, tr.y, trR, 0, Math.PI * 2);
+        if (this.studyArt && this.studyArt.troops !== 'dots') {
+          traceTroop(ctx, tr, trR, this.studyArt, this.cameraRot);
+        } else {
+          ctx.moveTo(tr.x + trR, tr.y);
+          ctx.arc(tr.x, tr.y, trR, 0, Math.PI * 2);
+        }
       }
       ctx.fill();
 

@@ -36,6 +36,7 @@ import {
 import { TUTORIAL_MAP, TutorialDirector, createTrainingMap } from './sim/tutorial.js';
 import { PointerController } from './input/pointerController.js';
 import { ParticleSystem } from './render/particles.js';
+import { createStudio } from './render/artStudy.js';
 import { createMenuStudy } from './render/menuStudy.js';
 import { CanvasRenderer } from './render/canvasRenderer.js';
 import { SynthAudio } from './audio/synthAudio.js';
@@ -252,7 +253,10 @@ const cpuRevealEl = document.getElementById('cpu-reveal');
 // Core Engine Systems
 const particles = new ParticleSystem();
 const renderer = new CanvasRenderer(canvas, particles);
-const drawMenuStudy = createMenuStudy(new URLSearchParams(location.search).get('menu'), screenStartEl);
+const studyParams = new URLSearchParams(location.search);
+const drawMenuStudy = studyParams.get('menu') === 'studio'
+  ? createStudio(screenStartEl, renderer, studyParams)
+  : createMenuStudy(studyParams.get('menu'), screenStartEl);
 renderer.tutorialCard = tutorialHudEl;
 renderer.tutorialControls = ratioPickerEl;
 

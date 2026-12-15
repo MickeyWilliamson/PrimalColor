@@ -104,9 +104,9 @@ function drawWaves(ctx, w, h, r, colors, t, vivid, paper) {
 
 // C. A slowly turning mobile. The three forms share one orbit, so the
 // spacing stays even as it breathes. Each leaves a tapered ribbon of light.
-function drawOrbit(ctx, w, h, r, colors, t, vivid, paper) {
-  const rx = w * .315;
-  const ry = h * .26;
+export function drawOrbit(ctx, w, h, r, colors, t, vivid, paper, wordmark = null) {
+  const rx = w * (wordmark ? .421 : .315);
+  const ry = h * (wordmark ? .337 : .26);
   const angle = t * (vivid ? .24 : .165) + .6;
   const orbit = a => [
     Math.cos(a) * rx,
@@ -116,7 +116,8 @@ function drawOrbit(ctx, w, h, r, colors, t, vivid, paper) {
   for (let j = 0; j <= 96; j++) ctx.lineTo(...orbit(TAU * j / 96));
   outline(ctx, paper ? '#45506a' : '#c8ddff', 1, .17);
 
-  colors.forEach((color, i) => {
+  // Split the ellipse at the horizon so the type sits inside the orbit.
+  function body(color, i) {
     const a = angle + i * TAU / 3;
     const [x, y] = orbit(a);
     const size = r * (1.08 + .16 * Math.sin(a));
@@ -158,7 +159,28 @@ function drawOrbit(ctx, w, h, r, colors, t, vivid, paper) {
     shape(ctx, i, size * .73);
     outline(ctx, paper ? color : '#ffffff', 1, .5);
     ctx.restore();
-  });
+  }
+  if (!wordmark) {
+    colors.forEach(body);
+    return;
+  }
+  // A short train picks up each form's color as it crosses that form.
+  function pass(front) {
+    for (let j = 0; j < (vivid ? 7 : 4); j++) {
+      const delta = (t * .82 + TAU - j * .058 + .85) % TAU;
+      const phi = angle + delta;
+      if ((Math.sin(phi) >= 0) !== front) continue;
+      const color = colors[Math.floor(delta * 3 / TAU)];
+      const [x, y] = orbit(phi);
+      dot(ctx, x, y, r * (.16 - .01 * j), color, .95 - j * .09);
+    }
+    colors.forEach((color, i) => {
+      if ((Math.sin(angle + i * TAU / 3) >= 0) === front) body(color, i);
+    });
+  }
+  pass(false);
+  wordmark();
+  pass(true);
 }
 
 export function createMenuStudy(mode, screen) {

@@ -4565,3 +4565,86 @@ body[data-theme="light"] .pwa-update-dismiss:hover {
   }
   #screen-settings .modal-actions:not(:has(button:not(.hidden))) { display: none; }
 }
+
+/* Opt-in Wave 1A comparison. Keeps the real dock and Settings usable. */
+.title-hero.art-review {
+  --sheet: #0e1424;
+  --type: #f6f8ff;
+  --rule: #556076;
+  width: 100%;
+  min-height: 0;
+  padding: 0 0 9px;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0;
+  z-index: 5;
+}
+body[data-theme="light"] .art-review {
+  --sheet: #fff;
+  --type: #0b1222;
+  --rule: #8491a4;
+}
+.art-review::before { display: none; }
+.art-review h1 {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.art-review canvas {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+  display: block;
+  pointer-events: none;
+}
+.art-review .review-tabs, .art-review [data-row] {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  background: var(--sheet);
+  color: var(--type);
+  pointer-events: auto;
+  font-size: 12px;
+  font-weight: 700;
+}
+.art-review [hidden] { display: none; }
+.art-review button, .art-review select {
+  min-height: 34px;
+  font: inherit;
+  border: 0;
+  border-radius: 20px;
+  color: var(--type);
+  background: var(--sheet);
+  cursor: pointer;
+  padding: 0 14px;
+}
+.art-review button[aria-pressed="true"], .art-review select {
+  color: var(--sheet);
+  background: var(--type);
+}
+.art-review label { padding-left: 9px; white-space: nowrap; }
+.art-review select { margin-left: 3px; padding: 0 5px; }
+.art-review :focus-visible { outline: 3px solid #418dff; outline-offset: 1px; }
+@media(max-width: 390px) {
+  .art-review button { padding: 0 10px; }
+  .art-review label { padding-left: 5px; }
+  .art-review [data-row] { font-size: 11px; }
+}
+@media(orientation: landscape) and (max-height: 540px) {
+  .title-hero.art-review { padding-bottom: 3px; }
+  .art-review .review-tabs { margin-right: 290px; }
+  .art-review .review-options { position: absolute; top: 0; left: calc(50% - 66px); }
+  .art-review button { padding: 0 10px; }
+  .art-review button, .art-review select { min-height: 29px; }
+  .art-review [data-row], .art-review .review-tabs { font-size: 11px; }
+}
+@media(max-width: 620px) and (orientation: landscape) {
+  .art-review .review-tabs { margin: 0; }
+  .art-review .review-options { position: static; }
+}

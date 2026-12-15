@@ -35,3 +35,41 @@ for (const menu of ['b', 'c']) {
     expect(errors).toEqual([]);
   });
 }
+
+test('art studies switch in place and hand off to a playable match', async ({page}, info) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({width: 402, height: 874});
+  await page.goto('/?menu=studio');
+  const hero = page.locator('.art-review');
+  const current = hero.locator('canvas');
+  await expect(current).toBeVisible();
+  for (const name of ['Outline', 'Brush', 'Cut paper']) {
+    const button = hero.getByRole('button', {name, exact: true});
+    await button.tap();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await page.screenshot({path: info.outputPath(name + '.png')});
+  }
+  await hero.getByRole('button', {name: 'Pieces'}).tap();
+  for (const value of ['original', 'offset', 'tilt', 'print']) {
+    await hero.getByLabel('Tower style').selectOption(value);
+    await expect(page).toHaveURL(new RegExp('tower=' + value));
+  }
+  for (const value of ['mixed', 'dots', 'team']) {
+    await hero.getByLabel('Troop shapes').selectOption(value);
+    await expect(page).toHaveURL(new RegExp('troops=' + value));
+  }
+  for (const [width, height] of [[375,667], [412,915], [874,402], [1280,800]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(async () => (await current.boundingBox())?.height).toBeGreaterThan(45);
+    await expect(page.locator('#btn-play')).toBeInViewport();
+    await page.screenshot({path: info.outputPath('pieces-' + width + '.png')});
+  }
+  await page.locator('#btn-play').click();
+  await page.locator('#btn-onboard-skip').click();
+  await expect(hero).toBeHidden();
+  await page.getByRole('button', {name:'Pause', exact:true}).click();
+  await page.locator('#btn-back-setup').click();
+  await expect(current).toBeVisible();
+  expect(errors).toEqual([]);
+});

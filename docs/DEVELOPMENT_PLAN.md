@@ -13,7 +13,7 @@ Proposed PR boundaries within [the four waves](ROADMAP.md). Start with one indep
 
 On the review branch only, open `?menu=b` for choreographed tower waves or `?menu=c` for orbiting shapes. Both use the existing Background preference. Blank and Minimal omit the study, Normal shows it and Vibrant increases the detail. Reduced motion freezes the added artwork. Compare with the plain URL for the existing AI battle. Neither study runs a menu simulation. Start a match to play normally.
 
-Keep chapter controls, art and difficulty changes separate.
+The follow-up `?menu=studio` experiment compares three SVG wordmarks inside the orbit. Pieces compares the original towers with Offset, Tilt and Pattern and lets the reviewer switch troop silhouettes. The chosen treatment carries into play. Team assigns a distinct silhouette to each faction for the preview session. Mixed assigns one per troop ID. All choices are visual only. No artwork or default has been approved. Keep chapter and difficulty changes separate.
 
 ## Remaining Wave 1 proposals
 
