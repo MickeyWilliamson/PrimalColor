@@ -4,7 +4,7 @@
  * so the game installs cleanly on mobile and plays offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-20';
+const CACHE_NAME = 'primal-color-v3-21';
 
 const CORE_ASSETS = [
   './',

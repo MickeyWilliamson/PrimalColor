@@ -277,9 +277,16 @@ export class CanvasRenderer {
     this.width = Math.max(1, rect.width || window.innerWidth);
     this.height = Math.max(1, rect.height || window.innerHeight);
 
-    this.canvas.width = Math.round(this.width * this.dpr);
-    this.canvas.height = Math.round(this.height * this.dpr);
+    // Even assigning the same bitmap size clears the entire canvas.
+    const pixelsWide = Math.round(this.width * this.dpr);
+    const pixelsHigh = Math.round(this.height * this.dpr);
+    if (this.canvas.width !== pixelsWide) this.canvas.width = pixelsWide;
+    if (this.canvas.height !== pixelsHigh) this.canvas.height = pixelsHigh;
     this._updateCamera();
+  }
+
+  invalidateTutorialLayout() {
+    this.tutorialLayoutDirty = true;
   }
 
   getDesiredLayout() {
@@ -416,6 +423,12 @@ export class CanvasRenderer {
         this.arenaHeight = sim.arenaHeight;
         this._updateCamera();
       }
+    }
+
+    // Apply late HUD measurements as part of the next complete frame.
+    if (this.tutorialLayoutDirty) {
+      this.tutorialLayoutDirty = false;
+      this._updateCamera();
     }
 
     // Smooth cursor parallax
