@@ -72,6 +72,16 @@ for (const theme of ['light','dark']) {
     },theme);
     await page.locator('#btn-tutorial:visible, #btn-onboard-tutorial:visible').first().tap();
     await page.waitForFunction(()=>!!window.lesson);
+    await expect(page.locator('#btn-speed, #speed-picker, [data-speed]')).toHaveCount(0);
+    // Show the launch cue after cancel, before the first capture.
+    await page.evaluate(()=>{window.lesson.flags.canceledDrag=true;});
+    await expect(page.locator('#tut-step-instruction')).toContainText('capture');
+    for (const [width,height] of [[402,874],[874,402],[1440,1268]]) {
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      await page.screenshot({path:test.info().outputPath(theme+'-'+width+'-launch.png')});
+    }
+    await page.evaluate(()=>{window.lesson.flags.canceledDrag=false;});
     for (let step=0;step<6;step++) {
       await page.evaluate(i=>{
         const d = window.lesson;
@@ -108,4 +118,15 @@ test('landscape settings scroll to Feedback and keep Close accessible', async ({
   await page.screenshot({path:test.info().outputPath('landscape-settings.png')});
   await feedback.tap();
   await expect(page.locator('#screen-feedback')).toBeVisible();
+});
+
+test('Bootcamp keeps both bases and opens up each launch lane', async ({page})=>{
+  await page.goto('/');
+  const layouts=await page.evaluate(async()=>{
+    const {createTrainingMap}=await import('/src/sim/tutorial.js');
+    return [[402,874],[874,402],[1440,1268]].map(([w,h])=>createTrainingMap(w,h).towers.map(t=>t.x));
+  });
+  expect(layouts[0]).toEqual([320,600,600,1000,1000,1280]);
+  expect(layouts[1]).toEqual(layouts[0]);
+  expect(layouts[2]).toEqual([288,600,600,1000,1000,1312]);
 });

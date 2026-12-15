@@ -41,7 +41,6 @@ import { SynthAudio } from './audio/synthAudio.js';
 import { MultiplayerSession } from './net/mpSession.js';
 import { normalizeRoomCode } from './net/transport.js';
 
-const SPEEDS = [1, 1.5, 2];
 
 const state = {
   playerFaction: 'red',
@@ -59,7 +58,6 @@ const state = {
   onlineSpectating: false,
   pendingJoinCode: null,
   playerName: '',
-  gameSpeed: 1,
   sendFraction: 0.5,
   rallyMode: false,
   inputMode: 'mouse',
@@ -204,7 +202,6 @@ const mapPickerEl = document.getElementById('map-picker');
 const difficultyPickerEl = document.getElementById('difficulty-picker');
 const themePickerEl = document.getElementById('theme-picker');
 const bgStylePickerEl = document.getElementById('bg-style-picker');
-const speedPickerEl = document.getElementById('speed-picker');
 const ratioPickerEl = document.getElementById('ratio-picker');
 
 const btnPlay = document.getElementById('btn-play');
@@ -218,7 +215,6 @@ const btnTitleGuide = document.getElementById('btn-title-guide');
 const btnHudGuide = document.getElementById('btn-hud-guide');
 const btnStartSettings = document.getElementById('btn-start-settings');
 const btnTitleMute = document.getElementById('btn-title-mute');
-const btnSpeed = document.getElementById('btn-speed');
 const btnMute = document.getElementById('btn-mute');
 const btnPause = document.getElementById('btn-pause');
 const btnRally = document.getElementById('btn-rally');
@@ -571,13 +567,6 @@ function updateDifficultySelectionUI() {
   });
 }
 
-function updateSpeedUI() {
-  btnSpeed.textContent = `${state.gameSpeed}×`;
-  speedPickerEl.querySelectorAll('.mini-seg-btn').forEach((btn) => {
-    btn.classList.toggle('active', Number(btn.dataset.speed) === state.gameSpeed);
-  });
-}
-
 function updateRatioUI() {
   ratioPickerEl.querySelectorAll('.ratio-btn').forEach((btn) => {
     const active = Math.abs(Number(btn.dataset.ratio) - state.sendFraction) < 0.05;
@@ -846,7 +835,6 @@ function startTutorial() {
   hudMapNameEl.textContent = TUTORIAL_MAP.name || 'Primal Bootcamp';
   hudEl.classList.remove('hidden');
   if (hudOnlinePillEl) hudOnlinePillEl.classList.add('hidden');
-  if (btnSpeed) btnSpeed.classList.remove('hidden');
   controlHintEl.classList.add('hidden');
   eventToastEl.classList.add('hidden');
   screenStartEl.classList.add('hidden');
@@ -934,7 +922,6 @@ function startMatch(opts = {}) {
     : `${state.sim.mapDef.name}${modeTag}`;
   hudEl.classList.remove('hidden');
   if (hudOnlinePillEl) hudOnlinePillEl.classList.add('hidden');
-  if (btnSpeed) btnSpeed.classList.remove('hidden');
   if (tutorialHudEl) tutorialHudEl.classList.add('hidden');
   screenStartEl.classList.add('hidden');
   screenGuideEl.classList.add('hidden');
@@ -1005,7 +992,6 @@ function startOnlineMatch(config, { isHost, myFaction }) {
   state.mapId = config.mapId;
   state.matchMode = config.mode;
   state.activeMatchSeed = config.seed;
-  state.gameSpeed = 1; // Locked to 1x in online matches
   state.rallyMode = false;
   state.isTutorial = false;
   state.isDailyMatch = false;
@@ -1045,7 +1031,6 @@ function startOnlineMatch(config, { isHost, myFaction }) {
     config.mode === '1v1' ? ` · ${MODE_LABELS['1v1'].short}` : ` · ${MODE_LABELS['3way'].short}`;
   hudMapNameEl.textContent = `${state.sim.mapDef.name}${modeTag}`;
   hudEl.classList.remove('hidden');
-  if (btnSpeed) btnSpeed.classList.add('hidden');
   updateOnlineHudPill();
   if (tutorialHudEl) tutorialHudEl.classList.add('hidden');
   screenStartEl.classList.add('hidden');
@@ -1065,7 +1050,6 @@ function startOnlineMatch(config, { isHost, myFaction }) {
 
   controlHintEl.classList.add('hidden');
   updateColorSelectionUI();
-  updateSpeedUI();
   updateRatioUI();
   updateRallyUI();
   renderer.setMode('playing');
@@ -1104,7 +1088,6 @@ function openStartScreen() {
   audio.setMenuAmbientActive(true);
   hudEl.classList.add('hidden');
   if (hudOnlinePillEl) hudOnlinePillEl.classList.add('hidden');
-  if (btnSpeed) btnSpeed.classList.remove('hidden');
   if (introBannerEl) introBannerEl.classList.add('hidden');
   if (tutorialHudEl) tutorialHudEl.classList.add('hidden');
   controlHintEl.classList.add('hidden');
@@ -1140,9 +1123,6 @@ function openSettings(from) {
   btnRestartMatch.classList.toggle('hidden', !inMatch || state.isOnline);
   btnBackSetup.classList.toggle('hidden', !inMatch);
   btnBackSetup.textContent = state.isOnline ? 'Leave Room' : 'Main Menu';
-  if (speedPickerEl && speedPickerEl.parentElement) {
-    speedPickerEl.parentElement.classList.toggle('hidden', state.isOnline);
-  }
   screenSettingsEl.classList.remove('hidden');
 }
 
@@ -1776,15 +1756,6 @@ difficultyPickerEl.querySelectorAll('.diff-chip').forEach((btn) => {
   });
 });
 
-speedPickerEl.querySelectorAll('.mini-seg-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    audio.unlock();
-    audio.playUiClick();
-    state.gameSpeed = Number(btn.dataset.speed) || 1;
-    updateSpeedUI();
-  });
-});
-
 ratioPickerEl.querySelectorAll('.ratio-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     audio.unlock();
@@ -2031,15 +2002,6 @@ if (btnFeedbackCopy) {
     }
   });
 }
-
-btnSpeed.addEventListener('click', () => {
-  if (state.isOnline) return;
-  audio.unlock();
-  audio.playUiClick();
-  const idx = SPEEDS.indexOf(state.gameSpeed);
-  state.gameSpeed = SPEEDS[(idx + 1) % SPEEDS.length];
-  updateSpeedUI();
-});
 
 function updateHapticsUI(enabled) {
   if (!btnHapticsToggle) return;
@@ -2449,7 +2411,7 @@ function frame(now) {
           audio.setAmbientActive(state.screen === 'playing', state.combatHeat);
           particles.step(rawDt);
         } else {
-          state.accumulator += rawDt * state.gameSpeed;
+          state.accumulator += rawDt;
           const fixedDt = SIM_CONFIG.fixedDt || 1 / 60;
 
           let substeps = 0;
@@ -2474,7 +2436,7 @@ function frame(now) {
 
           state.combatHeat = Math.max(0, state.combatHeat - rawDt * 0.22);
           audio.setAmbientActive(state.screen === 'playing', state.combatHeat);
-          particles.step(rawDt * state.gameSpeed);
+          particles.step(rawDt);
         }
       }
       syncHud();
@@ -3081,7 +3043,6 @@ if (btnContinueCpu) {
     if (state.sim) {
       state.sim.convertToLocalVsAi();
     }
-    if (btnSpeed) btnSpeed.classList.remove('hidden');
     updateOnlineHudPill();
     state.screen = 'playing';
     state.lastFrameTime = performance.now();
@@ -3436,7 +3397,6 @@ updateTutorialCtaUI();
 updateControlHintText();
 updateColorSelectionUI();
 updateDifficultySelectionUI();
-updateSpeedUI();
 updateRatioUI();
 updateRallyUI();
 createAttractSim();
