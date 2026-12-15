@@ -10,6 +10,7 @@ function drawPieces(ctx, renderer, w, h, t) {
   // Use the production drawing methods with a separate view, never a GameSim.
   const view = Object.create(renderer);
   view.cameraRot = 0;
+  view.time = t;
   view.towerSprings = new Map();
   view.troopTrails = new Map();
   const small = Math.min(renderer.scale, w / 510, h / 170);
@@ -44,8 +45,8 @@ function drawPieces(ctx, renderer, w, h, t) {
     ctx.restore();
   };
   if (twoRows) {
-    const split = h - 162 * small - 16;
-    row(enlarged, split / 2);
+    const split = h - 162 * small - 24;
+    row(enlarged, split * .52);
     ctx.font = 'bold 10px system-ui';
     ctx.fillStyle = renderer.theme === 'light' ? '#374151' : '#dbe5f5';
     ctx.textAlign = 'center';
@@ -128,6 +129,7 @@ export function createStudio(screen, renderer, params) {
     if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
     if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
     const t = reduced.matches ? 0 : time;
     if (view === 'pieces') {
@@ -136,10 +138,11 @@ export function createStudio(screen, renderer, params) {
     }
     const image = images[title];
     const span = Math.min(w * .97, h * 3.7, 1080);
-    const height = Math.min(h, span * 1.1);
-    const width = Math.min(span * .77, height * 1.46);
+    const height = Math.min(h, span * .77);
+    const width = Math.min(span * .841, height * 1.49);
     const wordmark = () => {
       if (!image.naturalWidth) return;
+      ctx.globalAlpha = 1;
       ctx.drawImage(image, -width / 2, -width * .234375, width, width * .46875);
     };
     ctx.translate(w / 2, h / 2);

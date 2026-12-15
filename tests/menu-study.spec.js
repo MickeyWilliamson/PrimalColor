@@ -29,6 +29,8 @@ for (const menu of ['b', 'c']) {
       await page.setViewportSize({width,height});
       await page.screenshot({path: info.outputPath('menu-' + menu + '-' + width + '.png')});
     }
+    // Exercise the match transition back at phone size after desktop capture.
+    await page.setViewportSize({width: 402, height: 874});
     await page.locator('#btn-play').click();
     await page.locator('#btn-onboard-skip').click();
     await page.waitForFunction(() => window.lastFrame.mode === 'playing' && window.lastFrame.elapsed > 0);
@@ -48,6 +50,16 @@ test('art studies switch in place and hand off to a playable match', async ({pag
     const button = hero.getByRole('button', {name, exact: true});
     await button.tap();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
+    // The orbit is transparent. Lettering must retain a solid ink layer.
+    await expect.poll(() => current.evaluate(canvas => {
+      const {width, height} = canvas;
+      const data = canvas.getContext('2d').getImageData(
+        width * .3, height * .4, width * .4, height * .2
+      ).data;
+      let solid = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] === 255) solid++;
+      return solid / (data.length / 4);
+    })).toBeGreaterThan(.2);
     await page.screenshot({path: info.outputPath(name + '.png')});
   }
   await hero.getByRole('button', {name: 'Pieces'}).tap();

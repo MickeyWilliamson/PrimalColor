@@ -62,14 +62,6 @@ export function paintTower(renderer, ctx, kind, r, ramp, style) {
   ctx.strokeStyle = paper ? ink : ivory;
   ctx.lineWidth = style === 'tilt' ? 3.8 : 2.4;
   ctx.stroke();
-  if (style === 'tilt') {
-    ctx.beginPath();
-    ctx.moveTo(-r * .57, -r * .58);
-    ctx.lineTo(-r * .20, -r * .82);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 4.5;
-    ctx.stroke();
-  }
   ctx.restore();
 }
 
@@ -77,7 +69,8 @@ export function paintTower(renderer, ctx, kind, r, ramp, style) {
 // permutation so the three colors never share a symbol in Team mode.
 export function traceTroop(ctx, tr, r, art, rotation) {
   const team = {red: 0, yellow: 1, blue: 2}[tr.owner];
-  const hash = Math.imul((tr.id + 1) | 0, 0x9e3779b1) >>> 0;
+  const seed = Math.imul((tr.id + 1) | 0, 0x9e3779b1);
+  const hash = Math.imul(seed ^ (seed >>> 16), 0x85ebca6b) >>> 0;
   const form = team == null ? 0 : art.troops === 'mixed'
     ? (hash >>> 16) % 3 : art.order[team];
   const {x, y} = tr;
