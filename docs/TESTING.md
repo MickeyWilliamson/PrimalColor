@@ -7,8 +7,8 @@ Record version, device, orientation, mode, map or seed, expected result, actual 
 
 For friends and family, let a new player try without coaching. Note the first confusing action, time to first capture and whether they could explain a loss. Swap sides on the same map and record both results.
 
-## Touch diagnostics for #24
-On the test build open /?touchdebug=1 under the game path. Capture the bottom readout before and after the shift. Check whether down/up keep counting and whether viewport or canvas Y changed. Counters are local, reset on reload, and never upload. Test the normal installed launch separately as it may omit the query.
+## Touch issue #24
+Currently unreproduced. Use the ordinary game or a PR preview. If it recurs, note the actions, device, orientation and whether the menu still works in GitHub. No recordings required. Open the Playtest run for automated screenshots.
 
 ## Automated checks
 Use Node 22 and Python 3. Run npm install, npx playwright install chromium webkit, then npm test. The test uses a local Python server, simulated touch and browser engines, not device Safari. On Windows substitute python for python3 in the server command if needed.

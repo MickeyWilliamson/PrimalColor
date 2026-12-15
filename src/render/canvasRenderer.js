@@ -334,13 +334,6 @@ export class CanvasRenderer {
       safeSide = 6;
     }
 
-    // Measure only on camera updates, never change simulation coordinates.
-    if (isPlaying && this.tutorialCard?.getClientRects().length) {
-      const card = this.tutorialCard.getBoundingClientRect();
-      const top = this.canvas.getBoundingClientRect().top;
-      safeTop = Math.max(safeTop, Math.ceil(card.bottom - top) + 8);
-    }
-
     const availW = Math.max(120, this.width - safeSide * 2);
     const availH = Math.max(120, this.height - safeTop - safeBottom);
 
@@ -350,6 +343,21 @@ export class CanvasRenderer {
     this.scale = Math.min(availW / effW, availH / effH);
     this.camScreenX = safeSide + availW * 0.5;
     this.camScreenY = safeTop + availH * 0.5;
+
+    // Preserve match zoom and touch mapping. Use the empty arena margins
+    // before constraining the card on short screens.
+    const card = this.tutorialCard;
+    if (isPlaying && card?.getClientRects().length && this.tutorialTowers?.length) {
+      const ys = this.tutorialTowers.map(t => this.worldToScreen(t.x, t.y).y);
+      const margin = Math.ceil(50 * this.scale) + 6;
+      const first = Math.min(...ys) - margin;
+      const last = Math.max(...ys) + margin;
+      const room = Math.max(0, this.height - safeBottom - last);
+      const cardTop = card.offsetTop - this.canvas.getBoundingClientRect().top;
+      card.style.maxHeight = Math.max(56, Math.floor(first + room - cardTop)) + 'px';
+      const shift = cardTop + card.offsetHeight - first;
+      this.camScreenY += Math.max(0, Math.min(room, shift));
+    }
   }
 
   worldToScreen(wx, wy) {
