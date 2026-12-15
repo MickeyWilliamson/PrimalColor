@@ -14,6 +14,17 @@ test('tutorial keeps phone scale and clears the card after rotation', async ({pa
   });
   await page.locator('#btn-onboard-tutorial:visible, #btn-tutorial:visible').first().tap();
   await expect(page.locator('#tut-step-badge')).toHaveAttribute('aria-label','Step 1 of 6');
+  // Approximate the occupied UI edges in the 1206 x 2622 iPhone screenshot.
+  // Desktop Playwright does not supply native iOS safe-area values.
+  await page.addStyleTag({content: `
+    @media (width:402px) and (height:874px) {
+      #tutorial-hud { top:122px }
+      .hud-bottom-dock { bottom:96px !important }
+    }
+    @media (width:874px) and (height:402px) {
+      .hud-bottom-dock { bottom:21px !important }
+    }`});
+  await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
   for (const [width,height] of [[402,874],[874,402],[411,918],[918,411],[360,740],[375,667],[667,375],[402,874]]) {
     await page.setViewportSize({width,height});
     await expect.poll(()=>page.evaluate(()=>{
