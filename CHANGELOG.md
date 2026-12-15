@@ -7,3 +7,4 @@
 - Refer to marked towers and named controls across screen orientations.
 - Center Bootcamp between controls, adapt base spacing, and coach one objective at a time with six progress dots.
 - Scroll phone settings independently of the header and actions. Keep tutorial orbits clear of controls with consistent phone zoom across rotation.
+- Show waiting updates on startup, revalidate app assets and keep refresh under player control.
