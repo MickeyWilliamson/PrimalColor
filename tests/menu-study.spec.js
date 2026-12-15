@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 for (const menu of ['b', 'c']) {
   test('menu ' + menu + ' skips the AI battle and yields to real play', async ({page}, info) => {
+    test.setTimeout(60000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.setViewportSize({width: 402, height: 874});
@@ -11,7 +12,8 @@ for (const menu of ['b', 'c']) {
       const render = CanvasRenderer.prototype.render;
       CanvasRenderer.prototype.render = function(sim, ...args) {
         const result = render.call(this, sim, ...args);
-        window.lastFrame = {mode: this.mode, live: Boolean(sim), elapsed: sim?.elapsed};
+        window.lastFrame = {mode: this.mode, live: Boolean(sim), elapsed: sim?.elapsed,
+          width: window.innerWidth, height: window.innerHeight};
         return result;
       };
     });
@@ -27,13 +29,19 @@ for (const menu of ['b', 'c']) {
     await checkMenu();
     for (const [width,height] of [[402,874], [874,402], [1440,900]]) {
       await page.setViewportSize({width,height});
+      await expect.poll(() => page.evaluate(() => window.lastFrame))
+        .toMatchObject({width, height, mode: 'start', live: false});
       await page.screenshot({path: info.outputPath('menu-' + menu + '-' + width + '.png')});
     }
     // Exercise the match transition back at phone size after desktop capture.
     await page.setViewportSize({width: 402, height: 874});
-    await page.locator('#btn-play').click();
-    await page.locator('#btn-onboard-skip').click();
-    await page.waitForFunction(() => window.lastFrame.mode === 'playing' && window.lastFrame.elapsed > 0);
+    const lastFrame = () => page.evaluate(() => window.lastFrame);
+    await expect.poll(lastFrame).toMatchObject({width:402, height:874, mode:'start', live:false});
+    await page.locator('#btn-play').tap();
+    await page.locator('#btn-onboard-skip').tap();
+    await expect(page.getByRole('button', {name:'Pause', exact:true})).toBeVisible();
+    await expect.poll(lastFrame).toMatchObject({mode:'playing', live:true});
+    await expect.poll(async () => (await lastFrame()).elapsed, {timeout:20000}).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
 }
