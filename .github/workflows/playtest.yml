@@ -16,3 +16,9 @@ jobs:
       - run: npm install --ignore-scripts
       - run: npx playwright install --with-deps chromium webkit
       - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tutorial-previews
+          path: test-results/**/*.png
+          retention-days: 7

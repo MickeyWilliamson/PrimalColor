@@ -1496,6 +1496,9 @@ body {
 
 /* Interactive Tutorial Floating Step Card (Non-Overlapping on Desktop & Mobile) */
 .tutorial-card {
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   position: fixed;
   top: calc(max(10px, env(safe-area-inset-top)) + 58px);
   left: 50%;
