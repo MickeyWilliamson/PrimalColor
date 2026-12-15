@@ -277,9 +277,16 @@ export class CanvasRenderer {
     this.width = Math.max(1, rect.width || window.innerWidth);
     this.height = Math.max(1, rect.height || window.innerHeight);
 
-    this.canvas.width = Math.round(this.width * this.dpr);
-    this.canvas.height = Math.round(this.height * this.dpr);
+    // Even assigning the same bitmap size clears the entire canvas.
+    const pixelsWide = Math.round(this.width * this.dpr);
+    const pixelsHigh = Math.round(this.height * this.dpr);
+    if (this.canvas.width !== pixelsWide) this.canvas.width = pixelsWide;
+    if (this.canvas.height !== pixelsHigh) this.canvas.height = pixelsHigh;
     this._updateCamera();
+  }
+
+  invalidateTutorialLayout() {
+    this.tutorialLayoutDirty = true;
   }
 
   getDesiredLayout() {
@@ -418,6 +425,12 @@ export class CanvasRenderer {
       }
     }
 
+    // Apply late HUD measurements as part of the next complete frame.
+    if (this.tutorialLayoutDirty) {
+      this.tutorialLayoutDirty = false;
+      this._updateCamera();
+    }
+
     // Smooth cursor parallax
     const pLerp = Math.min(1, safeDt * 6);
     this.smoothCursorX += (this.cursorNormX - this.smoothCursorX) * pLerp;
@@ -426,6 +439,8 @@ export class CanvasRenderer {
     // Decay trauma-squared micro screen-shake (capped at 10px)
     let shakeX = 0;
     let shakeY = 0;
+    // Hold the coaching targets steady even on the capture frame.
+    if (tutorialState) this.shakeTrauma = 0;
     if (this.shakeTrauma > 0.001) {
       const mag = this.shakeTrauma * this.shakeTrauma * 10;
       shakeX = (Math.sin(this.time * 67.3) * 0.6 + (Math.random() - 0.5) * 0.8) * mag;

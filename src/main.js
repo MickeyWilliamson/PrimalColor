@@ -255,7 +255,7 @@ renderer.tutorialCard = tutorialHudEl;
 renderer.tutorialControls = ratioPickerEl;
 
 if (tutorialHudEl && window.ResizeObserver) {
-  new ResizeObserver(() => renderer.resize()).observe(tutorialHudEl);
+  new ResizeObserver(() => renderer.invalidateTutorialLayout()).observe(tutorialHudEl);
 }
 
 const audio = new SynthAudio();
