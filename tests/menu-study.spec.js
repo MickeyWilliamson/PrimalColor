@@ -103,6 +103,10 @@ test('paper menu and foreground spawn tickers survive resize, play and return', 
     await choose(name);
     await page.screenshot({path:info.outputPath(name+'.png')});
   }
+  const thirdMap = dock.locator('#map-picker button').nth(2);
+  await expect(thirdMap).toBeInViewport({ratio:.99});
+  await thirdMap.tap();
+  await expect(thirdMap).toHaveAttribute('aria-checked', 'true');
   await dock.locator('[data-color="blue"]').tap();
   await dock.locator('[data-mode="1v1"]').tap();
   await dock.locator('[data-difficulty="easy"]').tap();
