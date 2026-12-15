@@ -1,8 +1,8 @@
 # Primal Color · Start here
 
-Snapshot on 15 December 2026, through [PR #32](https://github.com/MickeyWilliamson/PrimalColor/pull/32). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
+Snapshot on 15 December 2026, through [PR #33](https://github.com/MickeyWilliamson/PrimalColor/pull/33). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
-**Next proposed change** — [Wave 1A, calm start screen](DEVELOPMENT_PLAN.md#wave-1a-calm-start-screen). The four gameplay waves are planned. This handoff adds no features.
+**Next proposed change** — [Wave 1A, mobile menu review](DEVELOPMENT_PLAN.md#wave-1a-mobile-menu-review). The four gameplay waves are planned. This handoff adds no features.
 
 ## Current build
 
