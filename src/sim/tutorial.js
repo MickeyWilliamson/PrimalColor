@@ -33,11 +33,14 @@ export const TUTORIAL_MAP = {
 // waves and supply lines never lose their targets.
 export function createTrainingMap(width, height) {
   const aspect = Math.max(width, height) / Math.max(1, Math.min(width, height));
-  const reach = Math.round(500 + 100 * Math.min(1, (aspect - 1) / 1.1));
+  const phone = Math.min(width, height) <= 520;
+  const reach = phone ? 480 : Math.round(500 + 100 * Math.min(1, (aspect - 1) / 1.1));
   return {
     ...TUTORIAL_MAP,
     towers: TUTORIAL_MAP.towers.map((tower, i) => ({
-      ...tower, x: i === 0 ? 800 - reach : i === 5 ? 800 + reach : tower.x,
+      ...tower,
+      y: phone ? 480 + (tower.y - 480) * 0.75 : tower.y,
+      x: i === 0 ? 800 - reach : i === 5 ? 800 + reach : tower.x,
     })),
   };
 }
@@ -259,8 +262,8 @@ export class TutorialDirector {
       this.sim.zones.length === 0 &&
       this._stepElapsed >= 1.5
     ) {
-      this.sim.spawnResonanceZone('orange', 800, 680, 20);
-      this.sim.spawnResonanceZone('green', 560, 280, 20);
+      this.sim.spawnResonanceZone('orange', 800, this.sim.towersById.get(1).y, 20);
+      this.sim.spawnResonanceZone('green', 560, this.sim.towersById.get(2).y, 20);
     }
 
     // Step 6 safeguard: keep an active zone on the attack lane toward Rival Tower 5
@@ -360,8 +363,8 @@ export class TutorialDirector {
           this.sim.grantTroops(owned[i].id, 18 - owned[i].garrison);
         }
       }
-      this.sim.spawnResonanceZone('orange', 800, 680, 22);
-      this.sim.spawnResonanceZone('green', 560, 280, 22);
+      this.sim.spawnResonanceZone('orange', 800, this.sim.towersById.get(1).y, 22);
+      this.sim.spawnResonanceZone('green', 560, this.sim.towersById.get(2).y, 22);
     } else if (stepIdx === 5) {
       // Step 6: Overdrive & Final Push — charge Overdrive bar to 92%, spawn Purple Void Vortex, launch rival wave
       const t5 = this.sim.towersById.get(5);
