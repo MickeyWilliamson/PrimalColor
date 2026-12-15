@@ -12,7 +12,7 @@ test('a waiting update prompts at launch and reloads on request', async ({page})
     {stdio:['ignore','pipe','ignore']});
   try {
     const [line] = await once(createInterface({input:server.stdout}),'line');
-    const port = line.match(/port (\\d+)/)[1];
+    const port = line.match(/port (\d+)/)[1];
     const origin = 'http://127.0.0.1:' + port;
     await page.setViewportSize({width:390,height:844});
     await page.goto(origin+'/styles.css');
