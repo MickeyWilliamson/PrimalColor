@@ -11,6 +11,8 @@ Proposed PR boundaries within [the four waves](ROADMAP.md). Start with one indep
 3. Check Blank, Minimal, Normal and Vibrant in light and dark mode. Compare label contrast, tap targets, crowding and responsiveness. Record device or emulator and viewport.
 4. Bring the comparison to the owner before choosing defaults. If a change is selected, verify cold start, return from Bootcamp or a match, Settings, room invites and actual match audio and simulation.
 
+On the review branch only, open `?menu=b` for choreographed tower waves or `?menu=c` for orbiting shapes. Both use the existing Background preference. Blank and Minimal omit the study, Normal shows it and Vibrant increases the detail. Reduced motion freezes the added artwork. Compare with the plain URL for the existing AI battle. Neither study runs a menu simulation. Start a match to play normally.
+
 Keep chapter controls, art and difficulty changes separate.
 
 ## Remaining Wave 1 proposals

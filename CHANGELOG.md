@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Preview two optional start screens on the Wave 1A branch with ?menu=b or ?menu=c. The default remains unchanged.
 - Added contributor guidance and a playtest process.
 - Fit the tutorial camera below the instruction card and correct the six-step counter.
 - Keep normal tower size during training. Replace the touch overlay with browser checks and GitHub screenshots.

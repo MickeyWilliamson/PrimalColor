@@ -36,6 +36,7 @@ import {
 import { TUTORIAL_MAP, TutorialDirector, createTrainingMap } from './sim/tutorial.js';
 import { PointerController } from './input/pointerController.js';
 import { ParticleSystem } from './render/particles.js';
+import { createMenuStudy } from './render/menuStudy.js';
 import { CanvasRenderer } from './render/canvasRenderer.js';
 import { SynthAudio } from './audio/synthAudio.js';
 import { MultiplayerSession } from './net/mpSession.js';
@@ -251,6 +252,7 @@ const cpuRevealEl = document.getElementById('cpu-reveal');
 // Core Engine Systems
 const particles = new ParticleSystem();
 const renderer = new CanvasRenderer(canvas, particles);
+const drawMenuStudy = createMenuStudy(new URLSearchParams(location.search).get('menu'), screenStartEl);
 renderer.tutorialCard = tutorialHudEl;
 renderer.tutorialControls = ratioPickerEl;
 
@@ -592,9 +594,14 @@ function updateMuteUI() {
 function createAttractSim() {
   particles.clear();
   renderer.clearTransientVisuals();
-  renderer.randomizeBackdrop();
   renderer.setMode('start');
   state.attractResetTimer = 0;
+  if (drawMenuStudy) {
+    state.sim = null;
+    state.accumulator = 0;
+    return;
+  }
+  renderer.randomizeBackdrop();
 
   const fixedDt = SIM_CONFIG.fixedDt || 1 / 60;
   const minWarmup = 260;
@@ -2489,6 +2496,7 @@ function frame(now) {
     tutorialState: state.isTutorial && state.screen === 'playing' ? state.tutorialState : null,
     introCountdown: state.screen === 'playing' ? state.introCountdown : 0,
   });
+  if (state.screen === 'start' && drawMenuStudy) drawMenuStudy(renderer);
   requestAnimationFrame(frame);
 }
 
@@ -2612,6 +2620,7 @@ const mpSession = new MultiplayerSession({
         screenGameoverEl.classList.add('hidden');
         state.screen = 'start';
         screenStartEl.classList.remove('hidden');
+        if (drawMenuStudy) createAttractSim();
       }
     }
   },
