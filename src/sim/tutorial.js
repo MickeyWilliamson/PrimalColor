@@ -445,11 +445,11 @@ export class TutorialDirector {
       if (!cancelDone && !captureDone) {
         instruction = isTouch
           ? 'Touch & drag from your Forge, then slide back onto it (or drop in open space) to cancel — then swipe toward the neutral Forge until it locks.'
-          : 'Click & drag from your Forge and loop back onto it to cancel — then drag (or click → click) to capture the nearby neutral Forge.';
+          : 'Click & drag from your Forge and loop back onto it to cancel — then drag (or click → click) to capture the neutral Forge.';
       } else if (cancelDone && !captureDone) {
         instruction = isTouch
           ? 'Clean cancel! Now swipe from your Forge toward the neutral Forge (or tap → tap) to capture it.'
-          : 'Clean cancel! Now drag from your Forge (or click → click) to capture the nearby Forge.';
+          : 'Clean cancel! Now drag from your Forge (or click → click) to capture the neutral Forge.';
       } else {
         instruction = isTouch
           ? 'Nice capture! Now try canceling: drag out from your Forge and slide back onto it.'
@@ -500,8 +500,8 @@ export class TutorialDirector {
         totalSteps: this.totalSteps,
         title: 'Chain-Drag & Wave Size',
         instruction: isTouch
-          ? 'Slide through both your towers in one drag to strike together — or tap 75% / 100% below — and capture the upper Forge.'
-          : 'Sweep through both your towers in one drag to strike together — or scroll / click 75% · 100% below — and capture the upper Forge.',
+          ? 'Drag through both your towers to capture the marked tower in one wave. Or tap 75% or 100% before attacking.'
+          : 'Drag through both your towers to capture the marked tower in one wave. Or scroll or click 75% or 100% before attacking.',
         subtip: isTouch
           ? 'Chain-dragging combines multiple towers into one synchronized wave.'
           : 'Hold Shift while releasing (or scroll wheel) to send a 100% wave.',
@@ -512,7 +512,7 @@ export class TutorialDirector {
               : 'Chain-drag 2 towers (or switch 75%/100%)',
             done: chainDone,
           },
-          { label: 'Capture upper Forge', done: captureDone },
+          { label: 'Capture the marked tower', done: captureDone },
         ],
         highlightTowerIds: [p0, secondOwned, targetId],
         guideArrow: { fromId: p0, toId: targetId, style: 'chain' },
@@ -535,8 +535,8 @@ export class TutorialDirector {
         totalSteps: this.totalSteps,
         title: 'Supply / Rally Lines',
         instruction: isTouch
-          ? 'Link a Supply Line from your back Forge to the front: tap RALLY then drag, or hold-drag 0.55s on target. Tap ✕ on any line (or STOP below) to cancel it anytime.'
-          : 'Link a Supply Line from your back Forge to the front: right-drag, hold-drag 0.55s on target, or click RALLY. Click ✕ on any line (or right-click tower) to stop it.',
+          ? 'Tap RALLY and drag between your two highlighted towers, or hold the drag on the target for 0.55s. Tap ✕ or STOP to cancel.'
+          : 'Click RALLY and drag between your two highlighted towers, or drag with the right mouse button. Click ✕ on the line to stop it.',
         subtip: 'Supply lines feed troops automatically — tap ✕ on any active line to cut it.',
         checks: [{ label: 'Link a Supply / Rally line', done: rallyDone }],
         highlightTowerIds: [p0, targetId],
@@ -621,8 +621,8 @@ export class TutorialDirector {
       totalSteps: this.totalSteps,
       title: 'Overdrive & Final Push',
       instruction: isTouch
-        ? 'Watch the OVERDRIVE bar top-left! Captures & clashes fill it to 100% for +28% spawn, +22% speed & extra shields. Trigger Overdrive and capture the Rival Forge!'
-        : 'Watch the OVERDRIVE bar top-left! Captures & clashes fill it to 100% for +28% spawn, +22% speed & extra shields. Trigger Overdrive and capture the Rival Forge!',
+        ? 'Watch the OVERDRIVE bar! Captures & clashes fill it to 100% for +28% spawn, +22% speed & extra shields. Trigger Overdrive and capture the Rival Forge!'
+        : 'Watch the OVERDRIVE bar! Captures & clashes fill it to 100% for +28% spawn, +22% speed & extra shields. Trigger Overdrive and capture the Rival Forge!',
       subtip: 'Overdrive activates automatically at 100% for 6.5s (and Purple Void Vortex slows foes while siphoning troops).',
       checks: [
         { label: 'Trigger Overdrive (100%)', done: odDone },
