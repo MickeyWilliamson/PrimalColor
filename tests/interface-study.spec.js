@@ -12,7 +12,7 @@ test('Cut Paper interface choices carry through the guide, Bootcamp and a match'
   const capture = name => page.screenshot({path:info.outputPath(name+'.png')});
   await page.setViewportSize({width:402,height:874});
   await page.goto('/?menu=kit');
-  await expect(page.locator('#screen-start .kit-choices')).toHaveCSS('display','inline-flex');
+  await expect(page.locator('#screen-start .kit-choices')).toHaveCSS('position','absolute');
   await expect(page.locator('#map-picker')).toHaveCSS('scrollbar-width','none');
   await choose('#screen-start','Stripe');
   await page.locator('#map-picker button').last().scrollIntoViewIfNeeded();
@@ -26,6 +26,9 @@ test('Cut Paper interface choices carry through the guide, Bootcamp and a match'
   await expect(page.locator('#screen-guide canvas.v-card-svg')).toHaveCount(3);
   await choose('#screen-guide','Comic');
   await capture('guide-light');
+  await page.locator('.z-green').scrollIntoViewIfNeeded();
+  await expect(page.locator('.z-green')).toBeInViewport();
+  await capture('guide-zones');
   await page.locator('#btn-guide-tutorial').tap();
   await expect(page.locator('#tutorial-hud')).toBeVisible();
   await expect(page.locator('#tut-step-badge i')).toHaveCount(6);
@@ -45,6 +48,7 @@ test('Cut Paper interface choices carry through the guide, Bootcamp and a match'
   await page.reload();
   await expect(page.locator('#screen-start [data-kit-choice="stripe"]')).toHaveAttribute('aria-pressed','true');
   await page.locator('#btn-play').tap();
+  await page.locator('#btn-onboard-skip').tap();
   await expect(page.locator('#hud')).toBeVisible();
   await page.locator('#ratio-picker button').nth(1).tap();
   await expect(page.locator('#ratio-picker button').nth(1)).toHaveAttribute('aria-checked','true');

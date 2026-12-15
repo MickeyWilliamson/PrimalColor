@@ -194,7 +194,7 @@ body[data-kit] #screen-guide .guide-sec-label {
   color:var(--print); font-weight:900; letter-spacing:.045em; line-height:1.3;
   border-left:5px solid var(--trim); padding-left:7px; font-size:12px;
 }
-body[data-kit] #screen-guide .guide-equality-note { color:var(--secondary); font-size:12px; line-height:1.25; }
+body[data-kit] #screen-guide .guide-equality-note { margin-block:3px; color:var(--secondary); font-size:12px; line-height:1.25; }
 body[data-kit] #screen-guide :is(.v-card,.overdrive-card,.ctrl-item) {
   background:var(--card); color:var(--print); border:1px solid var(--rule);
   border-radius:var(--cut); box-shadow:2px 2px var(--ink);
@@ -208,6 +208,14 @@ body[data-kit] #screen-guide :is(.v-tag,.od-pill-badge,.ctrl-item kbd) {
 }
 body[data-kit] #screen-guide .od-stat { color:var(--print); background:var(--page); border-color:var(--line); border-radius:2px; }
 body[data-kit] #screen-guide .v-card-svg { width:57px; height:57px; }
+body[data-kit] #screen-guide .z-pill {
+  color:var(--ink); border:1px solid var(--ink); border-radius:var(--cut);
+  letter-spacing:.02em; font-weight:850; line-height:1.25;
+}
+body[data-kit] #screen-guide .z-orange { background:#ffc573; }
+body[data-kit] #screen-guide .z-green { background:#77efb5; }
+body[data-kit] #screen-guide .z-purple { background:#dfb1ff; }
+body[data-kit] #screen-guide .v-card-tier svg { background:#19253e; border-radius:5px; }
 body[data-kit] #screen-guide .v-zone-orange { border-top:4px solid #ff8a00; }
 body[data-kit] #screen-guide .v-zone-green { border-top:4px solid #24cc84; }
 body[data-kit] #screen-guide .v-zone-purple { border-top:4px solid #bc61fd; }
@@ -243,6 +251,11 @@ body[data-kit] #tutorial-hud {
 body[data-kit] #hud :is(.hud-timer,.hud-map-name,.momentum-label,.cmd-toggle-btn,.ratio-btn),
 body[data-kit] #tutorial-hud :is(.tut-step-title,.tut-instruction) { color:var(--hud-ink); text-shadow:none; }
 body[data-kit] #hud .hud-timer { font-weight:850; }
+body[data-kit] #hud .hud-top-right { gap:7px; }
+body[data-kit] #hud .hud-top-left { gap:6px; }
+body[data-kit] #hud .count-chip.eliminated { opacity:.64; }
+body[data-kit] #hud .ratio-btn { transition:transform .12s; }
+body[data-kit] #hud .cmd-toggle-btn:active { transform:translateY(1px); }
 body[data-kit] #hud .faction-dot, body[data-kit] #hud .mini-dot { box-shadow:0 0 0 1px #080f2277; }
 body[data-kit] #hud .hud-divider, body[data-kit] #hud .cmd-sep { background:var(--line); }
 body[data-kit] #hud .momentum-track { background:#46516a; border-radius:0; transform:skew(-12deg); }
@@ -296,7 +309,7 @@ body[data-kit="comic"] #hud :is(.momentum-wrap,.hud-match-pill,.control-hint,.co
 body[data-kit="comic"] #hud .command-bar { box-shadow:0 0 0 1px var(--line),var(--stamp),5px 5px var(--rose); }
 body[data-kit="comic"] #hud .ratio-btn { border-radius:8px 1px; font-style:italic; }
 body[data-kit="comic"] #hud .cmd-toggle-btn { border:1px solid var(--line); border-radius:var(--cut); }
-body[data-kit="comic"] #hud #btn-pause, body[data-kit="comic"] #hud #btn-select-all:not(.active) { background:var(--sun); color:var(--ink); }
+body[data-kit="comic"] #hud #btn-pause { background:var(--sun); color:var(--ink); }
 body[data-kit="comic"] #hud #tutorial-hud { box-shadow:0 0 0 1px var(--line),var(--stamp),5px 5px var(--rose); }
 body[data-kit="comic"] #hud #tut-step-title { font-style:italic; font-weight:950; }
 body[data-kit="comic"] #hud #btn-tut-skip { background:var(--sun); color:var(--ink); border-color:var(--ink); }
@@ -321,6 +334,9 @@ body[data-kit="comic"] #hud #btn-tut-skip { background:var(--sun); color:var(--i
   body[data-kit] #screen-guide .v-zone-head { flex-direction:row; flex-wrap:wrap; }
   body[data-kit] #hud :is(.ratio-btn,.cmd-toggle-btn) { min-height:44px; }
   body[data-kit] #hud .command-bar { padding:3px; }
+  body[data-kit] #hud .hud-top-bar { gap:7px; }
+  body[data-kit] #hud #tutorial-hud { top:calc(max(8px,env(safe-area-inset-top)) + 67px); }
+  body[data-kit] #hud .momentum-track { width:35px; }
   body[data-kit] #hud .count-chip { gap:3px; }
   body[data-kit] #hud .balance-counts { gap:5px; padding-inline:4px; }
 }
@@ -331,7 +347,7 @@ body[data-kit="comic"] #hud #btn-tut-skip { background:var(--sun); color:var(--i
   body[data-kit] #screen-settings .modal-actions button { font-size:12px; }
   body[data-kit] #screen-guide .guide-controls-head { flex-wrap:wrap; }
   body[data-kit] #hud .momentum-track { width:29px; }
-  body[data-kit] #hud .hud-top-bar { gap:4px; }
+  body[data-kit] #hud .hud-top-bar { gap:6px; }
   body[data-kit] #hud .balance-counts { gap:4px; font-size:11px; }
   body[data-kit] #hud :is(.ratio-btn,.cmd-toggle-btn) { padding-inline:5px; gap:3px; }
 }
@@ -339,7 +355,9 @@ body[data-kit="comic"] #hud #btn-tut-skip { background:var(--sun); color:var(--i
   body[data-kit] :is(#screen-settings,#screen-guide) .modal-header h2 { font-size:12px; padding:4px; }
   body[data-kit] #screen-settings .setting-row { padding-inline:5px; }
   body[data-kit] #screen-settings .toggle-pill { padding-inline:5px; }
-  body[data-kit] #hud .momentum-track { display:none; }
+  body[data-kit] #hud .momentum-track { width:20px; }
+  body[data-kit] #hud .momentum-wrap { padding-inline:4px; }
+  body[data-kit] #hud .hud-top-right { gap:4px; }
   body[data-kit] #hud .command-bar:has(#btn-clear-rally:not(.hidden)) .cmd-svg { display:none; }
 }
 @media(max-height:540px) and (orientation:landscape) {
@@ -347,10 +365,11 @@ body[data-kit="comic"] #hud #btn-tut-skip { background:var(--sun); color:var(--i
   body[data-kit] #screen-settings .setting-row { min-height:36px; }
   body[data-kit] #hud .hud-bottom-dock { bottom:max(9px,env(safe-area-inset-bottom)); }
   body[data-kit] #hud :is(.ratio-btn,.cmd-toggle-btn) { min-height:38px; }
-  body[data-kit] #hud .hud-top-bar { gap:5px; }
+  body[data-kit] #hud .hud-top-bar { gap:8px; }
+  body[data-kit] #hud #tutorial-hud { top:calc(max(6px,env(safe-area-inset-top)) + 48px); }
   body[data-kit] #hud .hud-top-left { gap:5px; }
   body[data-kit] #hud .momentum-track { width:35px; }
 }
-@media(max-height:540px) and (max-width:850px) {
+@media(max-height:540px) and (max-width:960px) {
   body[data-kit] #hud :is(.hud-map-name,.hud-divider) { display:none; }
 }
