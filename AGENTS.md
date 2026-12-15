@@ -1,4 +1,7 @@
 # Primal Color
+
+Start with [project status](docs/PROJECT_STATUS.md) and recent changes on main. For feature work, consult [game design](docs/GAME_DESIGN.md), [roadmap](docs/ROADMAP.md) and the [implementation plan](docs/DEVELOPMENT_PLAN.md). Treat milestones as context, not authorization to implement later waves. Scope each PR to the requested outcome. Keep the handoff current when milestones merge.
+
 Read [the GDD](https://docs.google.com/document/d/1osJQZwY6F-NxR0t57nQHkHnE5AT4oIfMzhg5Fmk49Hw/edit) when available. Current Build describes shipped mechanics. Roadmaps are proposals. If code differs, flag it and verify before changing rules.
 
 Keep the deployed game static, offline-capable and playable without npm. Use ES modules and procedural assets. Keep rules in src/sim, drawing in src/render and gestures in src/input. Extract responsibilities when touching related code. Preserve multiplayer determinism and update sw.js for new production modules.
