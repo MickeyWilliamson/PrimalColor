@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 
-test('tutorial keeps match scale and clears the card after rotation', async ({page}) => {
+test('tutorial keeps phone scale and clears the card after rotation', async ({page}) => {
   await page.setViewportSize({width:402,height:874});
   await page.goto('/');
   await page.evaluate(async () => {
@@ -14,7 +14,7 @@ test('tutorial keeps match scale and clears the card after rotation', async ({pa
   });
   await page.locator('#btn-onboard-tutorial:visible, #btn-tutorial:visible').first().tap();
   await expect(page.locator('#tut-step-badge')).toHaveAttribute('aria-label','Step 1 of 6');
-  for (const [width,height] of [[402,874],[874,402],[411,918],[360,740],[375,667],[667,375],[402,874]]) {
+  for (const [width,height] of [[402,874],[874,402],[411,918],[918,411],[360,740],[375,667],[667,375],[402,874]]) {
     await page.setViewportSize({width,height});
     await expect.poll(()=>page.evaluate(()=>{
       const f = window.frame;
@@ -22,13 +22,11 @@ test('tutorial keeps match scale and clears the card after rotation', async ({pa
       const r = f.renderer;
       const rect = r.canvas.getBoundingClientRect();
       const edge = document.querySelector('#tutorial-hud').getBoundingClientRect().bottom;
-      const match = Object.create(r);
-      match.tutorialCard = null;
-      match._updateCamera();
-      return r.scale === match.scale && Math.abs(r.width-rect.width)<1 && Math.abs(r.height-rect.height)<1 &&
+      const expected = (Math.min(rect.width,rect.height)-12)/960;
+      return Math.abs(r.scale-expected)<0.001 && Math.abs(r.width-rect.width)<1 && Math.abs(r.height-rect.height)<1 &&
         f.sim.towers.every(t=>{
           const {x,y} = r.worldToScreen(t.x,t.y);
-          const radius = (t.radius || 40)*r.scale;
+          const radius = 82*r.scale;
           return y + rect.top - radius >= edge + 5 && y + rect.top + radius <= document.querySelector('#ratio-picker').getBoundingClientRect().top - 5 &&
             x >= radius && x + radius <= rect.width;
         });
@@ -83,3 +81,20 @@ for (const theme of ['light','dark']) {
     }
   });
 }
+
+test('landscape settings scroll to Feedback and keep Close accessible', async ({page}) => {
+  await page.setViewportSize({width:874,height:402});
+  await page.goto('/');
+  await page.locator('#btn-start-settings').tap();
+  const list = page.locator('#screen-settings .settings-list');
+  await expect(list).toBeVisible();
+  await expect(list).toHaveCSS('overflow-y','auto');
+  await list.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  await expect(page.locator('#btn-close-settings')).toBeInViewport({ratio:1});
+  const feedback = page.locator('#btn-settings-feedback');
+  await expect(feedback).toBeInViewport({ratio:1});
+  await page.screenshot({path:test.info().outputPath('landscape-settings.png')});
+  await feedback.tap();
+  await expect(page.locator('#screen-feedback')).toBeVisible();
+});

@@ -4528,3 +4528,37 @@ body[data-theme="light"] .pwa-update-dismiss:hover {
   }
   #tut-step-instruction { font-size: 13px; line-height: 16px; }
 }
+
+/* Only the options scroll. Keep the striped header and actions anchored. */
+#screen-settings {
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+#screen-settings .glass-modal { max-height: 100%; }
+#screen-settings .modal-header, #screen-settings .modal-actions,
+#screen-settings .setting-row { flex: none; }
+#screen-settings .settings-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding: 5px 10px 10px 0;
+  margin-right: -10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+}
+#screen-settings .settings-list::-webkit-scrollbar { width: 5px; }
+#screen-settings .settings-list::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 10px;
+}
+@media (max-height: 600px) {
+  #screen-settings .glass-modal::after { display: none; }
+  #screen-settings .glass-modal { gap: 8px; padding: 12px 18px; }
+  #screen-settings .settings-list {
+    border-block: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    padding-block: 12px;
+    scroll-padding-block: 12px;
+  }
+  #screen-settings .modal-actions:not(:has(button:not(.hidden))) { display: none; }
+}

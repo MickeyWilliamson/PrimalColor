@@ -6,3 +6,4 @@
 - Keep normal tower size during training. Replace the touch overlay with browser checks and GitHub screenshots.
 - Refer to marked towers and named controls across screen orientations.
 - Center Bootcamp between controls, adapt base spacing, and coach one objective at a time with six progress dots.
+- Scroll phone settings independently of the header and actions. Keep tutorial orbits clear of controls with consistent phone zoom across rotation.
