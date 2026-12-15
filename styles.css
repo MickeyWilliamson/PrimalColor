@@ -4893,11 +4893,9 @@ body[data-theme="light"] #screen-start[data-paper] {
   #screen-start[data-paper] .mode-pip { width:5px; height:5px; }
   #screen-start[data-paper] .arena-carousel { gap:10px; padding-inline:6px; }
   #screen-start[data-paper] .arena-carousel {
-    width:100%; scrollbar-width:thin; scrollbar-color:var(--type) #80889c66;
+    width:100%; scrollbar-width:none;
     scroll-padding-inline:6px;
   }
-  #screen-start[data-paper] .arena-carousel::-webkit-scrollbar { display:block; height:4px; }
-  #screen-start[data-paper] .arena-carousel::-webkit-scrollbar-thumb { background:var(--type); }
   #screen-start[data-paper] .arena-card { flex-basis:max(111px, calc((100% - 20px) / 3)); padding:5px; gap:4px; }
   #screen-start[data-paper] .arena-card-foot { font-size:10px; padding-inline:0; }
   #screen-start[data-paper] .arena-card-name { font-size:11px; }

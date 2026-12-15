@@ -1,3 +1,4 @@
+import { createKit } from './interfaceStudy.js';
 import { drawOrbit } from './menuStudy.js';
 import { FACTION_COLORS, getTowerTierConfig } from '../config.js';
 
@@ -167,9 +168,14 @@ export function createStudio(screen, renderer, params) {
   const hero = screen.querySelector('.title-hero');
   hero.classList.add('art-review');
   let title = 'cut';
-  const showPieces = params.get('menu') === 'paper'
-    ? paperReview(screen, hero, renderer, params)
-    : originalReview(hero, renderer, params, mark => { title = mark; });
+  let showPieces = () => false;
+  if (params.get('menu') === 'kit') {
+    createKit(screen, hero, renderer, params);
+  } else if (params.get('menu') === 'paper') {
+    showPieces = paperReview(screen, hero, renderer, params);
+  } else {
+    showPieces = originalReview(hero, renderer, params, mark => { title = mark; });
+  }
   const canvas = hero.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const images = {};

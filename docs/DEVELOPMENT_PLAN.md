@@ -17,6 +17,12 @@ The follow-up `?menu=studio` experiment compares three SVG wordmarks inside the 
 
 Open `?menu=paper` to compare Geometric, Cut paper and Maximal on the real setup controls. Ticker compares Original with Dashes, Tape and Sweep. All three use the same spawn progress in matches and hide on neutral or capped towers. The sample loops tier-one intervals with fixed counts. This review pairs the Cut paper logo with patterned towers and dots. Share a combination using the updated URL. Production defaults and the other review URLs remain available.
 
+### Cut Paper interface review
+
+The preferred direction combines the Cut Paper wordmark and setup, split landscape menu, patterned towers, Tape spawn indicator, dot troops and existing glow. Preserve the solid primary-color stripe behind the arena cards as a useful Memphis motif. Hide the native horizontal scrollbar and keep the carousel swipeable.
+
+Open `?menu=kit` and choose A (Stripe), B (Collage) or C (Comic). The same A/B/C buttons in Settings, Pause and the Field Guide update the active interface in place. Test the tutorial, command bar, troop counts and production indicators in a match. The URL tracks the interface choice, with no new saved preference. Only the comparison has these controls. Final interface selection and the default background battle remain open.
+
 ## Remaining Wave 1 proposals
 
 | Slice | Implementation | Acceptance check |

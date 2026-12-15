@@ -254,7 +254,7 @@ const cpuRevealEl = document.getElementById('cpu-reveal');
 const particles = new ParticleSystem();
 const renderer = new CanvasRenderer(canvas, particles);
 const studyParams = new URLSearchParams(location.search);
-const drawMenuStudy = ['studio', 'paper'].includes(studyParams.get('menu'))
+const drawMenuStudy = ['studio', 'paper', 'kit'].includes(studyParams.get('menu'))
   ? createStudio(screenStartEl, renderer, studyParams)
   : createMenuStudy(studyParams.get('menu'), screenStartEl);
 renderer.tutorialCard = tutorialHudEl;
