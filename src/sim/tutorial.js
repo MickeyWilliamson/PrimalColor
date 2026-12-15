@@ -18,21 +18,29 @@ export const TUTORIAL_MAP = {
   arenaWidth: SIM_CONFIG.arenaWidth,
   arenaHeight: SIM_CONFIG.arenaHeight,
   towers: [
-    // Tower 0: Player starting Forge (bottom-left in portrait, far-left in landscape)
-    { x: 255, y: 660, slot: 0, archetype: 'forge', startTroops: 18 },
-    // Tower 1: Nearby neutral Forge (Step 1 target)
-    { x: 540, y: 680, slot: null, archetype: 'forge', startTroops: 8 },
-    // Tower 2: Upper-mid neutral Forge (Step 2 target)
-    { x: 560, y: 290, slot: null, archetype: 'forge', startTroops: 10 },
-    // Tower 3: Neutral Prism Triangle (Archetype showcase)
-    { x: 875, y: 670, slot: null, archetype: 'prism', startTroops: 8 },
-    // Tower 4: Neutral Bastion Square (Archetype showcase)
-    { x: 885, y: 290, slot: null, archetype: 'bastion', startTroops: 10 },
-    // Tower 5: Rival Forge (Step 5 finale — clears Tutorial Step Card in portrait!)
-    { x: 1175, y: 480, slot: 1, archetype: 'forge', startTroops: 14 },
+    // Symmetric home bases and two teaching lanes. IDs determine lesson targets.
+    { x: 220, y: 480, slot: 0, archetype: 'forge', startTroops: 18 },
+    { x: 560, y: 680, slot: null, archetype: 'forge', startTroops: 8 },
+    { x: 560, y: 280, slot: null, archetype: 'forge', startTroops: 10 },
+    { x: 1040, y: 680, slot: null, archetype: 'prism', startTroops: 8 },
+    { x: 1040, y: 280, slot: null, archetype: 'bastion', startTroops: 10 },
+    { x: 1380, y: 480, slot: 1, archetype: 'forge', startTroops: 14 },
   ],
   obstacles: [],
 };
+
+// Choose base spacing once. Rotation reframes the same simulation so active
+// waves and supply lines never lose their targets.
+export function createTrainingMap(width, height) {
+  const aspect = Math.max(width, height) / Math.max(1, Math.min(width, height));
+  const reach = Math.round(500 + 100 * Math.min(1, (aspect - 1) / 1.1));
+  return {
+    ...TUTORIAL_MAP,
+    towers: TUTORIAL_MAP.towers.map((tower, i) => ({
+      ...tower, x: i === 0 ? 800 - reach : i === 5 ? 800 + reach : tower.x,
+    })),
+  };
+}
 
 export class TutorialDirector {
   constructor(sim, { inputMode = 'mouse' } = {}) {
@@ -251,8 +259,8 @@ export class TutorialDirector {
       this.sim.zones.length === 0 &&
       this._stepElapsed >= 1.5
     ) {
-      this.sim.spawnResonanceZone('orange', 720, 670, 20);
-      this.sim.spawnResonanceZone('green', 560, 290, 20);
+      this.sim.spawnResonanceZone('orange', 800, 680, 20);
+      this.sim.spawnResonanceZone('green', 560, 280, 20);
     }
 
     // Step 6 safeguard: keep an active zone on the attack lane toward Rival Tower 5
@@ -262,7 +270,7 @@ export class TutorialDirector {
       this.sim.zones.length === 0 &&
       this._stepElapsed >= 1.5
     ) {
-      this.sim.spawnResonanceZone('purple', 1020, 480, 18);
+      this.sim.spawnResonanceZone('purple', 1180, 480, 18);
     }
 
     // 4. Advance through completed step(s)
@@ -352,8 +360,8 @@ export class TutorialDirector {
           this.sim.grantTroops(owned[i].id, 18 - owned[i].garrison);
         }
       }
-      this.sim.spawnResonanceZone('orange', 720, 670, 22);
-      this.sim.spawnResonanceZone('green', 560, 290, 22);
+      this.sim.spawnResonanceZone('orange', 800, 680, 22);
+      this.sim.spawnResonanceZone('green', 560, 280, 22);
     } else if (stepIdx === 5) {
       // Step 6: Overdrive & Final Push — charge Overdrive bar to 92%, spawn Purple Void Vortex, launch rival wave
       const t5 = this.sim.towersById.get(5);
@@ -372,7 +380,7 @@ export class TutorialDirector {
         }
       }
 
-      this.sim.spawnResonanceZone('purple', 1020, 480, 20);
+      this.sim.spawnResonanceZone('purple', 1180, 480, 20);
 
       if (t5 && t5.owner !== pFac && !this._step6WaveSent) {
         if (t5.garrison < 12) {
@@ -441,20 +449,9 @@ export class TutorialDirector {
       const captureDone = this._isOwnedByPlayer(1) || owned.length >= 2;
       const targetId = !this._isOwnedByPlayer(1) ? 1 : 2;
 
-      let instruction;
-      if (!cancelDone && !captureDone) {
-        instruction = isTouch
-          ? 'Touch & drag from your Forge, then slide back onto it (or drop in open space) to cancel — then swipe toward the neutral Forge until it locks.'
-          : 'Click & drag from your Forge and loop back onto it to cancel — then drag (or click → click) to capture the neutral Forge.';
-      } else if (cancelDone && !captureDone) {
-        instruction = isTouch
-          ? 'Clean cancel! Now swipe from your Forge toward the neutral Forge (or tap → tap) to capture it.'
-          : 'Clean cancel! Now drag from your Forge (or click → click) to capture the neutral Forge.';
-      } else {
-        instruction = isTouch
-          ? 'Nice capture! Now try canceling: drag out from your Forge and slide back onto it.'
-          : 'Nice capture! Now try canceling: drag out from your Forge and drop back onto it.';
-      }
+      const instruction = cancelDone
+        ? 'Drag from your Forge to the marked tower to capture it.'
+        : 'Drag from your Forge, then return to it and release to cancel.';
 
       return {
         active: true,
@@ -498,10 +495,10 @@ export class TutorialDirector {
         completed: false,
         stepIndex: 1,
         totalSteps: this.totalSteps,
-        title: 'Chain-Drag & Wave Size',
-        instruction: isTouch
-          ? 'Drag through both your towers to capture the marked tower in one wave. Or tap 75% or 100% before attacking.'
-          : 'Drag through both your towers to capture the marked tower in one wave. Or scroll or click 75% or 100% before attacking.',
+        title: 'Chain Attack',
+        instruction: chainDone
+          ? 'Capture the marked tower with another wave.'
+          : 'Drag through two of your towers to attack together, or send 75% or 100%.',
         subtip: isTouch
           ? 'Chain-dragging combines multiple towers into one synchronized wave.'
           : 'Hold Shift while releasing (or scroll wheel) to send a 100% wave.',
@@ -533,10 +530,10 @@ export class TutorialDirector {
         completed: false,
         stepIndex: 2,
         totalSteps: this.totalSteps,
-        title: 'Supply / Rally Lines',
+        title: 'Supply Lines',
         instruction: isTouch
-          ? 'Tap RALLY and drag between your two highlighted towers, or hold the drag on the target for 0.55s. Tap ✕ or STOP to cancel.'
-          : 'Click RALLY and drag between your two highlighted towers, or drag with the right mouse button. Click ✕ on the line to stop it.',
+          ? 'Tap RALLY, then drag between the highlighted towers to supply troops.'
+          : 'Click RALLY, then drag between the highlighted towers to supply troops.',
         subtip: 'Supply lines feed troops automatically — tap ✕ on any active line to cut it.',
         checks: [{ label: 'Link a Supply / Rally line', done: rallyDone }],
         highlightTowerIds: [p0, targetId],
@@ -560,10 +557,10 @@ export class TutorialDirector {
         completed: false,
         stepIndex: 3,
         totalSteps: this.totalSteps,
-        title: 'Tower Upgrades & Shapes',
+        title: 'Upgrades',
         instruction: isTouch
-          ? 'Tap the bouncing ▲ 14 pill (or double-tap your tower) to evolve it to Tier II — raising its spawn speed and MAX troop cap!'
-          : 'Click the bouncing ▲ 14 pill (or double-click your tower) to evolve it to Tier II — raising its spawn speed and MAX troop cap!',
+          ? 'Tap ▲ 14 to upgrade a tower and grow troops faster.'
+          : 'Click ▲ 14 to upgrade a tower and grow troops faster.',
         subtip: 'Triangle Prisms zap foes (+18% speed). Square Bastions block every 3rd hit & hold the highest MAX troops (65–130).',
         checks: [{ label: 'Evolve a tower to Tier II', done: upgraded }],
         highlightTowerIds: highlightIds,
@@ -593,9 +590,9 @@ export class TutorialDirector {
         stepIndex: 4,
         totalSteps: this.totalSteps,
         title: 'Power-Up Zones',
-        instruction: isTouch
-          ? 'Clashes between two colors spawn Power-Up Zones! Drag a wave through the Orange zone (+45% speed) to capture the Prism or Bastion.'
-          : 'Clashes between two colors spawn Power-Up Zones! Route a wave through the Orange zone (+45% speed) to capture the Prism or Bastion.',
+        instruction: this.flags.usedPowerZone
+          ? 'Capture the marked tower.'
+          : 'Send a wave through the orange zone for a speed boost.',
         subtip: 'Orange = +45% Speed · Green = Shield (blocks 1/3 hits) + 25% Spawn · Purple = -22% Slow + Siphons bonus troops.',
         checks: [
           { label: 'Send troops through a Power-Up Zone', done: this.flags.usedPowerZone },
@@ -619,10 +616,10 @@ export class TutorialDirector {
       completed: false,
       stepIndex: 5,
       totalSteps: this.totalSteps,
-      title: 'Overdrive & Final Push',
-      instruction: isTouch
-        ? 'Watch the OVERDRIVE bar! Captures & clashes fill it to 100% for +28% spawn, +22% speed & extra shields. Trigger Overdrive and capture the Rival Forge!'
-        : 'Watch the OVERDRIVE bar! Captures & clashes fill it to 100% for +28% spawn, +22% speed & extra shields. Trigger Overdrive and capture the Rival Forge!',
+      title: 'Overdrive',
+      instruction: odDone
+        ? 'Capture the rival Forge to win!'
+        : 'Attack the rival Forge. Clashes charge Overdrive for a speed boost.',
       subtip: 'Overdrive activates automatically at 100% for 6.5s (and Purple Void Vortex slows foes while siphoning troops).',
       checks: [
         { label: 'Trigger Overdrive (100%)', done: odDone },
