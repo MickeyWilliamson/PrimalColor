@@ -9,3 +9,4 @@
 - Scroll phone settings independently of the header and actions. Keep tutorial orbits clear of controls with consistent phone zoom across rotation.
 - Show waiting updates on startup, revalidate app assets and keep refresh under player control.
 - Increase light-mode contrast for supply lines, aiming paths, and tutorial arrows.
+- Play at normal match speed throughout. Give the Bootcamp launch cue more room by moving the four inner towers toward the center.

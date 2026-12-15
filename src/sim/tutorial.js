@@ -20,10 +20,10 @@ export const TUTORIAL_MAP = {
   towers: [
     // Symmetric home bases and two teaching lanes. IDs determine lesson targets.
     { x: 220, y: 480, slot: 0, archetype: 'forge', startTroops: 18 },
-    { x: 560, y: 680, slot: null, archetype: 'forge', startTroops: 8 },
-    { x: 560, y: 280, slot: null, archetype: 'forge', startTroops: 10 },
-    { x: 1040, y: 680, slot: null, archetype: 'prism', startTroops: 8 },
-    { x: 1040, y: 280, slot: null, archetype: 'bastion', startTroops: 10 },
+    { x: 600, y: 680, slot: null, archetype: 'forge', startTroops: 8 },
+    { x: 600, y: 280, slot: null, archetype: 'forge', startTroops: 10 },
+    { x: 1000, y: 680, slot: null, archetype: 'prism', startTroops: 8 },
+    { x: 1000, y: 280, slot: null, archetype: 'bastion', startTroops: 10 },
     { x: 1380, y: 480, slot: 1, archetype: 'forge', startTroops: 14 },
   ],
   obstacles: [],
@@ -263,7 +263,7 @@ export class TutorialDirector {
       this._stepElapsed >= 1.5
     ) {
       this.sim.spawnResonanceZone('orange', 800, this.sim.towersById.get(1).y, 20);
-      this.sim.spawnResonanceZone('green', 560, this.sim.towersById.get(2).y, 20);
+      this.sim.spawnResonanceZone('green', this.sim.towersById.get(2).x, this.sim.towersById.get(2).y, 20);
     }
 
     // Step 6 safeguard: keep an active zone on the attack lane toward Rival Tower 5
@@ -364,7 +364,7 @@ export class TutorialDirector {
         }
       }
       this.sim.spawnResonanceZone('orange', 800, this.sim.towersById.get(1).y, 22);
-      this.sim.spawnResonanceZone('green', 560, this.sim.towersById.get(2).y, 22);
+      this.sim.spawnResonanceZone('green', this.sim.towersById.get(2).x, this.sim.towersById.get(2).y, 22);
     } else if (stepIdx === 5) {
       // Step 6: Overdrive & Final Push — charge Overdrive bar to 92%, spawn Purple Void Vortex, launch rival wave
       const t5 = this.sim.towersById.get(5);
