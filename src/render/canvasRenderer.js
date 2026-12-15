@@ -1235,6 +1235,8 @@ export class CanvasRenderer {
     const cy = (src.y + dst.y) * 0.5 + ny * curveAmt;
 
     ctx.save();
+    const light = this.theme === 'light';
+    const ink = lightPathInk(src.owner);
     // Subtle glow curve
     ctx.strokeStyle = ramp.core;
     ctx.globalAlpha = isPlayer ? 0.22 : 0.12;
@@ -1246,9 +1248,9 @@ export class CanvasRenderer {
     ctx.stroke();
 
     // Animated dashed supply line
-    ctx.globalAlpha = isPlayer ? 0.72 : 0.4;
-    ctx.strokeStyle = isPlayer ? ramp.hi : ramp.core;
-    ctx.lineWidth = isPlayer ? 2.4 : 1.8;
+    ctx.globalAlpha = light ? (isPlayer ? 1 : 0.76) : (isPlayer ? 0.72 : 0.4);
+    ctx.strokeStyle = light ? ink : (isPlayer ? ramp.hi : ramp.core);
+    ctx.lineWidth = light ? Math.max(isPlayer ? 3.6 : 2.5, 1.8 / this.scale) : (isPlayer ? 2.4 : 1.8);
     ctx.setLineDash([8, 12]);
     ctx.lineDashOffset = -this.time * 46;
     ctx.beginPath();
@@ -1259,7 +1261,7 @@ export class CanvasRenderer {
 
     // 3 gliding luminous energy beads along curve
     const beadCount = Math.max(2, Math.min(5, Math.floor(dist / 130)));
-    ctx.fillStyle = COLORS.white;
+    ctx.fillStyle = light ? ink : COLORS.white;
     ctx.globalAlpha = isPlayer ? 0.85 : 0.45;
     for (let b = 0; b < beadCount; b++) {
       const t = ((this.time * 0.42 + b / beadCount) % 1);
@@ -1286,6 +1288,8 @@ export class CanvasRenderer {
       lineColor = getMixColor(sim.playerFaction, target.owner);
     }
 
+    const light = this.theme === 'light';
+    const aimInk = light ? lightPathInk(sim.playerFaction) : lineColor;
     const sources =
       inputState.validSourceIds && inputState.validSourceIds.length > 0
         ? inputState.validSourceIds
@@ -1297,8 +1301,8 @@ export class CanvasRenderer {
       if (!src) continue;
 
       // Soft wide translucent beam
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = lineColor;
+      ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+      ctx.strokeStyle = light && inputState.isRallyAction ? playerRamp.core : lineColor;
       ctx.globalAlpha = inputState.isCancel ? 0.12 : 0.24;
       ctx.lineWidth = inputState.isRallyAction ? 12 : 16;
       ctx.lineCap = 'round';
@@ -1310,8 +1314,8 @@ export class CanvasRenderer {
       // Animated crisp dashed centerline
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = inputState.isCancel ? 0.35 : 0.94;
-      ctx.strokeStyle = lineColor;
-      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = aimInk;
+      ctx.lineWidth = light ? Math.max(3.6, 1.9 / this.scale) : 3.2;
       ctx.setLineDash(inputState.isRallyAction ? [6, 8] : [12, 8]);
       ctx.lineDashOffset = -this.time * 64;
       ctx.beginPath();
@@ -1333,7 +1337,7 @@ export class CanvasRenderer {
           ctx.save();
           ctx.translate(ax, ay);
           ctx.rotate(ang);
-          ctx.fillStyle = lineColor;
+      ctx.fillStyle = aimInk;
           ctx.beginPath();
           ctx.moveTo(8, 0);
           ctx.lineTo(-6, -6.5);
@@ -1356,7 +1360,7 @@ export class CanvasRenderer {
       ctx.translate(target.x, target.y);
       ctx.rotate(this.time * 1.4);
       ctx.globalAlpha = 0.95;
-      ctx.strokeStyle = lineColor;
+      ctx.strokeStyle = aimInk;
       ctx.lineWidth = 3.8;
       ctx.lineCap = 'round';
       // 4 crisp rotating geometric target brackets
@@ -1373,7 +1377,7 @@ export class CanvasRenderer {
       if (inputState.rallyHoldProgress > 0.04) {
         const p = Math.min(1, inputState.rallyHoldProgress);
         ctx.save();
-        ctx.strokeStyle = '#FFF5A8';
+        ctx.strokeStyle = light ? '#765000' : '#FFF5A8';
         ctx.lineWidth = 5;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -1383,7 +1387,7 @@ export class CanvasRenderer {
       }
     } else {
       ctx.globalAlpha = 0.5;
-      ctx.fillStyle = playerRamp.core;
+      ctx.fillStyle = light ? aimInk : playerRamp.core;
       ctx.beginPath();
       ctx.arc(endX, endY, 8, 0, Math.PI * 2);
       ctx.fill();
@@ -2200,6 +2204,7 @@ export class CanvasRenderer {
     const fromT = sim.towersById.get(arrow.fromId);
     if (!fromT) return;
 
+    const light = this.theme === 'light';
     const style = arrow.style || 'drag';
     const up = this.getScreenUpVector();
     const right = { x: -up.y, y: up.x };
@@ -2232,7 +2237,7 @@ export class CanvasRenderer {
 
       ctx.save();
       // Soft glowing path
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
       ctx.strokeStyle = '#FF8A95';
       ctx.globalAlpha = 0.28;
       ctx.lineWidth = 14;
@@ -2245,8 +2250,8 @@ export class CanvasRenderer {
       // Animated dashed U-turn curve
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 0.94;
-      ctx.strokeStyle = '#FFF5A8';
-      ctx.lineWidth = 3.6;
+      ctx.strokeStyle = light ? '#90203D' : '#FFF5A8';
+      ctx.lineWidth = light ? Math.max(4, 2.2 / this.scale) : 3.6;
       ctx.setLineDash([10, 8]);
       ctx.lineDashOffset = -this.time * 58;
       ctx.beginPath();
@@ -2275,8 +2280,8 @@ export class CanvasRenderer {
       ctx.save();
       ctx.translate(endX, endY);
       ctx.rotate(headAng);
-      ctx.fillStyle = '#FFF5A8';
-      ctx.strokeStyle = '#070912';
+      ctx.fillStyle = light ? '#90203D' : '#FFF5A8';
+      ctx.strokeStyle = light ? '#FFFFFF' : '#070912';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(10, 0);
@@ -2376,7 +2381,7 @@ export class CanvasRenderer {
 
       // Soft wide glowing ribbon
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
       ctx.strokeStyle = glowTint;
       ctx.globalAlpha = 0.28 + Math.sin(this.time * 5) * 0.08;
       ctx.lineWidth = 14;
@@ -2388,9 +2393,10 @@ export class CanvasRenderer {
       ctx.restore();
 
       // Animated crisp dashed vector line
-      ctx.strokeStyle = accent;
+      const guideInk = light ? (style === 'chain' ? '#005B46' : style === 'rally' ? '#765000' : '#192942') : accent;
+      ctx.strokeStyle = guideInk;
       ctx.globalAlpha = 0.94;
-      ctx.lineWidth = 3.6;
+      ctx.lineWidth = light ? Math.max(4, 2.2 / this.scale) : 3.6;
       ctx.setLineDash(style === 'rally' ? [6, 9] : [12, 9]);
       ctx.lineDashOffset = -this.time * 66;
       ctx.beginPath();
@@ -2416,8 +2422,8 @@ export class CanvasRenderer {
       ctx.save();
       ctx.translate(x1, y1);
       ctx.rotate(ang);
-      ctx.fillStyle = accent;
-      ctx.strokeStyle = '#070912';
+      ctx.fillStyle = guideInk;
+      ctx.strokeStyle = light ? '#FFFFFF' : '#070912';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(11, 0);
@@ -2920,4 +2926,11 @@ export class CanvasRenderer {
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
   }
+}
+
+// Light arenas need opaque strokes over the brighter faction-colored glow.
+function lightPathInk(faction) {
+  if (faction === 'yellow') return '#765000';
+  if (faction === 'blue') return '#104795';
+  return '#941431';
 }
