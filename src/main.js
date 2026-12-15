@@ -33,7 +33,7 @@ import {
   recordMatchResult,
   saveSettings,
 } from './sim/progress.js';
-import { TUTORIAL_MAP, TutorialDirector } from './sim/tutorial.js';
+import { TUTORIAL_MAP, TutorialDirector, createTrainingMap } from './sim/tutorial.js';
 import { PointerController } from './input/pointerController.js';
 import { ParticleSystem } from './render/particles.js';
 import { CanvasRenderer } from './render/canvasRenderer.js';
@@ -123,7 +123,7 @@ const tutorialHudEl = document.getElementById('tutorial-hud');
 const tutStepBadgeEl = document.getElementById('tut-step-badge');
 const tutStepTitleEl = document.getElementById('tut-step-title');
 const tutStepInstructionEl = document.getElementById('tut-step-instruction');
-const tutChecklistEl = document.getElementById('tut-checklist');
+
 const btnTutSkip = document.getElementById('btn-tut-skip');
 const screenTutorialDoneEl = document.getElementById('screen-tutorial-done');
 const btnTutPlayClassic = document.getElementById('btn-tut-play-classic');
@@ -256,7 +256,8 @@ const cpuRevealEl = document.getElementById('cpu-reveal');
 const particles = new ParticleSystem();
 const renderer = new CanvasRenderer(canvas, particles);
 renderer.tutorialCard = tutorialHudEl;
-renderer.tutorialTowers = TUTORIAL_MAP.towers;
+renderer.tutorialControls = ratioPickerEl;
+
 if (tutorialHudEl && window.ResizeObserver) {
   new ResizeObserver(() => renderer.resize()).observe(tutorialHudEl);
 }
@@ -751,7 +752,12 @@ function syncTutorialHud() {
 
   tutorialHudEl.classList.remove('hidden');
   if (tutStepBadgeEl) {
-    tutStepBadgeEl.textContent = `STEP ${ts.stepIndex + 1} / ${ts.totalSteps || 6}`;
+    tutStepBadgeEl.setAttribute('aria-label', `Step ${ts.stepIndex + 1} of ${ts.totalSteps}`);
+    tutStepBadgeEl.replaceChildren(...Array.from({length: ts.totalSteps}, (_, i) => {
+      const dot = document.createElement('i');
+      dot.className = i === ts.stepIndex ? 'current' : i < ts.stepIndex ? 'done' : '';
+      return dot;
+    }));
   }
   if (tutStepTitleEl) {
     tutStepTitleEl.textContent = ts.title || '';
@@ -759,16 +765,8 @@ function syncTutorialHud() {
   if (tutStepInstructionEl) {
     tutStepInstructionEl.textContent = ts.instruction || '';
   }
-  if (tutChecklistEl) {
-    tutChecklistEl.innerHTML = '';
-    const checks = ts.checks || [];
-    for (let i = 0; i < checks.length; i++) {
-      const c = checks[i];
-      const pill = document.createElement('span');
-      pill.className = `tut-check-pill${c.done ? ' done' : ''}`;
-      pill.textContent = `${c.done ? '✓' : '○'} ${c.label}`;
-      tutChecklistEl.appendChild(pill);
-    }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    tutStepInstructionEl?.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 180 });
   }
 }
 
@@ -825,8 +823,10 @@ function startTutorial() {
   state.tutorialGraduated = false;
   state.lastTutorialStepIndex = 0;
   state.lastTutorialRenderSig = '';
+  const trainingMap = createTrainingMap(renderer.width, renderer.height);
+  renderer.tutorialTowers = trainingMap.towers;
   state.sim = new GameSim({
-    mapDef: TUTORIAL_MAP,
+    mapDef: trainingMap,
     disableAi: true,
     playerFaction: state.playerFaction,
     difficulty: 'normal',

@@ -5,3 +5,4 @@
 - Fit the tutorial camera below the instruction card and correct the six-step counter.
 - Keep normal tower size during training. Replace the touch overlay with browser checks and GitHub screenshots.
 - Refer to marked towers and named controls across screen orientations.
+- Center Bootcamp between controls, adapt base spacing, and coach one objective at a time with six progress dots.

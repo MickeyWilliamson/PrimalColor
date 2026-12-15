@@ -4482,3 +4482,49 @@ body[data-theme="light"] .pwa-update-dismiss:hover {
 }
 
 
+
+/* One coaching cue per action. Keep the card stable as the text changes. */
+#tutorial-hud {
+  width: min(480px, calc(100vw - 24px));
+  padding: 7px 14px 10px;
+  border-radius: 17px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  box-shadow: 0 4px 16px #080d2117;
+  gap: 2px;
+  overflow: visible;
+  animation: none;
+}
+#tut-step-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  padding: 0;
+}
+#tut-step-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 6px;
+  background: #929aae66;
+}
+#tut-step-badge .done { background: var(--accent); }
+#tut-step-badge .current {
+  width: 15px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+#tut-step-title { font-size: 12px; letter-spacing: .055em; }
+#btn-tut-skip { min-height: 28px; padding: 3px 10px; }
+#tut-step-instruction { font-size: 14px; line-height: 18px; margin: 0; text-wrap: pretty; }
+@media (max-width: 540px) {
+  #tutorial-hud { padding: 5px 11px 8px; }
+  #tut-step-instruction { min-height: 36px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #tutorial-hud {
+    width: min(630px, 85vw);
+    padding: 3px 12px 6px;
+    gap: 0;
+  }
+  #tut-step-instruction { font-size: 13px; line-height: 16px; }
+}

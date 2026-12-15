@@ -344,19 +344,16 @@ export class CanvasRenderer {
     this.camScreenX = safeSide + availW * 0.5;
     this.camScreenY = safeTop + availH * 0.5;
 
-    // Preserve match zoom and touch mapping. Use the empty arena margins
-    // before constraining the card on short screens.
+    // Center the lesson between the live HUD edges, retaining normal match zoom.
     const card = this.tutorialCard;
     if (isPlaying && card?.getClientRects().length && this.tutorialTowers?.length) {
-      const ys = this.tutorialTowers.map(t => this.worldToScreen(t.x, t.y).y);
-      const margin = Math.ceil(50 * this.scale) + 6;
-      const first = Math.min(...ys) - margin;
-      const last = Math.max(...ys) + margin;
-      const room = Math.max(0, this.height - safeBottom - last);
-      const cardTop = card.offsetTop - this.canvas.getBoundingClientRect().top;
-      card.style.maxHeight = Math.max(56, Math.floor(first + room - cardTop)) + 'px';
-      const shift = cardTop + card.offsetHeight - first;
-      this.camScreenY += Math.max(0, Math.min(room, shift));
+      const canvasTop = this.canvas.getBoundingClientRect().top;
+      const top = card.offsetTop + card.offsetHeight - canvasTop;
+      const controls = this.tutorialControls?.getBoundingClientRect();
+      const bottom = controls?.height ? controls.top - canvasTop - 6 : this.height - safeBottom;
+      const points = this.tutorialTowers.map(t => this.worldToScreen(t.x, t.y));
+      const ys = points.map(p => p.y);
+      this.camScreenY += (top + bottom - Math.min(...ys) - Math.max(...ys)) / 2;
     }
   }
 
