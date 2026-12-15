@@ -4,6 +4,17 @@ A fast, full-screen abstract tower-capture strategy game built with pure HTML5 C
 
 **Play Live:** https://mickeywilliamson.github.io/PrimalColor/
 
+## Development guide
+
+Start with [project status](docs/PROJECT_STATUS.md) and [contributor instructions](AGENTS.md).
+
+| Question | Reference |
+| --- | --- |
+| What defines the game? | [Game design and GDD](docs/GAME_DESIGN.md) |
+| What comes next? | [Roadmap](docs/ROADMAP.md) · [Implementation plan](docs/DEVELOPMENT_PLAN.md) |
+| How does it work? | [Architecture](docs/ARCHITECTURE.md) · [Design decisions](docs/DESIGN_DECISIONS.md) |
+| How do I verify changes? | [Testing](docs/TESTING.md) · [Changelog](CHANGELOG.md) |
+
 ## Features
 
 - **Online Multiplayer (`ONLINE`):** Play live against friends directly on GitHub Pages with **4-letter Room Codes** and one-tap **`?join=CODE`** invite links via zero-cost encrypted WebRTC P2P (`PeerJsTransport` behind a swappable `MultiplayerTransport` adapter).
