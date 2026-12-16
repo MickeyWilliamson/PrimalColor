@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 640 300" fill-rule="evenodd" stroke-linejoin="round"><title>Primal Color</title>
-<defs><pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.1" fill="#0b1023"/></pattern></defs>
-<g transform="rotate(-3 320 150)"><path d="M10 35H602L632 136L25 150Z" fill="#238cff"/><path d="M23 148L621 138L604 277H9Z" fill="#ff314f"/><path d="M2 77L246 11L289 60L38 193Z" fill="#ffda27"/><path d="M373 252L633 150L613 288Z" fill="url(#dots)"/><g transform="translate(39 25) scale(1.1062 1.12)">
+
+<g transform="rotate(-3 320 150)"><path d="M10 35H602L632 136L25 150Z" fill="#238cff"/><path d="M23 148L621 138L604 277H9Z" fill="#ff314f"/><path d="M2 77L246 11L289 60L38 193Z" fill="#ffda27"/><g transform="translate(39 25) scale(1.1062 1.12)">
 <g transform="translate(0 2) rotate(0 40 50)"><path d="M0 0H43C97 0 97 69 44 69H28V100H0ZM28 22V47H42C61 47 61 22 42 22Z" fill="#0b1023" stroke="#0b1023" stroke-width="5" transform="translate(5 7)"/><path d="M0 0H43C97 0 97 69 44 69H28V100H0ZM28 22V47H42C61 47 61 22 42 22Z" fill="#fffcf3" stroke="#0b1023" stroke-width="4" /></g>
 <g transform="translate(85 -3) rotate(-4 40 50)"><path d="M0 0H43C86 0 94 46 65 63L87 100H54L35 68H28V100H0ZM28 22V46H41C59 46 59 22 41 22Z" fill="#0b1023" stroke="#0b1023" stroke-width="5" transform="translate(5 7)"/><path d="M0 0H43C86 0 94 46 65 63L87 100H54L35 68H28V100H0ZM28 22V46H41C59 46 59 22 41 22Z" fill="#ffda27" stroke="#0b1023" stroke-width="4" /></g>
 <g transform="translate(176 1) rotate(4 40 50)"><path d="M0 0H29V100H0Z" fill="#0b1023" stroke="#0b1023" stroke-width="5" transform="translate(5 7)"/><path d="M0 0H29V100H0Z" fill="#fffcf3" stroke="#0b1023" stroke-width="4" /></g>

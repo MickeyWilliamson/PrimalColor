@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Compare Original, Tuck and Lift lettering in the Grid guide preview (?menu=collage). Match title patterns to the background and show draggable paper scrollbars for overflowing arenas, Settings and Field Guide.
 - Refine the Collage preview with printed menu icons, round red close buttons, concealed native scrollbars, offset guide panels and two wordmark treatments.
 - Compare Stripe, Collage and Comic in the menu, Settings, Field Guide, Bootcamp and match HUD with ?menu=kit. Hide the paper study’s native arena scrollbar while keeping horizontal scrolling.
 - Try three menu layouts and three foreground spawn timers on patterned towers with ?menu=paper on the review branch.

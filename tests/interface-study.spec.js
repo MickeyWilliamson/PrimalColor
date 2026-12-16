@@ -65,12 +65,12 @@ test('Cut Paper interface choices carry through the guide, Bootcamp and a match'
   expect(errors).toEqual([]);
 });
 
-test('focused Collage keeps its title and panel choices while hiding native scroll rails', async ({page}, info) => {
+test('focused Collage keeps its title and panel choices with custom scrollbars', async ({page}, info) => {
   test.setTimeout(60000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({width:402,height:874});
-  await page.goto('/?menu=collage');
+  await page.goto('/?menu=collage&logo=solid');
   const button = name => page.getByRole('button',{name,exact:true});
   const shot = label => page.screenshot({path:info.outputPath(label+'.png')});
   const title = page.locator('#screen-start .art-review canvas');
@@ -119,5 +119,70 @@ test('focused Collage keeps its title and panel choices while hiding native scro
   await expect(button('Dots')).toHaveAttribute('aria-pressed','true');
   await page.setViewportSize({width:1280,height:800});
   await shot('desktop-dots');
+  expect(errors).toEqual([]);
+});
+
+test('Collage adapts letter texture and paper scrollbars to content and preferences', async ({page}, info) => {
+  test.setTimeout(60000);
+  const button = name => page.getByRole('button', {name, exact:true});
+  const rail = name => page.getByRole('scrollbar', {name, exact:true});
+  const photo = name => page.screenshot({path:info.outputPath(name+'.png')});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({width:393,height:852});
+  await page.goto('/?menu=collage');
+  const arenas = rail('Arenas');
+  await expect(arenas).toBeVisible();
+  await expect(button('Original')).toHaveAttribute('aria-pressed','true');
+  const thumb = await arenas.locator('span').boundingBox();
+  const box = await arenas.boundingBox();
+  await page.mouse.move(thumb.x + thumb.width/2, thumb.y + thumb.height/2);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width-1, box.y+box.height/2, {steps:5});
+  await page.mouse.up();
+  await expect(page.locator('#map-picker button').last()).toBeInViewport();
+  await arenas.press('Home');
+  await expect(page.locator('#map-picker button').first()).toBeInViewport();
+  await button('Tuck').tap();
+  await photo('tuck');
+  await button('Lift').tap();
+  await expect(page).toHaveURL(/layout=lift/);
+  await photo('lift');
+  await button('Open Field Guide').tap();
+  await expect(button('Grid')).toHaveAttribute('aria-pressed','true');
+  const guide = rail('Field Guide');
+  await expect(guide).toBeVisible();
+  await guide.press('End');
+  await expect.poll(() => guide.getAttribute('aria-valuenow')).toEqual(await guide.getAttribute('aria-valuemax'));
+  await photo('guide-end');
+  await button('Close Field Guide').tap();
+  await button('Settings').tap();
+  await expect(rail('Settings')).toBeHidden();
+  await page.setViewportSize({width:852,height:393});
+  await expect(rail('Settings')).toBeVisible();
+  await rail('Settings').press('End');
+  await expect(page.locator('#btn-settings-feedback')).toBeInViewport();
+  await photo('settings-end');
+  await page.getByRole('radio',{name:'Minimal',exact:true}).tap();
+  await button('Close').tap();
+  await page.reload();
+  await expect(button('Lift')).toHaveAttribute('aria-pressed','true');
+  const ink = () => page.locator('.art-review canvas').evaluate(canvas => {
+    const w = canvas.width, h = canvas.height;
+    const data = canvas.getContext('2d').getImageData(w*.35,h*.4,w*.3,h*.2).data;
+    let n = 0;
+    for(let i=0;i<data.length;i+=4) if(data[i+3]===255 && data[i]<30 && data[i+1]<35) n++;
+    return n;
+  });
+  await expect.poll(ink).toBeGreaterThan(10);
+  const plain = await ink();
+  await photo('minimal-lift');
+  await button('Settings').tap();
+  await page.getByRole('radio',{name:'Vibrant',exact:true}).tap();
+  await button('Close').tap();
+  await expect.poll(ink).toBeGreaterThan(plain+12);
+  await page.setViewportSize({width:1280,height:800});
+  await expect(rail('Arenas')).toBeVisible();
+  await photo('desktop-lift');
   expect(errors).toEqual([]);
 });

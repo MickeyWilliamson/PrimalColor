@@ -23,7 +23,9 @@ The preferred direction combines the Cut Paper wordmark and setup, split landsca
 
 Open `?menu=kit` and choose A (Stripe), B (Collage) or C (Comic). The same A/B/C buttons in Settings, Pause and the Field Guide update the active interface in place. Test the tutorial, command bar, troop counts and production indicators in a match. The URL tracks the interface choice, with no new saved preference. Only the comparison has these controls. Final interface selection and the default background battle remain open.
 
-The focused `?menu=collage` preview keeps B's Settings, HUD and tutorial. It adds round red close buttons, printed menu icons and offset Field Guide panels with upright text. Compare Solid and Pattern on the title, then Grid and Dots inside the guide. The URL records both choices (`logo` and `cards`). Scroll the settings and guide vertically by touch, wheel or keyboard without a native scroll track. The earlier comparisons remain available. No production default is selected.
+The focused `?menu=collage` preview keeps B's Settings, HUD and tutorial. It adds round red close buttons, printed menu icons and offset Field Guide panels with upright text. Grid is the starting Field Guide design. Compare Original, Tuck (shorter L) and Lift (raised O) on the menu. Normal and Vibrant show the patterned lettering. Minimal and Blank remove patterns from the letters and backing, along with the orbit. The URL retains the spacing and guide choices (`layout` and `cards`). Earlier explicit `logo=solid` and `logo=pattern` links still open the manual texture comparison.
+
+On the focused review, look for a yellow striped handle whenever the arena carousel, Settings or Field Guide overflows. Drag the handle, tap the track or use the keyboard arrows, Page Up/Down, Home and End. Native scrolling remains available. Check the handle disappears when the content fits. No production default is selected.
 
 ## Remaining Wave 1 proposals
 

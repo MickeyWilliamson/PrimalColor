@@ -523,3 +523,51 @@ body[data-collage] #screen-guide[data-cards="dots"] .guide-sec-label { box-shado
   body[data-collage] #screen-guide .v-card { grid-template-columns:48px minmax(0,1fr); }
   body[data-collage] #screen-guide .v-card-svg { width:47px; height:47px; }
 }
+
+/* A small printed strip and a wider, unrotated pointer target. */
+body[data-collage] .paper-rail {
+  position:absolute; z-index:3; touch-action:none; user-select:none;
+  pointer-events:auto; cursor:pointer; outline-offset:-2px;
+}
+body[data-collage] .paper-rail[hidden] { display:none; }
+body[data-collage] .paper-rail:focus-visible { outline:2px solid var(--sky); }
+body[data-collage] .paper-rail::before,
+body[data-collage] .paper-rail span { position:absolute; box-sizing:border-box; }
+body[data-collage] .paper-rail::before {
+  content:""; border:1px solid var(--ink); background:var(--milk);
+  box-shadow:0 0 0 1px var(--line);
+}
+body[data-collage] .paper-rail span {
+  background:var(--sun); border:2px solid var(--ink); box-shadow:1px 1px var(--ink);
+  cursor:grab;
+}
+body[data-collage] .paper-rail span::after {
+  content:""; position:absolute; inset:0; margin:auto; background:var(--tape);
+}
+body[data-collage] .paper-rail:active span { cursor:grabbing; background:var(--rose); }
+body[data-collage] .paper-rail.down { right:0; width:24px; }
+body[data-collage] .paper-rail.down::before { inset:0 9px; }
+body[data-collage] .paper-rail.down span { left:6px; width:12px; transform:skewY(-7deg); }
+body[data-collage] .paper-rail.down span::after { height:15px; }
+body[data-collage] #screen-guide .guide-scroll { margin-right:5px; }
+body[data-collage] #screen-settings .settings-list { margin-right:5px; }
+body[data-collage] .paper-rail.across { bottom:-5px; left:13%; width:74%; height:24px; }
+body[data-collage] .paper-rail.across::before { inset:9px 0; }
+body[data-collage] .paper-rail.across span { top:6px; height:12px; transform:skewX(-10deg); }
+body[data-collage] .paper-rail.across span::after { width:20px; }
+body[data-collage] #screen-start[data-paper] .arena-carousel { padding-bottom:12px; }
+body[data-collage] #screen-start[data-paper] .arena-carousel.rail-drag { scroll-snap-type:none; }
+body[data-collage] #screen-start[data-paper] .arena-carousel-wrap { padding-bottom:9px; }
+body[data-collage] #screen-start[data-paper] .arena-carousel-wrap::before { bottom:10px; }
+body[data-collage] #screen-start[data-paper] .arena-carousel-wrap::after { bottom:10px; }
+@media (max-width:640px), (max-height:500px) {
+  body[data-collage] #screen-guide .guide-scroll,
+  body[data-collage] #screen-settings .settings-list { margin-right:12px; }
+}
+@media(max-width:430px) {
+  body[data-collage] #screen-start[data-paper] .kit-choices { left:calc(50% - 24px); }
+  body[data-collage] #screen-start[data-paper] .kit-choices button { padding:0 6px; }
+}
+@media(max-width:350px) {
+  body[data-collage] #screen-start[data-paper] .kit-choices { left:50%; }
+}

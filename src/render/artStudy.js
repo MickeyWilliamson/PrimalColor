@@ -180,7 +180,10 @@ export function createStudio(screen, renderer, params) {
   const canvas = hero.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const images = {};
-  for (const mark of focused ? ['solid', 'pattern'] : marks) {
+  const spacing = focused && !['solid', 'pattern'].includes(title);
+  const variants = spacing ? ['solid', 'pattern', 'tuck-solid', 'tuck-pattern', 'lift-solid', 'lift-pattern']
+    : focused ? ['solid', 'pattern'] : marks;
+  for (const mark of variants) {
     const image = new Image();
     image.src = new URL('../../assets/brand/study-' + mark + '.svg', import.meta.url).href;
     images[mark] = image;
@@ -200,7 +203,9 @@ export function createStudio(screen, renderer, params) {
       drawPieces(ctx, renderer, w, h, t);
       return;
     }
-    const image = images[title];
+    const quiet = backgroundStyle === 'minimal' || backgroundStyle === 'blank';
+    const family = title === 'original' ? '' : title + '-';
+    const image = images[spacing ? family + (quiet ? 'solid' : 'pattern') : title];
     const span = Math.min(w * .97, h * 3.7, 1080);
     const height = Math.min(h, span * .77);
     const width = Math.min(span * .841, height * 1.49);
@@ -210,7 +215,7 @@ export function createStudio(screen, renderer, params) {
       ctx.drawImage(image, -width / 2, -width * .234375, width, width * .46875);
     };
     ctx.translate(w / 2, h / 2);
-    if (backgroundStyle === 'minimal' || backgroundStyle === 'blank') wordmark();
+    if (quiet) wordmark();
     else {
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
