@@ -12,6 +12,7 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:spawns
+      - run: npm run test:builder
       - run: npm run balance -- 12 | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
       - run: npm install --ignore-scripts
