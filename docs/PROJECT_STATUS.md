@@ -2,7 +2,9 @@
 
 Snapshot on 16 December 2026, through [PR #35](https://github.com/MickeyWilliamson/PrimalColor/pull/35) (Wave 1A Cut Paper menu and gameplay art). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
-**Wave 1B–1D** (branch `feat/chapters-and-spawns`) adds Chapters I–III, 12 new handcrafted arenas (18 total, preserving all 6 existing Chapter I IDs and saves), fixed/pool/random deterministic spawn rules, 3 chapter-tuned Random generators, a Cut Paper chapter switcher, and an isolated hidden Dev unlock override. Physical-device checks and post-merge verification remain separate. See [remaining proposals](DEVELOPMENT_PLAN.md#remaining-wave-1-proposals).
+**Wave 1B–1D** ([PR #36](https://github.com/MickeyWilliamson/PrimalColor/pull/36)) adds Chapters I–III, 12 new handcrafted arenas (18 total, preserving all 6 existing Chapter I IDs and saves), fixed/pool/random deterministic spawn rules, 3 chapter-tuned Random generators, a Cut Paper chapter switcher, and an isolated hidden Dev unlock override.
+
+**Arena Builder v1** (branch `feat/arena-builder`, stacked on PR #36) adds a Cut Paper arena editor behind Settings Dev Tools with orbit-safe tower/wall clearance validation (`215u` / `88u`), symmetry mirroring (`Mirror H`, `Mirror V`, `3-Way`), Fixed/Pool/Random spawns, local save slots, JSON export, and one-tap Playtest looping. Share links and opt-in Cloudflare repo submission are planned for the follow-up PR. Physical-device checks and post-merge verification remain separate. See [remaining proposals](DEVELOPMENT_PLAN.md#remaining-wave-1-proposals).
 
 ## Current build
 

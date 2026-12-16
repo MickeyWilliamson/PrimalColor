@@ -873,6 +873,13 @@ export function resolveMapSpawns(mapDef, { mode = '3way', seed = 'PRIMAL1' } = {
     const hasSlot2 = (mapDef.towers || []).some((t) => t.slot === 2);
     if (!hasSlot2) return mapDef;
 
+    if (mapDef.isCustom) {
+      const towers = (mapDef.towers || []).map((t) =>
+        t.slot === 2 ? { ...t, slot: null, startTroops: t.startTroops != null ? t.startTroops : 10 } : { ...t }
+      );
+      return { ...mapDef, towers };
+    }
+
     const towers = (mapDef.towers || []).map((t) => ({ ...t }));
     let apexIdx = -1;
     let bestApexDist = Infinity;
