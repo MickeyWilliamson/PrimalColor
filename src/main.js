@@ -577,7 +577,7 @@ function buildMapPicker() {
           `<span class="arena-star${n <= saved.stars ? ' lit' : ''}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="${starPath}"/></svg></span>`
       )
       .join('');
-    const metaRight = saved.bestTime != null ? formatTime(saved.bestTime) : rawMap.difficultyTag || '';
+    const metaRight = saved.bestTime != null ? formatTime(saved.bestTime) : '';
 
     btn.innerHTML = `
       ${renderArenaMiniSvg(m, slotColors)}
