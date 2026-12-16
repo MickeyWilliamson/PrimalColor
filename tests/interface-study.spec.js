@@ -138,9 +138,29 @@ test('Collage adapts letter texture and paper scrollbars to content and preferen
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:393,height:852});
   await page.goto('/?menu=collage');
+  // The track must terminate inside each slanted end of the solid handle.
+  async function checkHandle(control) {
+    const style = await control.evaluate(el => {
+      const horizontal = el.getAttribute('aria-orientation') === 'horizontal';
+      const track = getComputedStyle(el, '::before');
+      const handle = el.querySelector('span');
+      return {
+        start:parseFloat(horizontal ? track.left : track.top),
+        end:parseFloat(horizontal ? track.right : track.bottom),
+        background:getComputedStyle(handle).backgroundImage,
+        decoration:getComputedStyle(handle, '::after').content
+      };
+    });
+    expect(Math.min(style.start, style.end)).toBeGreaterThanOrEqual(3);
+    expect(style.background).toBe('none');
+    expect(['none','normal']).toContain(style.decoration);
+  }
   const arenas = rail('Arenas');
   await expect(arenas).toBeVisible();
-  await expect(button('Original')).toHaveAttribute('aria-pressed','true');
+  await checkHandle(arenas);
+  await expect(button('Twist')).toHaveAttribute('aria-pressed','true');
+  await expect.poll(() => titleInk(page)).toBeGreaterThan(10);
+  await photo('twist');
   const thumb = await arenas.locator('span').boundingBox();
   const box = await arenas.boundingBox();
   await page.mouse.move(thumb.x + thumb.width/2, thumb.y + thumb.height/2);
@@ -155,10 +175,14 @@ test('Collage adapts letter texture and paper scrollbars to content and preferen
   await button('Lift').tap();
   await expect(page).toHaveURL(/layout=lift/);
   await photo('lift');
+  await button('Twist').tap();
+  await expect(page).toHaveURL(/layout=twist/);
   await button('Open Field Guide').tap();
   await expect(button('Grid')).toHaveAttribute('aria-pressed','true');
   const guide = rail('Field Guide');
   await expect(guide).toBeVisible();
+  await checkHandle(guide);
+  await photo('guide-start');
   await guide.press('End');
   await expect.poll(() => guide.getAttribute('aria-valuenow')).toEqual(await guide.getAttribute('aria-valuemax'));
   await photo('guide-end');
@@ -167,17 +191,19 @@ test('Collage adapts letter texture and paper scrollbars to content and preferen
   await expect(rail('Settings')).toBeHidden();
   await page.setViewportSize({width:852,height:393});
   await expect(rail('Settings')).toBeVisible();
+  await checkHandle(rail('Settings'));
+  await photo('settings-start');
   await rail('Settings').press('End');
   await expect(page.locator('#btn-settings-feedback')).toBeInViewport();
   await photo('settings-end');
   await page.getByRole('radio',{name:'Minimal',exact:true}).tap();
   await button('Close').tap();
   await page.reload();
-  await expect(button('Lift')).toHaveAttribute('aria-pressed','true');
+  await expect(button('Twist')).toHaveAttribute('aria-pressed','true');
   const ink = () => titleInk(page);
   await expect.poll(ink).toBeGreaterThan(10);
   const plain = await ink();
-  await photo('minimal-lift');
+  await photo('minimal-twist');
   await button('Settings').tap();
   await page.getByRole('radio',{name:'Vibrant',exact:true}).tap();
   await button('Close').tap();
@@ -185,6 +211,6 @@ test('Collage adapts letter texture and paper scrollbars to content and preferen
   await page.setViewportSize({width:1280,height:800});
   const overflow = await page.locator('#map-picker').evaluate(el => el.scrollWidth > el.clientWidth + 1);
   await expect(rail('Arenas')).toBeVisible({visible:overflow});
-  await photo('desktop-lift');
+  await photo('desktop-twist');
   expect(errors).toEqual([]);
 });

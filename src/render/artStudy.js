@@ -181,7 +181,8 @@ export function createStudio(screen, renderer, params) {
   const ctx = canvas.getContext('2d');
   const images = {};
   const spacing = focused && !['solid', 'pattern'].includes(title);
-  const variants = spacing ? ['solid', 'pattern', 'tuck-solid', 'tuck-pattern', 'lift-solid', 'lift-pattern']
+  const first = params.get('layout') === 'original' ? '' : 'twist-';
+  const variants = spacing ? [first+'solid', first+'pattern', 'tuck-solid', 'tuck-pattern', 'lift-solid', 'lift-pattern']
     : focused ? ['solid', 'pattern'] : marks;
   for (const mark of variants) {
     const image = new Image();

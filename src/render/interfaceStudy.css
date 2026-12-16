@@ -541,20 +541,17 @@ body[data-collage] .paper-rail span {
   background:var(--sun); border:2px solid var(--ink); box-shadow:1px 1px var(--ink);
   cursor:grab;
 }
-body[data-collage] .paper-rail span::after {
-  content:""; position:absolute; inset:0; margin:auto; background:var(--tape);
-}
 body[data-collage] .paper-rail:active span { cursor:grabbing; background:var(--rose); }
 body[data-collage] .paper-rail.down { right:0; width:24px; }
-body[data-collage] .paper-rail.down::before { inset:0 9px; }
+/* Inset the painted track, including its 1px outline, under the slanted
+   thumb at both limits. Pointer travel still spans the entire rail. */
+body[data-collage] .paper-rail.down::before { inset:4px 9px; }
 body[data-collage] .paper-rail.down span { left:6px; width:12px; transform:skewY(-7deg); }
-body[data-collage] .paper-rail.down span::after { height:15px; }
 body[data-collage] #screen-guide .guide-scroll { margin-right:5px; }
 body[data-collage] #screen-settings .settings-list { margin-right:5px; }
 body[data-collage] .paper-rail.across { bottom:-5px; left:13%; width:74%; height:24px; }
-body[data-collage] .paper-rail.across::before { inset:9px 0; }
+body[data-collage] .paper-rail.across::before { inset:9px 4px; }
 body[data-collage] .paper-rail.across span { top:6px; height:12px; transform:skewX(-10deg); }
-body[data-collage] .paper-rail.across span::after { width:20px; }
 body[data-collage] #screen-start[data-paper] .arena-carousel { padding-bottom:12px; }
 body[data-collage] #screen-start[data-paper] .arena-carousel.rail-drag { scroll-snap-type:none; }
 body[data-collage] #screen-start[data-paper] .arena-carousel-wrap { padding-bottom:9px; }

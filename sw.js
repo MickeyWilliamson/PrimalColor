@@ -4,7 +4,7 @@
  * so the game installs cleanly on mobile and plays offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-28';
+const CACHE_NAME = 'primal-color-v3-29';
 
 const CORE_ASSETS = [
   './',
@@ -41,6 +41,8 @@ const CORE_ASSETS = [
   './assets/brand/study-tuck-pattern.svg',
   './assets/brand/study-lift-solid.svg',
   './assets/brand/study-lift-pattern.svg',
+  './assets/brand/study-twist-solid.svg',
+  './assets/brand/study-twist-pattern.svg',
   './src/sim/ai.js',
   './src/sim/combat.js',
   './src/sim/gameSim.js',

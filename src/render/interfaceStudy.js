@@ -73,9 +73,11 @@ function collageReview(hero, params, chooseTitle) {
 
   // Keep earlier comparison links working. The new spacing study responds
   // to the player's existing background preference without storing a new one.
+  const layouts = params.get('layout') === 'original'
+    ? ['Original', 'Tuck', 'Lift'] : ['Twist', 'Tuck', 'Lift'];
   const logoGroup = ['solid','pattern'].includes(params.get('logo'))
     ? choices('logo', 'Title artwork', ['Solid', 'Pattern'], chooseTitle)
-    : choices('layout', 'Letter spacing', ['Original', 'Tuck', 'Lift'], chooseTitle);
+    : choices('layout', 'Letter spacing', layouts, chooseTitle);
   hero.prepend(logoGroup);
   const guideGroup = choices('cards', 'Guide panels', ['Grid', 'Dots'], value => {
     guide.dataset.cards = value;
