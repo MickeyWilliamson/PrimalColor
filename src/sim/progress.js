@@ -3,7 +3,10 @@
  * Safe in both browser (localStorage) and headless Node.js environments.
  */
 
+import { CHAPTERS, getMapsByChapter, isRandomMapId } from './maps.js';
+
 export const PROGRESS_STORAGE_KEY = 'primal_color_progress_v2';
+export const DEV_OVERRIDE_STORAGE_KEY = 'primal_color_dev_override_v1';
 
 function createEmptyProgress() {
   return {
@@ -217,7 +220,7 @@ export function recordMatchResult({
   let isNewBest = false;
   let bestTime = null;
 
-  if (mapId && mapId !== 'random') {
+  if (mapId && !isRandomMapId(mapId)) {
     if (!progress.maps[mapId]) {
       progress.maps[mapId] = {
         bestStars: 0,
@@ -274,6 +277,99 @@ export function recordMatchResult({
     stars: safeStars,
     progress,
   };
+}
+
+/**
+ * Isolated developer override persisted separately from earned progression.
+ * Disabling it immediately restores earned chapter access with zero save mutations.
+ */
+export function loadDevUnlockChapters() {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    const raw = storage.getItem(DEV_OVERRIDE_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Boolean(parsed && parsed.unlockAllChapters);
+  } catch {
+    return false;
+  }
+}
+
+export function saveDevUnlockChapters(enabled) {
+  const next = Boolean(enabled);
+  const storage = getStorage();
+  if (storage) {
+    try {
+      if (next) {
+        storage.setItem(DEV_OVERRIDE_STORAGE_KEY, JSON.stringify({ unlockAllChapters: true }));
+      } else {
+        storage.removeItem(DEV_OVERRIDE_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  return next;
+}
+
+export function getChapterProgress(progress, chapterId) {
+  const maps = getMapsByChapter(chapterId);
+  let clearedCount = 0;
+  let stars = 0;
+  for (const m of maps) {
+    const rec = progress?.maps?.[m.id];
+    const bestStars = Number(rec?.bestStars) || 0;
+    const wins = Number(rec?.wins) || 0;
+    if (wins > 0 || bestStars > 0) clearedCount += 1;
+    stars += Math.max(0, Math.min(3, bestStars));
+  }
+  return {
+    chapterId,
+    clearedCount,
+    totalCount: maps.length,
+    stars,
+    maxStars: maps.length * 3,
+  };
+}
+
+export function getChapterUnlockState(progress, { devOverride = false } = {}) {
+  const counts = {};
+  for (const ch of CHAPTERS) {
+    counts[ch.id] = getChapterProgress(progress, ch.id);
+  }
+
+  const byId = {};
+  for (const ch of CHAPTERS) {
+    const prev = ch.prevChapterId ? CHAPTERS.find((c) => c.id === ch.prevChapterId) : null;
+    const prevProg = prev ? counts[prev.id] : null;
+    const prevCleared = prevProg ? prevProg.clearedCount : 0;
+    const requiredWins = ch.unlockRequiredWins || 0;
+    const prevEarnedUnlocked = prev ? byId[prev.id].earnedUnlocked : true;
+    const earnedUnlocked =
+      !prev || (prevEarnedUnlocked && prevCleared >= requiredWins);
+    const unlocked = Boolean(earnedUnlocked || devOverride);
+
+    byId[ch.id] = {
+      id: ch.id,
+      numeral: ch.numeral,
+      name: ch.name,
+      unlocked,
+      earnedUnlocked,
+      unlockedByDev: Boolean(!earnedUnlocked && devOverride),
+      requiredWins,
+      prevCleared,
+      prevChapterName: prev ? prev.name : null,
+      progress: counts[ch.id],
+    };
+  }
+
+  return byId;
+}
+
+export function isChapterUnlocked(progress, chapterId, { devOverride = false } = {}) {
+  const stateMap = getChapterUnlockState(progress, { devOverride });
+  return Boolean(stateMap[chapterId]?.unlocked);
 }
 
 export const SETTINGS_STORAGE_KEY = 'primal_color_settings_v2';

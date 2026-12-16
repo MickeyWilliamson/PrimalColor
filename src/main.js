@@ -13,24 +13,34 @@ import {
   SIM_CONFIG,
 } from './config.js';
 import {
+  CHAPTERS,
   MAPS,
   adaptMapForMode,
   generateRandomMap,
+  getChapterById,
+  getChapterForMapId,
+  getChapterIdForRandomMap,
   getDailyChallengeConfig,
+  getMapsByChapter,
   getTodayDateKey,
+  isRandomMapId,
   makeRandomSeedCode,
 } from './sim/maps.js';
 import { GameSim } from './sim/gameSim.js';
 import {
+  getChapterUnlockState,
   getDailyStatus,
   hasCompletedTutorial,
   hasSeenOnboarding,
+  isChapterUnlocked,
+  loadDevUnlockChapters,
   loadProgress,
   loadSettings,
   markOnboardingSeen,
   markTutorialCompleted,
   recordDailyVictory,
   recordMatchResult,
+  saveDevUnlockChapters,
   saveSettings,
 } from './sim/progress.js';
 import { TUTORIAL_MAP, TutorialDirector, createTrainingMap } from './sim/tutorial.js';
@@ -46,11 +56,14 @@ import { normalizeRoomCode } from './net/transport.js';
 
 const state = {
   playerFaction: 'red',
+  chapterId: 'chapter_1',
   mapId: MAPS[0].id,
   matchMode: '3way', // '3way' | '1v1'
   difficulty: 'normal',
   randomSeed: makeRandomSeedCode(),
   activeMatchSeed: null,
+  devUnlockChapters: false,
+  devUnlockRevealed: false,
   isDailyMatch: false,
   dailyConfig: null,
   loadedFromChallengeUrl: false,
@@ -199,11 +212,15 @@ const btnFeedbackAnother = document.getElementById('btn-feedback-another');
 
 const colorPickerEl = document.getElementById('color-picker');
 const modePickerEl = document.getElementById('mode-picker');
+const chapterPickerEl = document.getElementById('chapter-picker');
 const mapPickerEl = document.getElementById('map-picker');
 const difficultyPickerEl = document.getElementById('difficulty-picker');
 const themePickerEl = document.getElementById('theme-picker');
 const bgStylePickerEl = document.getElementById('bg-style-picker');
 const ratioPickerEl = document.getElementById('ratio-picker');
+const settingsTitleEl = document.getElementById('settings-title');
+const settingsDevRowEl = document.getElementById('settings-dev-row');
+const btnDevUnlockChapters = document.getElementById('btn-dev-unlock-chapters');
 
 const btnPlay = document.getElementById('btn-play');
 const btnDaily = document.getElementById('btn-daily');
@@ -411,40 +428,133 @@ function renderArenaMiniSvg(mapDef, slotColors) {
     )
     .join('');
 
+  const spawnMode = mapDef.spawnMode || 'fixed';
   const towerSvg = (mapDef.towers || [])
     .map((t) => {
       const cx = (t.x * sx).toFixed(1);
       const cy = (t.y * sy).toFixed(1);
-      const fill = t.slot !== null && t.slot !== undefined ? slotColors[t.slot] : '#7B87A0';
-      const r = t.slot !== null && t.slot !== undefined ? 5.2 : 4.1;
+      const hasSlot = spawnMode === 'fixed' && t.slot !== null && t.slot !== undefined;
+      const isPoolCandidate = spawnMode === 'pool' && Boolean(t.spawnPool);
+      const fill = hasSlot ? slotColors[t.slot] : isPoolCandidate ? '#D6DFEE' : '#7B87A0';
+      const r = hasSlot ? 5.2 : isPoolCandidate ? 4.4 : 4.1;
       const arch = t.archetype || 'forge';
+      const ringSvg = isPoolCandidate
+        ? `<circle cx="${cx}" cy="${cy}" r="7.4" fill="none" stroke="#FFDA21" stroke-width="1.35" stroke-dasharray="2.4 2" opacity="0.92" />`
+        : '';
       if (arch === 'prism') {
         const x = Number(cx);
         const y = Number(cy);
-        return `<polygon points="${x},${(y - r * 1.15).toFixed(1)} ${(x + r * 1.08).toFixed(1)},${(y + r * 0.85).toFixed(1)} ${(x - r * 1.08).toFixed(1)},${(y + r * 0.85).toFixed(1)}" fill="${fill}" />`;
+        return `${ringSvg}<polygon points="${x},${(y - r * 1.15).toFixed(1)} ${(x + r * 1.08).toFixed(1)},${(y + r * 0.85).toFixed(1)} ${(x - r * 1.08).toFixed(1)},${(y + r * 0.85).toFixed(1)}" fill="${fill}" />`;
       }
       if (arch === 'bastion') {
         const x = Number(cx);
         const y = Number(cy);
-        return `<rect x="${(x - r * 0.92).toFixed(1)}" y="${(y - r * 0.92).toFixed(1)}" width="${(r * 1.84).toFixed(1)}" height="${(r * 1.84).toFixed(1)}" rx="1.6" fill="${fill}" />`;
+        return `${ringSvg}<rect x="${(x - r * 0.92).toFixed(1)}" y="${(y - r * 0.92).toFixed(1)}" width="${(r * 1.84).toFixed(1)}" height="${(r * 1.84).toFixed(1)}" rx="1.6" fill="${fill}" />`;
       }
-      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" />`;
+      return `${ringSvg}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" />`;
     })
     .join('');
 
   return `<svg class="arena-preview-svg" viewBox="0 0 160 96" aria-hidden="true">${obsSvg}${towerSvg}</svg>`;
 }
 
+function ensureValidChapterSelection(progress = loadProgress()) {
+  const unlockMap = getChapterUnlockState(progress, { devOverride: state.devUnlockChapters });
+  if (!unlockMap[state.chapterId]?.unlocked) {
+    const fallback = [...CHAPTERS].reverse().find((c) => unlockMap[c.id]?.unlocked) || CHAPTERS[0];
+    state.chapterId = fallback.id;
+  }
+  const activeChapter = getChapterById(state.chapterId);
+  const chapterMaps = getMapsByChapter(activeChapter.id);
+  const belongs =
+    state.mapId === activeChapter.randomMapId ||
+    chapterMaps.some((m) => m.id === state.mapId);
+  if (!belongs) {
+    state.mapId = chapterMaps[0]?.id || MAPS[0].id;
+  }
+  return { unlockMap, activeChapter, chapterMaps };
+}
+
+function buildChapterPicker(progress = loadProgress()) {
+  if (!chapterPickerEl) return;
+  const { unlockMap } = ensureValidChapterSelection(progress);
+  chapterPickerEl.innerHTML = '';
+
+  CHAPTERS.forEach((ch) => {
+    const info = unlockMap[ch.id];
+    const active = ch.id === state.chapterId;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `chapter-chip${active ? ' active' : ''}${info.unlocked ? '' : ' is-locked'}${
+      info.unlockedByDev ? ' is-dev-unlocked' : ''
+    }`;
+    btn.dataset.chapterId = ch.id;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(active));
+    btn.setAttribute(
+      'aria-label',
+      info.unlocked
+        ? `Chapter ${ch.numeral} ${ch.name}`
+        : `Chapter ${ch.numeral} ${ch.name}, locked, ${info.prevCleared} of ${info.requiredWins} ${info.prevChapterName} arenas cleared`
+    );
+    btn.title = info.unlocked
+      ? `${ch.name} — ${ch.subtitle}`
+      : `Locked: Beat ${info.requiredWins} ${info.prevChapterName} arenas (${info.prevCleared}/${info.requiredWins})`;
+
+    const lockSvg =
+      '<svg class="chapter-lock-icon" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+      '<path d="M3.5 5.2V3.8a2.5 2.5 0 0 1 5 0v1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>' +
+      '<rect x="2.2" y="5.2" width="7.6" height="5.6" rx="1" fill="currentColor"/>' +
+      '</svg>';
+    const metaHtml = !info.unlocked
+      ? `${lockSvg}<span>${info.prevCleared}/${info.requiredWins}</span>`
+      : info.unlockedByDev
+        ? 'DEV'
+        : `${info.progress.clearedCount}/${info.progress.totalCount}`;
+
+    btn.innerHTML = `
+      <span class="chapter-num">${ch.numeral}</span>
+      <span class="chapter-name">${ch.name}</span>
+      <span class="chapter-meta">${metaHtml}</span>
+    `;
+
+    btn.addEventListener('click', () => {
+      audio.unlock();
+      audio.playUiClick();
+      if (!info.unlocked) {
+        showToast(
+          `Beat ${info.requiredWins} ${info.prevChapterName} arenas to unlock ${ch.name} (${info.prevCleared}/${info.requiredWins})`,
+          COLORS.yellow
+        );
+        return;
+      }
+      if (state.chapterId === ch.id) return;
+      state.chapterId = ch.id;
+      const maps = getMapsByChapter(ch.id);
+      state.mapId = maps[0]?.id || ch.randomMapId;
+      state.isDailyMatch = false;
+      buildMapPicker();
+      if (mapPickerEl) mapPickerEl.scrollLeft = 0;
+    });
+
+    chapterPickerEl.appendChild(btn);
+  });
+}
+
 /**
- * Generates sleek widescreen geometric mini-map SVG cards for the 6 handcrafted arenas + Random Arena.
+ * Generates sleek widescreen geometric mini-map SVG cards for the active chapter's
+ * 6 handcrafted arenas + chapter-tuned Random Arena.
  */
 function buildMapPicker() {
   mapPickerEl.innerHTML = '';
   const progress = loadProgress();
+  const { activeChapter, chapterMaps } = ensureValidChapterSelection(progress);
+  buildChapterPicker(progress);
+
   const others = ['red', 'yellow', 'blue'].filter((f) => f !== state.playerFaction);
   const slotColors = [COLORS[state.playerFaction], COLORS[others[0]], COLORS[others[1]]];
 
-  MAPS.forEach((rawMap) => {
+  chapterMaps.forEach((rawMap) => {
     const m = adaptMapForMode(rawMap, state.matchMode);
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -479,17 +589,18 @@ function buildMapPicker() {
     mapPickerEl.appendChild(btn);
   });
 
-  // 7th Card: Procedural Seeded Random Arena (tap again while selected to reshuffle!)
-  const rndMap = generateRandomMap(state.randomSeed, state.matchMode);
+  // 7th Card: Chapter-Tuned Seeded Random Arena (tap again while selected to reshuffle!)
+  const rndMapId = activeChapter.randomMapId;
+  const rndMap = generateRandomMap(state.randomSeed, state.matchMode, activeChapter.id);
   const rndBtn = document.createElement('button');
   rndBtn.type = 'button';
-  rndBtn.className = `arena-card arena-card-random${state.mapId === 'random' ? ' active' : ''}`;
-  rndBtn.dataset.mapId = 'random';
+  rndBtn.className = `arena-card arena-card-random${state.mapId === rndMapId ? ' active' : ''}`;
+  rndBtn.dataset.mapId = rndMapId;
   rndBtn.setAttribute('role', 'radio');
-  rndBtn.setAttribute('aria-checked', String(state.mapId === 'random'));
+  rndBtn.setAttribute('aria-checked', String(state.mapId === rndMapId));
   rndBtn.innerHTML = `
     ${renderArenaMiniSvg(rndMap, slotColors)}
-    <span class="arena-card-name">Random Arena</span>
+    <span class="arena-card-name">Random · ${activeChapter.name}</span>
     <span class="arena-card-foot">
       <span class="arena-tag">↻ ${state.randomSeed}</span>
       <span class="arena-tag">${state.matchMode === '1v1' ? MODE_LABELS['1v1'].short : MODE_LABELS['3way'].short}</span>
@@ -498,15 +609,15 @@ function buildMapPicker() {
   rndBtn.addEventListener('click', () => {
     audio.unlock();
     audio.playUiClick();
-    if (state.mapId === 'random') {
+    if (state.mapId === rndMapId) {
       state.randomSeed = makeRandomSeedCode();
       buildMapPicker();
     } else {
-      state.mapId = 'random';
+      state.mapId = rndMapId;
       updateMapSelectionUI();
     }
     state.isDailyMatch = false;
-    const activeCard = mapPickerEl.querySelector('.arena-card[data-map-id="random"]');
+    const activeCard = mapPickerEl.querySelector(`.arena-card[data-map-id="${rndMapId}"]`);
     activeCard?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
   mapPickerEl.appendChild(rndBtn);
@@ -828,9 +939,10 @@ function startDailyChallenge() {
   state.mapId = cfg.mapId;
   state.matchMode = cfg.mode;
   state.difficulty = cfg.difficulty;
-  if (cfg.mapId === 'random') {
+  if (isRandomMapId(cfg.mapId)) {
     state.randomSeed = cfg.seed;
   }
+  state.chapterId = getChapterForMapId(cfg.mapId);
   updateModeSelectionUI();
   updateDifficultySelectionUI();
   startMatch({ seedOverride: cfg.seed, isDaily: true, dailyConfig: cfg });
@@ -863,7 +975,7 @@ function startMatch(opts = {}) {
 
   const matchSeed =
     opts.seedOverride ||
-    (state.mapId === 'random' ? state.randomSeed : makeRandomSeedCode());
+    (isRandomMapId(state.mapId) ? state.randomSeed : makeRandomSeedCode());
   state.activeMatchSeed = matchSeed;
 
   state.sim = new GameSim({
@@ -1420,7 +1532,9 @@ function showGameOver() {
 
   let rec = null;
   let dailyStatus = null;
+  let newlyUnlockedChapter = null;
   if (!state.isOnline) {
+    const beforeUnlocks = getChapterUnlockState(loadProgress(), { devUnlock: false });
     rec = recordMatchResult({
       mapId: state.mapId,
       mode: state.matchMode,
@@ -1432,6 +1546,15 @@ function showGameOver() {
       upgrades: state.sim.stats.upgradesByPlayer || 0,
       overdrives: state.sim.stats.overdrivesByPlayer || 0,
     });
+    if (isWin && rec?.progress) {
+      const afterUnlocks = getChapterUnlockState(rec.progress, { devUnlock: false });
+      for (const ch of CHAPTERS) {
+        if (!beforeUnlocks[ch.id]?.unlocked && afterUnlocks[ch.id]?.unlocked) {
+          newlyUnlockedChapter = ch;
+          break;
+        }
+      }
+    }
 
     if (isWin && state.isDailyMatch && state.dailyConfig) {
       dailyStatus = recordDailyVictory({
@@ -1441,6 +1564,13 @@ function showGameOver() {
       });
       updateDailyCtaUI();
     }
+  }
+
+  if (newlyUnlockedChapter) {
+    showToast(
+      `Chapter ${newlyUnlockedChapter.numeral} · ${newlyUnlockedChapter.name} Unlocked!`,
+      COLORS.yellow
+    );
   }
 
   gameoverBadgeEl.textContent = state.isOnline
@@ -1541,8 +1671,15 @@ function showGameOver() {
     btnRematch.classList.remove('hidden');
     if (btnGameoverLobby) btnGameoverLobby.classList.add('hidden');
     btnGameoverSetup.textContent = 'Main Menu';
+    const progress = loadProgress();
     const curIdx = MAPS.findIndex((m) => m.id === state.mapId);
-    const hasNext = isWin && !state.isDailyMatch && curIdx >= 0 && curIdx < MAPS.length - 1;
+    const nextMap = curIdx >= 0 && curIdx < MAPS.length - 1 ? MAPS[curIdx + 1] : null;
+    const nextUnlocked =
+      nextMap &&
+      isChapterUnlocked(progress, nextMap.chapter || 'chapter_1', {
+        devOverride: state.devUnlockChapters,
+      });
+    const hasNext = Boolean(isWin && !state.isDailyMatch && nextUnlocked);
     btnNextArena.classList.toggle('hidden', !hasNext);
     btnRematch.classList.toggle('modal-primary', !hasNext);
     btnRematch.classList.toggle('play-cta', !hasNext);
@@ -1873,7 +2010,7 @@ btnRematch.addEventListener('click', () => {
     return;
   }
   if (state.isDailyMatch) startDailyChallenge();
-  else startMatch({ seedOverride: state.mapId === 'random' ? state.randomSeed : null });
+  else startMatch({ seedOverride: isRandomMapId(state.mapId) ? state.randomSeed : null });
 });
 if (btnGameoverLobby) {
   btnGameoverLobby.addEventListener('click', () => {
@@ -1887,7 +2024,9 @@ btnGameoverSetup.addEventListener('click', openStartScreen);
 btnNextArena.addEventListener('click', () => {
   const curIdx = MAPS.findIndex((m) => m.id === state.mapId);
   if (curIdx >= 0 && curIdx < MAPS.length - 1) {
-    state.mapId = MAPS[curIdx + 1].id;
+    const nextMap = MAPS[curIdx + 1];
+    state.mapId = nextMap.id;
+    state.chapterId = nextMap.chapter || 'chapter_1';
   }
   state.isDailyMatch = false;
   startMatch();
@@ -2017,6 +2156,18 @@ function updateColorblindUI(enabled) {
   }
 }
 
+function updateDevUnlockUI() {
+  if (settingsDevRowEl) {
+    settingsDevRowEl.classList.toggle('hidden', !state.devUnlockRevealed && !state.devUnlockChapters);
+  }
+  if (btnDevUnlockChapters) {
+    const on = Boolean(state.devUnlockChapters);
+    btnDevUnlockChapters.classList.toggle('active', on);
+    btnDevUnlockChapters.setAttribute('aria-pressed', String(on));
+    btnDevUnlockChapters.textContent = on ? 'ON' : 'OFF';
+  }
+}
+
 function applySavedSettings() {
   const saved = loadSettings();
   audio.setSfxVolume(saved.sfxVolume);
@@ -2026,6 +2177,9 @@ function applySavedSettings() {
   updateThemeUI(saved.theme);
   updateBackgroundStyleUI(saved.backgroundStyle);
   updateColorblindUI(saved.colorblindMode);
+  state.devUnlockChapters = loadDevUnlockChapters();
+  if (state.devUnlockChapters) state.devUnlockRevealed = true;
+  updateDevUnlockUI();
   state.playerName = saved.playerName || '';
   if (mpNameInput) mpNameInput.value = state.playerName;
 
@@ -2043,6 +2197,41 @@ function applySavedSettings() {
   if (labelAmbient) labelAmbient.textContent = `${ambPct}%`;
   updateHapticsUI(saved.hapticsEnabled);
   updateMuteUI();
+}
+
+let settingsTitleTaps = 0;
+let settingsTitleTapTimer = null;
+if (settingsTitleEl) {
+  settingsTitleEl.addEventListener('click', () => {
+    settingsTitleTaps += 1;
+    clearTimeout(settingsTitleTapTimer);
+    if (settingsTitleTaps >= 5) {
+      settingsTitleTaps = 0;
+      state.devUnlockRevealed = true;
+      updateDevUnlockUI();
+      showToast('Developer options shown in Settings', COLORS.blue);
+      return;
+    }
+    settingsTitleTapTimer = setTimeout(() => {
+      settingsTitleTaps = 0;
+    }, 3000);
+  });
+}
+
+if (btnDevUnlockChapters) {
+  btnDevUnlockChapters.addEventListener('click', () => {
+    audio.unlock();
+    audio.playUiClick();
+    const next = !state.devUnlockChapters;
+    state.devUnlockChapters = saveDevUnlockChapters(next);
+    state.devUnlockRevealed = true;
+    updateDevUnlockUI();
+    buildMapPicker();
+    showToast(
+      next ? 'Dev Unlock ON — All Chapters open' : 'Dev Unlock OFF — Earned progress restored',
+      next ? COLORS.blue : COLORS.yellow
+    );
+  });
 }
 
 function toggleMute() {
@@ -2437,6 +2626,11 @@ function frame(now) {
 function applyUrlChallengeParams() {
   try {
     const params = new URLSearchParams(window.location.search || '');
+    if (params.get('dev') === '1') {
+      state.devUnlockRevealed = true;
+      state.devUnlockChapters = saveDevUnlockChapters(true);
+      updateDevUnlockUI();
+    }
     const joinParam = normalizeRoomCode(params.get('join'));
     if (joinParam.length === 4) {
       state.pendingJoinCode = joinParam;
@@ -2445,9 +2639,10 @@ function applyUrlChallengeParams() {
     if (params.get('daily') === '1') {
       const cfg = getDailyChallengeConfig(getTodayDateKey());
       state.mapId = cfg.mapId;
+      state.chapterId = getChapterForMapId(cfg.mapId);
       state.matchMode = cfg.mode;
       state.difficulty = cfg.difficulty;
-      if (cfg.mapId === 'random') state.randomSeed = cfg.seed;
+      if (isRandomMapId(cfg.mapId)) state.randomSeed = cfg.seed;
       state.loadedFromChallengeUrl = true;
       showToast(`${cfg.title} Loaded — Tap DAILY to Play!`, COLORS.yellow);
       return true;
@@ -2457,8 +2652,9 @@ function applyUrlChallengeParams() {
     const diffParam = params.get('diff');
     const seedParam = params.get('seed');
     let loaded = false;
-    if (mapParam === 'random' || MAPS.some((m) => m.id === mapParam)) {
+    if (isRandomMapId(mapParam) || MAPS.some((m) => m.id === mapParam)) {
       state.mapId = mapParam;
+      state.chapterId = getChapterForMapId(mapParam);
       loaded = true;
     }
     if (modeParam === '1v1' || modeParam === 'duel') {
@@ -2594,16 +2790,21 @@ const mpSession = new MultiplayerSession({
 function populateMpMapSelect() {
   if (!mpMapSelectEl) return;
   mpMapSelectEl.innerHTML = '';
-  MAPS.forEach((m) => {
-    const opt = document.createElement('option');
-    opt.value = m.id;
-    opt.textContent = m.name;
-    mpMapSelectEl.appendChild(opt);
+  CHAPTERS.forEach((ch) => {
+    const group = document.createElement('optgroup');
+    group.label = `Chapter ${ch.numeral} · ${ch.name}`;
+    getMapsByChapter(ch.id).forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.name;
+      group.appendChild(opt);
+    });
+    const rndOpt = document.createElement('option');
+    rndOpt.value = ch.randomMapId;
+    rndOpt.textContent = `${ch.randomName} (Procedural)`;
+    group.appendChild(rndOpt);
+    mpMapSelectEl.appendChild(group);
   });
-  const rndOpt = document.createElement('option');
-  rndOpt.value = 'random';
-  rndOpt.textContent = 'Random Arena (Procedural)';
-  mpMapSelectEl.appendChild(rndOpt);
 }
 
 function getEffectivePlayerName(fallback = 'Commander') {
@@ -2761,14 +2962,13 @@ function renderMpLobby(roomState) {
       mpMapSelectEl.value = roomState.mapId;
     }
     if (btnMpReroll) {
-      btnMpReroll.classList.toggle('hidden', roomState.mapId !== 'random');
+      btnMpReroll.classList.toggle('hidden', !isRandomMapId(roomState.mapId));
     }
   } else if (mpGuestSummaryEl) {
     const mapObj = MAPS.find((m) => m.id === roomState.mapId);
-    const mapName =
-      roomState.mapId === 'random'
-        ? `Random Arena (${roomState.randomSeed})`
-        : mapObj?.name || roomState.mapId;
+    const mapName = isRandomMapId(roomState.mapId)
+      ? `${getChapterById(getChapterIdForRandomMap(roomState.mapId)).randomName} (${roomState.randomSeed})`
+      : mapObj?.name || roomState.mapId;
     const modeName =
       roomState.mode === '1v1' ? MODE_LABELS['1v1'].full : MODE_LABELS['3way'].full;
     mpGuestSummaryEl.textContent = `${modeName} · ${mapName}`;
@@ -2943,7 +3143,8 @@ if (btnMpReroll) {
   btnMpReroll.addEventListener('click', () => {
     audio.unlock();
     audio.playUiClick();
-    mpSession.hostSetMap('random', true);
+    const curId = mpSession.roomState?.mapId;
+    mpSession.hostSetMap(isRandomMapId(curId) ? curId : 'random', true);
     showToast(`New Seed: ${mpSession.roomState?.randomSeed || ''}`, COLORS.yellow);
   });
 }
