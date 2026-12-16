@@ -568,3 +568,20 @@ body[data-collage] #screen-start[data-paper] .arena-carousel-wrap::after { botto
 @media(max-width:350px) {
   body[data-collage] #screen-start[data-paper] .kit-choices { left:50%; }
 }
+
+/* Optional orbit review controls replace the lettering switch in place. */
+body[data-collage] #screen-start[data-paper] .orbit-playback[hidden] { display:none; }
+body[data-collage] #screen-start[data-paper] .orbit-playback button { padding:0 5px; min-width:34px; }
+body[data-collage] .orbit-playback input {
+  appearance:none; width:clamp(74px,21vw,142px); margin:0 6px; height:34px;
+  background:linear-gradient(var(--print),var(--print)) center / calc(100% - 10px) 4px no-repeat;
+  cursor:ew-resize; touch-action:none;
+}
+body[data-collage] .orbit-playback input::-webkit-slider-thumb {
+  appearance:none; width:15px; height:23px; background:var(--sun);
+  border:2px solid var(--ink); transform:skew(-6deg);
+}
+body[data-collage] .orbit-playback input::-moz-range-thumb {
+  width:12px; height:20px; border-radius:0; background:var(--sun);
+  border:2px solid var(--ink); transform:skew(-6deg);
+}

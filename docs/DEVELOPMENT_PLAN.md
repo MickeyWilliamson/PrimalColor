@@ -25,6 +25,8 @@ Open `?menu=kit` and choose A (Stripe), B (Collage) or C (Comic). The same A/B/C
 
 The focused `?menu=collage` preview keeps B's Settings, HUD and tutorial. It adds round red close buttons, printed menu icons and offset Field Guide panels with upright text. Grid is the starting Field Guide design. Twist combines Lift’s angled letters with Tuck’s short blue L and keeps the second O clear of its foot. Compare Twist, Tuck and Lift on the menu. The previous arrangement remains available via `layout=original`. Normal and Vibrant show the patterned lettering. Minimal and Blank remove patterns from the letters and backing, along with the orbit. The URL retains the spacing and guide choices (`layout` and `cards`). Earlier explicit `logo=solid` and `logo=pattern` links still open the manual texture comparison.
 
+Orbit review (`?menu=collage&layout=twist&orbit=review`) replaces the lettering switch with 1× and ¼× playback and a position slider. Scrub to hold the orbit or tap the active speed to pause. Review all three shapes turning around both edges in Normal and Vibrant. The title scales to leave room for the shapes. Each trail crosses the lettering plane independently of its leading shape. Minimal and Blank omit motion. Reduced motion starts paused. The review controls have no effect on gameplay or saved preferences.
+
 On the focused review, look for a solid yellow handle whenever the arena carousel, Settings or Field Guide overflows. Drag the handle, tap the track or use the keyboard arrows, Page Up/Down, Home and End. Native scrolling remains available. Check the track stays behind the handle at both ends and the scrollbar disappears when the content fits. No production default is selected.
 
 ## Remaining Wave 1 proposals

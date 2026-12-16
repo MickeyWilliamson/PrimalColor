@@ -141,3 +141,67 @@ test('paper menu and foreground spawn tickers survive resize, play and return', 
   await expect(picker.getByRole('button',{name:'Cut paper',exact:true})).toHaveAttribute('aria-pressed','true');
   expect(errors).toEqual([]);
 });
+
+test('title orbit stays continuous at both edges for all three shapes', async ({page}, info) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({width:393,height:852});
+  await page.goto('/?menu=collage&layout=twist&orbit=review');
+  const dial = page.getByRole('slider',{name:'Orbit position'});
+  const slow = page.getByRole('button',{name:'Quarter speed'});
+  await slow.tap();
+  await expect(slow).toHaveAttribute('aria-pressed','true');
+  await dial.press('Home');
+  await expect(slow).toHaveAttribute('aria-pressed','false');
+  await expect(dial).toHaveValue('0');
+  await dial.press('ArrowRight');
+  await expect(dial).toHaveValue('0.5');
+  await page.screenshot({path:info.outputPath('orbit-review.png')});
+
+  // A solid rectangle is intentionally stricter than the irregular SVG.
+  // Sample the two sides of the seam and the exact boundary itself. At
+  // this time scale a layer jump would change hundreds of pixels at once.
+  const samples = await page.evaluate(async () => {
+    const {drawOrbit, orbitRate} = await import('/src/render/menuStudy.js');
+    const results = [];
+    for (const [w,h,vivid] of [[356,274,false],[364,168,true],[940,338,false]]) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d',{willReadFrequently:true});
+      ctx.translate(w/2,h/2);
+      ctx.lineCap = ctx.lineJoin = 'round';
+      let width;
+      function frame(t) {
+        ctx.clearRect(-w/2,-h/2,w,h);
+        drawOrbit(ctx,w,h,Math.min(w*.033,h*.066,27),['#ff3347','#ffd91a','#1a8cff'],
+          t,vivid,false,span => {
+            width = span;
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#101126';
+            ctx.fillRect(-span/2,-span*.234375,span,span*.46875);
+          },Math.min(w*.841,h*1.49));
+        return ctx.getImageData(Math.ceil((w-width)/2)+1,Math.ceil(h/2-width*.234375)+1,
+          Math.floor(width)-3,Math.floor(width*.46875)-3).data;
+      }
+      for (let i=1;i<=6;i++) {
+        const t = (i*Math.PI/3-.6)/orbitRate(vivid);
+        const before = frame(t-.0001), middle = frame(t), after = frame(t+.0001);
+        let changed = 0;
+        for (let k=0;k<before.length;k+=4) {
+          for (let channel=k;channel<k+3;channel++) {
+            if (Math.abs(before[channel]-middle[channel])>48 || Math.abs(middle[channel]-after[channel])>48) {
+              changed++;
+              break;
+            }
+          }
+        }
+        results.push({w,i,changed});
+      }
+    }
+    return results;
+  });
+  expect(samples.filter(s => s.changed > 12)).toEqual([]);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Normal speed'})).toHaveAttribute('aria-pressed','false');
+  await expect(dial).toHaveValue('72');
+});

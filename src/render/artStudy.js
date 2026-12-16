@@ -1,5 +1,5 @@
 import { createKit } from './interfaceStudy.js';
-import { drawOrbit } from './menuStudy.js';
+import { drawOrbit, orbitRate } from './menuStudy.js';
 import { FACTION_COLORS, getTowerTierConfig } from '../config.js';
 
 const palette = ['red','yellow','blue'];
@@ -190,6 +190,7 @@ export function createStudio(screen, renderer, params) {
     images[mark] = image;
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const review = focused && params.get('orbit') === 'review' ? orbitReview(hero, reduced) : null;
   return () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
@@ -210,20 +211,70 @@ export function createStudio(screen, renderer, params) {
     const span = Math.min(w * .97, h * 3.7, 1080);
     const height = Math.min(h, span * .77);
     const width = Math.min(span * .841, height * 1.49);
-    const wordmark = () => {
+    const wordmark = (span = width) => {
       if (!image.naturalWidth) return;
       ctx.globalAlpha = 1;
-      ctx.drawImage(image, -width / 2, -width * .234375, width, width * .46875);
+      ctx.drawImage(image, -span / 2, -span * .234375, span, span * .46875);
     };
     ctx.translate(w / 2, h / 2);
+    const vivid = backgroundStyle === 'vibrant';
+    const orbitTime = review ? review(time, vivid, quiet) : t;
     if (quiet) wordmark();
     else {
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       const paper = theme === 'light';
       const colors = paper ? ['#df1b3d','#cf8900','#136be2'] : ['#ff3347','#ffd91a','#1a8cff'];
-      drawOrbit(ctx, span, height, Math.min(span * .039, height * .077, 27), colors, t,
-        backgroundStyle === 'vibrant', paper, wordmark);
+      drawOrbit(ctx, span, height, Math.min(span * .033, height * .066, 27),
+        colors, orbitTime, vivid, paper, wordmark, width);
     }
+  };
+}
+
+// Optional art review transport. Use the existing render clock so holding
+// or slowing the orbit never affects the backdrop, match timer or simulation.
+function orbitReview(hero, reduced) {
+  const controls = hero.querySelector('.kit-choices');
+  controls.setAttribute('aria-label', 'Orbit playback');
+  controls.classList.add('orbit-playback');
+  controls.innerHTML = `
+    <button type="button" value="1" aria-label="Normal speed">1×</button>
+    <button type="button" value="0.25" aria-label="Quarter speed">¼×</button>
+    <input type="range" aria-label="Orbit position" min="0" max="360" step="0.5" value="0">`;
+  const buttons = controls.querySelectorAll('button');
+  const dial = controls.querySelector('input');
+  let speed = 0, lastTime, elapsed = 0, lap = 0, period = 0;
+  function setSpeed(next) {
+    speed = next;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(Number(button.value) === speed));
+    }
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const choice = Number(button.value);
+      setSpeed(choice === speed ? 0 : choice);
+    });
+  }
+  dial.addEventListener('pointerdown', () => setSpeed(0));
+  dial.addEventListener('input', () => {
+    setSpeed(0);
+    elapsed = period * (lap + dial.valueAsNumber / 360);
+  });
+  setSpeed(reduced.matches ? 0 : 1);
+  reduced.addEventListener('change', () => { if (reduced.matches) setSpeed(0); });
+  return (time, vivid, quiet) => {
+    if (controls.hidden !== quiet) controls.hidden = quiet;
+    const nextPeriod = 2 * Math.PI / orbitRate(vivid);
+    if (!period) { dial.value = 72; elapsed = nextPeriod * .20; } // just before blue rounds the right edge
+    else if (period !== nextPeriod) elapsed *= nextPeriod / period;
+    period = nextPeriod;
+    if (lastTime !== undefined && !quiet && speed) elapsed += (time - lastTime) * speed;
+    lastTime = time;
+    if (speed) {
+      lap = Math.floor(elapsed / period);
+      dial.value = (elapsed / period - lap) * 360;
+    }
+    return elapsed;
   };
 }

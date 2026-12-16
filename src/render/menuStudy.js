@@ -102,50 +102,83 @@ function drawWaves(ctx, w, h, r, colors, t, vivid, paper) {
   });
 }
 
-// C. A slowly turning mobile. The three forms share one orbit, so the
-// spacing stays even as it breathes. Each leaves a tapered ribbon of light.
-export function drawOrbit(ctx, w, h, r, colors, t, vivid, paper, wordmark = null) {
-  const rx = w * (wordmark ? .421 : .315);
-  const ry = h * (wordmark ? .337 : .26);
-  const angle = t * (vivid ? .24 : .165) + .6;
-  const orbit = a => [
-    Math.cos(a) * rx,
-    Math.sin(a) * ry + Math.cos(a) * h * .075 * Math.sin(t * .25 - .9),
-  ];
+// C. Project a tilted ring. The plane of the lettering is z=0.
+// Keep the standalone study's original projection when there is no title.
+export function drawOrbit(ctx, w, h, r, colors, t, vivid, paper, wordmark = null, titleWidth = 0) {
+  const perspective = wordmark ? .145 : 0;
+  const angle = t * orbitRate(vivid) + .6;
+  // The triangle's furthest corner is 1.31 radii from its center. Allow
+  // for its stroke and the small satellites before changing draw order.
+  const clearance = r * 1.38 + 2;
+  const rx = wordmark ? Math.min(w * .451, titleWidth * .60 + r * .6) : w * .315;
+  const fitted = Math.min(titleWidth, 2 * (rx - clearance));
+  const ry = wordmark ? Math.min(h * .273, fitted * .224) : h * .26;
+  const tilt = h * (wordmark ? .059 : .075) * Math.sin(t * .25 - .9);
+  const project = a => {
+    const z = Math.sin(a), side = Math.cos(a);
+    const scale = 1 / (1 - perspective * z);
+    return {x:rx * side * scale, y:(z * ry + side * tilt) * scale, z, scale};
+  };
   ctx.beginPath();
-  for (let j = 0; j <= 96; j++) ctx.lineTo(...orbit(TAU * j / 96));
+  for (let j = 0; j <= 96; j++) {
+    const {x,y} = project(TAU * j / 96);
+    ctx.lineTo(x,y);
+  }
   outline(ctx, paper ? '#45506a' : '#c8ddff', 1, .17);
 
-  // Split the ellipse at the horizon so the type sits inside the orbit.
-  function body(color, i) {
+  const bodies = colors.map((color, i) => {
     const a = angle + i * TAU / 3;
-    const [x, y] = orbit(a);
-    const size = r * (1.08 + .16 * Math.sin(a));
+    const {x,y,z,scale} = project(a);
+    const size = r * (wordmark ? scale : 1.08 + .16 * z);
+    return {color,i,a,x,y,z,size};
+  });
+
+  // A tail is shorter than half a turn, so it intersects the title plane
+  // at most once. Draw the two arcs with a shared fade, even when the
+  // head has already rounded the corner. Never flip an entire ribbon.
+  function ribbon({color,a,x,y,size}, front) {
     const length = vivid ? 1.65 : 1.14;
-    const from = orbit(a - length);
-    const trail = ctx.createLinearGradient(...from, x, y);
+    const start = a - length;
+    let lo = start, hi = a;
+    if (wordmark) {
+      const halfTurn = Math.floor(a / Math.PI);
+      const cut = halfTurn * Math.PI;
+      if ((halfTurn % 2 === 0) === front) lo = Math.max(start, cut);
+      else hi = cut;
+      if (hi <= lo) return;
+    }
+    const from = project(start);
+    const trail = ctx.createLinearGradient(from.x, from.y, x, y);
     trail.addColorStop(0, color + '00');
     trail.addColorStop(1, color);
     for (let k = 0; k < (vivid ? 3 : 2); k++) {
       ctx.beginPath();
-      for (let j = 0; j <= 40; j++) {
-        const p = j / 40;
-        const [u, v] = orbit(a - length * (1 - p));
-        const bow = k * Math.sin(Math.PI * p) * size;
-        ctx.lineTo(u + bow * Math.cos(a), v + bow * Math.sin(a));
+      const steps = Math.ceil(40 * (hi - lo) / length);
+      for (let j = 0; j <= steps; j++) {
+        const phi = lo + (hi - lo) * j / steps;
+        const point = project(phi);
+        const bow = k * Math.sin(Math.PI * (phi - start) / length) * size;
+        const normal = wordmark ? phi : a;
+        ctx.lineTo(point.x + bow * Math.cos(normal), point.y + bow * Math.sin(normal));
       }
       outline(ctx, trail, k === 0 ? 2 : 1, k === 0 ? .82 : .46);
     }
-    halo(ctx, x, y, size * 4, color, vivid ? .33 : .2);
+  }
+
+  function body({color,i,a,x,y,z,size}) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(a * .9 + i * .5);
+    const rotation = a * .9 + i * .5;
+    // Foreshorten the small rings edge-on so even the outer dots clear
+    // the type and the canvas edge as they round each side.
+    const flatten = wordmark ? .68 + .32 * z * z : 1;
     const count = vivid ? 5 : 3;
     for (let j = 0; j < count; j++) {
-      const phi = j * TAU / count + t * .6;
-      dot(ctx, size * 1.78 * Math.cos(phi), size * 1.78 * Math.sin(phi),
+      const phi = j * TAU / count + t * .6 + rotation;
+      dot(ctx, size * 1.78 * Math.cos(phi) * flatten, size * 1.78 * Math.sin(phi),
         size * (j === 0 ? .115 : .066), color, j === 0 ? .9 : .62);
     }
+    ctx.rotate(rotation);
     shape(ctx, i, size);
     const tint = ctx.createLinearGradient(-size, -size, size, size);
     tint.addColorStop(0, color + 'ea');
@@ -160,28 +193,38 @@ export function drawOrbit(ctx, w, h, r, colors, t, vivid, paper, wordmark = null
     outline(ctx, paper ? color : '#ffffff', 1, .5);
     ctx.restore();
   }
-  if (!wordmark) {
-    colors.forEach(body);
-    return;
-  }
-  // A short train picks up each form's color as it crosses that form.
+
   function pass(front) {
-    for (let j = 0; j < (vivid ? 7 : 4); j++) {
-      const delta = (t * .82 + TAU - j * .058 + .85) % TAU;
-      const phi = angle + delta;
-      if ((Math.sin(phi) >= 0) !== front) continue;
-      const color = colors[Math.floor(delta * 3 / TAU)];
-      const [x, y] = orbit(phi);
-      dot(ctx, x, y, r * (.16 - .01 * j), color, .95 - j * .09);
+    if (wordmark) {
+      // Each travelling dot has its own position along the projected ring.
+      for (let j = 0; j < (vivid ? 7 : 4); j++) {
+        const delta = (t * .82 + TAU - j * .058 + .85) % TAU;
+        const {x,y,z} = project(angle + delta);
+        if ((z >= 0) !== front) continue;
+        const color = colors[Math.floor(delta * 3 / TAU)];
+        dot(ctx, x, y, r * (.16 - .01 * j), color, .95 - j * .09);
+      }
     }
-    colors.forEach((color, i) => {
-      if ((Math.sin(angle + i * TAU / 3) >= 0) === front) body(color, i);
-    });
+    for (const item of bodies) {
+      const {x,y,z,size,color} = item;
+      ribbon(item, front);
+      // The glow extends beyond the silhouette. Transfer it gradually
+      // between passes so its light never switches on across a whole letter.
+      const near = Math.min(1, Math.max(0, .5 + z * 2));
+      const mix = near * near * (3 - 2 * near);
+      const weight = wordmark ? (front ? mix : 1 - mix) : 1;
+      if (weight) halo(ctx, x, y, size * 4, color, (vivid ? .33 : .2) * weight);
+      if (!wordmark || (z >= 0) === front) body(item);
+    }
   }
   pass(false);
-  wordmark();
-  pass(true);
+  if (wordmark) {
+    wordmark(fitted);
+    pass(true);
+  }
 }
+
+export const orbitRate = vivid => vivid ? .24 : .165;
 
 export function createMenuStudy(mode, screen) {
   if (mode !== 'b' && mode !== 'c') return null;

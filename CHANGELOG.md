@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Smooth the title orbit at both edges with perspective, separate trail segments and gradual glow transitions. Review movement at normal speed, quarter speed or by scrubbing in ?menu=collage&orbit=review.
 - Refine the Collage review with Twist lettering and plain yellow handles that cover both ends of each scrollbar.
 - Compare Original, Tuck and Lift lettering in the Grid guide preview (?menu=collage). Match title patterns to the background and show draggable paper scrollbars for overflowing arenas, Settings and Field Guide.
 - Refine the Collage preview with printed menu icons, round red close buttons, concealed native scrollbars, offset guide panels and two wordmark treatments.
