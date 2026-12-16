@@ -127,4 +127,46 @@ assert.equal(val.ok, true, `Custom map with Mortar should validate: ${val.errors
 const playable = buildPlayableCustomMap(custom);
 assert.equal(playable.towers[5].archetype, 'mortar');
 
+// 5. Rotating strongest-enemy targeting (never camps one tower when 2+ enemies are in range)
+const rotMap = {
+  id: 'test_mortar_rotate',
+  name: 'Mortar Rotation Test',
+  spawnMode: 'fixed',
+  isCustom: true,
+  arenaWidth: 1600,
+  arenaHeight: 960,
+  towers: [
+    { x: 400, y: 480, slot: 0, archetype: 'mortar' },
+    { x: 760, y: 340, slot: 1, archetype: 'forge' },
+    { x: 760, y: 620, slot: 2, archetype: 'forge' },
+  ],
+  obstacles: [],
+};
+const rotSim = new GameSim({
+  mapId: rotMap.id,
+  mapDef: rotMap,
+  mode: '3way',
+  seed: 'ROT99',
+  difficulty: 'normal',
+  playerFaction: 'red',
+  disableAi: true,
+});
+// Trim 4 defenders from tower 1 so tower 2 starts clearly stronger than tower 1
+const t1Defs = rotSim.troops.filter((t) => t.alive && t.state === 'orbiting' && t.towerId === 1);
+for (let i = 0; i < 4 && i < t1Defs.length; i++) t1Defs[i].alive = false;
+rotSim._recountGarrisons();
+
+const launchedTargets = [];
+for (let f = 0; f < 600 && launchedTargets.length < 2; f++) {
+  rotSim.step(1 / 60);
+  for (const ev of rotSim.drainEvents()) {
+    if (ev.type === 'mortar_launch') {
+      launchedTargets.push(ev.targetTowerId);
+    }
+  }
+}
+assert.equal(launchedTargets.length, 2, 'Expected 2 mortar launches');
+assert.equal(launchedTargets[0], 2, 'First mortar shell should target strongest enemy tower (#2)');
+assert.equal(launchedTargets[1], 1, 'Second mortar shell should rotate to the other enemy tower (#1)');
+
 console.log('mortar-landmark.mjs: ALL CHECKS PASSED');

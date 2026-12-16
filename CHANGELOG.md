@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Fix a render crash when selecting or hovering a Mortar tower and upgrade Mortar targeting to prioritize the strongest enemy tower in range while rotating targets (never camping one tower when multiple enemies are in range).
 - Add the Chapter II **Mortar (`⬠`)** landmark: a Cut Paper Pentagon tower with slower troop growth that lobs arcing color shells straight over barrier walls to chip nearby enemy garrisons (2–3 troops, never solo-capturing), complete with range preview, ground shadows, procedural synth SFX, AI awareness, Online Host/Guest sync, Field Guide entry, Chapter II/III maps + Random generators, and Arena Builder placement.
 - Add a one-time Cut Paper **Chapter Briefing** modal (plus a compact `i` button beside the chapter switcher) explaining Tagged Starts, Random Starts, and chapter landmarks.
 - Add a Cut Paper Arena Builder behind Settings Dev Tools (`Dev: Arena Builder`, revealed with 5 taps on the Settings title or `?dev=1`) with tower types (Forge/Prism/Bastion/Mortar), barrier walls, Fixed/Tagged/Random spawn rules, symmetry mirroring (`Mirror H`, `Mirror V`, `3-Way`), orbit-safe spacing validation (`215u` tower clearance, `88u` wall clearance, path reachability), local save slots, JSON export, and instant one-tap Playtest with Back-to-Builder return.

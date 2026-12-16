@@ -92,7 +92,7 @@ export const CHAPTERS = [
       headline: 'Tagged Starts & Mortar Siege',
       bullets: [
         'Tagged Starts: dashed gold rings mark possible starting bases — seats shuffle cleanly each match.',
-        'New Landmark · Mortar (⬠): slower troop growth, but lobs arcing shells over barrier walls to chip nearby enemy garrisons.',
+        'New Landmark · Mortar (⬠): slower troop growth, but lobs shells over barrier walls at the strongest enemy towers in range and rotates targets.',
         'Beat 4 of 6 arenas to unlock Chapter III · Crucible.',
       ],
     },
