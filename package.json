@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "test:spawns": "node tests/chapters-spawns.mjs",
     "balance": "node tests/balance.mjs"
   },
   "devDependencies": {

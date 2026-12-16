@@ -1,6 +1,11 @@
 # Primal Color changes
 
 ## Unreleased
+- Group solo arenas into three chapters (`I · Initiate`, `II · Tactician`, `III · Crucible`) with 12 new handcrafted arenas (18 total) and three chapter-tuned procedural Random generators.
+- Add three deterministic spawn rules: Fixed starts in Chapter I, shuffled Spawn Pools (shown with dashed gold rings) in Chapter II, and well-spaced Random starts in Chapter III.
+- Unlock Chapter II after beating 4 Chapter I arenas and Chapter III after beating 4 Chapter II arenas, plus a hidden `Dev: Unlock All Chapters` override in Settings (tap the Settings title 5 times or load with `?dev=1`) stored separately from earned progress.
+- Group Online Room arena selection by chapter (all 18 arenas + 3 chapter Random generators available regardless of solo unlocks) and draw Daily Challenges across all three chapters.
+- Lift the event toast above overlays so start-screen, settings, and post-match notifications always appear cleanly.
 - Replace the title battle with a Cut Paper menu. Twist uses patterned lettering and a layered orbit on Normal and Vibrant, or a solid static title on Minimal and Blank. Reduced motion freezes the orbit.
 - Carry the paper styling into Settings, the Field Guide, Bootcamp and the match controls. Use yellow scroll handles where content overflows.
 - Give towers distinct printed patterns and a six-cell production timer. Keep troop dots, glow, capture rules, balance and arena geometry unchanged.

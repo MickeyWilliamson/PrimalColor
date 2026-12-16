@@ -56,14 +56,50 @@ body[data-theme="light"] #screen-start.title-screen {
 #screen-start.title-screen .title-action-row { width:100%; gap:22px; }
 #screen-start.title-screen .title-primary-bar, #screen-start.title-screen .title-secondary-row { flex-direction:row; }
 #screen-start.title-screen .title-primary-bar { gap:18px; }
-#screen-start.title-screen .title-dock :is(button, .mode-pills, .diff-pills, .orb-picker) {
+#screen-start.title-screen .title-dock :is(button, .mode-pills, .diff-pills, .orb-picker, .chapter-pills) {
   backdrop-filter:none; -webkit-backdrop-filter:none; text-shadow:none;
   font-family:var(--font-main); font-weight:850; animation:none;
   transition:transform .14s ease-out, background-color .14s ease-out;
 }
-#screen-start.title-screen :is(.diff-pills,.mode-pills,.orb-picker) {
+#screen-start.title-screen :is(.diff-pills,.mode-pills,.orb-picker,.chapter-pills) {
   padding:2px; gap:2px; border-radius:2px; align-items:center;
   background:var(--face); color:var(--type); border:2px solid var(--edge);
+}
+#screen-start.title-screen .chapter-pills {
+  pointer-events:auto;
+  display:inline-flex; justify-content:center; max-width:100%;
+  box-shadow:3px 3px var(--ink);
+}
+#screen-start.title-screen .chapter-chip {
+  appearance:none; border:none; background:transparent; color:var(--type);
+  border-radius:1px; min-height:32px; padding:0 11px;
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+  white-space:nowrap; cursor:pointer;
+}
+#screen-start.title-screen .chapter-chip.active {
+  background:var(--ink); color:var(--cream);
+}
+#screen-start.title-screen .chapter-num {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:18px; height:18px; padding:0 4px;
+  border:1.5px solid currentColor; font-size:10px; line-height:1;
+}
+#screen-start.title-screen .chapter-chip.active .chapter-num {
+  background:var(--sun); color:var(--ink); border-color:var(--sun);
+}
+#screen-start.title-screen .chapter-chip.is-locked {
+  opacity:.78;
+}
+#screen-start.title-screen .chapter-meta {
+  display:inline-flex; align-items:center; gap:3px;
+  font-size:10px; opacity:.86; font-variant-numeric:tabular-nums;
+}
+#screen-start.title-screen .chapter-lock-icon {
+  display:inline-block; flex:none; vertical-align:middle;
+}
+#screen-start.title-screen .chapter-chip.is-dev-unlocked .chapter-meta {
+  background:var(--sky); color:var(--cream); padding:1px 4px; opacity:1;
 }
 #screen-start.title-screen .orb-picker { border-radius:32px; padding:1px 6px; gap:8px; }
 #screen-start.title-screen .faction-orb { width:42px; height:42px; transform:none; }
@@ -205,6 +241,8 @@ body[data-theme="light"] #screen-start.title-screen {
   #screen-start.title-screen .arena-card-foot { font-size:10px; padding-inline:0; }
   #screen-start.title-screen .arena-card-name { font-size:11px; }
   #screen-start.title-screen .arena-tag { font-size:9px; }
+  #screen-start.title-screen .chapter-chip { min-height:28px; padding:0 8px; font-size:10px; gap:4px; }
+  #screen-start.title-screen .chapter-num { min-width:16px; height:16px; font-size:9px; }
   #screen-start.title-screen .title-secondary-row button { font-size:11px; gap:4px; letter-spacing:.01em; }
 }
 @media (max-width:550px) and (min-height:735px) {
@@ -220,17 +258,19 @@ body[data-theme="light"] #screen-start.title-screen {
     padding-top:calc(var(--top) + 47px); padding-bottom:max(11px,env(safe-area-inset-bottom));
     gap:9px;
   }
-  #screen-start.title-screen .title-dock { width:clamp(324px,53%,520px); max-width:64%; --space:5px; }
+  #screen-start.title-screen .title-dock { width:clamp(324px,53%,520px); max-width:64%; --space:4px; }
   #screen-start.title-screen .orbit-ready { height:100%; min-width:0; }
   #screen-start.title-screen .arena-card { flex-basis:max(108px, calc((100% - 20px) / 3)); padding:4px; gap:3px; }
-  #screen-start.title-screen .arena-preview-svg { max-height:clamp(34px,12vh,60px); }
-  #screen-start.title-screen .title-action-row { gap:10px; }
-  #screen-start.title-screen .title-secondary-row button, #screen-start.title-screen .faction-orb { min-height:38px; height:38px; }
-  #screen-start.title-screen .diff-chip, #screen-start.title-screen .mode-chip { min-height:34px; }
-  #screen-start.title-screen .play-cta { min-height:42px; }
+  #screen-start.title-screen .arena-preview-svg { max-height:clamp(30px,10.5vh,54px); }
+  #screen-start.title-screen .chapter-chip { min-height:24px; padding:0 7px; font-size:10px; }
+  #screen-start.title-screen .title-action-row { gap:8px; }
+  #screen-start.title-screen .title-secondary-row button, #screen-start.title-screen .faction-orb { min-height:36px; height:36px; }
+  #screen-start.title-screen .diff-chip, #screen-start.title-screen .mode-chip { min-height:32px; }
+  #screen-start.title-screen .play-cta { min-height:40px; }
 }
 @media (max-width:370px), (max-height:590px) and (max-width:780px) {
   #screen-start.title-screen .mode-pips { display:none; }
+  #screen-start.title-screen .chapter-name { display:none; }
   #screen-start.title-screen .title-primary-bar { gap:7px; }
   #screen-start.title-screen .diff-chip { padding-inline:7px; font-size:11px; }
   #screen-start.title-screen .title-secondary-row button { font-size:10px; gap:2px; }
@@ -241,8 +281,9 @@ body[data-theme="light"] #screen-start.title-screen {
   #screen-start.title-screen .arena-card { flex-basis:38%; }
 }
 @media (max-height:355px) {
-  #screen-start.title-screen .arena-carousel { padding-block:9px; }
-  #screen-start.title-screen .arena-preview-svg { max-height:26px; }
+  #screen-start.title-screen .arena-carousel { padding-block:6px; }
+  #screen-start.title-screen .arena-preview-svg { max-height:22px; }
+  #screen-start.title-screen .chapter-chip { min-height:22px; padding:0 6px; }
   #screen-start.title-screen .title-dock { gap:1px; }
   #screen-start.title-screen .arena-card { gap:1px; }
 }
@@ -365,7 +406,7 @@ body.cut-paper #screen-settings .setting-row {
 body.cut-paper #screen-settings .setting-row:nth-child(3n) { border-color:var(--rose); }
 body.cut-paper #screen-settings .setting-row:nth-child(3n + 2) { border-color:var(--sun); }
 body.cut-paper #screen-settings .toggle-pill { transform:skew(-5deg); }
-body.cut-paper #screen-settings .setting-row:nth-child(n+7) .toggle-pill {
+body.cut-paper #screen-settings .setting-row:nth-child(n+7) .toggle-pill:not(.active) {
   color:var(--ink); background:var(--milk); border:2px solid var(--ink);
 }
 body.cut-paper #screen-settings .modal-actions:not(:has(button:not(.hidden))) { display:none; }
@@ -423,12 +464,14 @@ body.cut-paper .gameover-modal .gameover-badge { background:var(--sun); color:va
 
 /* Battlefield. Keep the interaction regions, troop colors, numbers and glyphs
    upright. Use the paper motif only at the edges of status and input groups. */
-body.cut-paper #hud :is(.hud-match-pill,.momentum-wrap,.territory-pill,.balance-counts,.icon-glass-btn,.command-bar,.event-toast,.control-hint),
+body.cut-paper #hud :is(.hud-match-pill,.momentum-wrap,.territory-pill,.balance-counts,.icon-glass-btn,.command-bar,.control-hint),
+body.cut-paper #event-toast,
 body.cut-paper #tutorial-hud {
   color:var(--hud-ink); background:var(--hud); border:1.5px solid var(--ink);
   border-radius:2px; box-shadow:0 0 0 1px var(--line),2px 2px var(--ink);
   backdrop-filter:none; text-shadow:none;
 }
+body.cut-paper #event-toast { z-index:60; }
 body.cut-paper #hud :is(.hud-timer,.hud-map-name,.momentum-label,.cmd-toggle-btn,.ratio-btn),
 body.cut-paper #tutorial-hud :is(.tut-step-title,.tut-instruction) { color:var(--hud-ink); text-shadow:none; }
 body.cut-paper #hud .hud-timer { font-weight:850; }

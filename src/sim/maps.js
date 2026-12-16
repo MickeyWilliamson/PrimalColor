@@ -54,6 +54,73 @@ export function getTodayDateKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+export const CHAPTERS = [
+  {
+    id: 'chapter_1',
+    index: 0,
+    numeral: 'I',
+    name: 'Initiate',
+    spawnMode: 'fixed',
+    unlockRequiredWins: 0,
+    prevChapterId: null,
+    randomMapId: 'random',
+    randomName: 'Random · Initiate',
+    subtitle: 'Fixed starts · Balanced arenas',
+  },
+  {
+    id: 'chapter_2',
+    index: 1,
+    numeral: 'II',
+    name: 'Tactician',
+    spawnMode: 'pool',
+    unlockRequiredWins: 4,
+    prevChapterId: 'chapter_1',
+    randomMapId: 'random_chapter_2',
+    randomName: 'Random · Tactician',
+    subtitle: 'Shuffled spawn pools · Asymmetric walls',
+  },
+  {
+    id: 'chapter_3',
+    index: 2,
+    numeral: 'III',
+    name: 'Crucible',
+    spawnMode: 'random',
+    unlockRequiredWins: 4,
+    prevChapterId: 'chapter_2',
+    randomMapId: 'random_chapter_3',
+    randomName: 'Random · Crucible',
+    subtitle: 'Random starts · Open & maze extremes',
+  },
+];
+
+export function isRandomMapId(mapId) {
+  return (
+    mapId === 'random' ||
+    mapId === 'random_chapter_2' ||
+    mapId === 'random_chapter_3'
+  );
+}
+
+export function getChapterIdForRandomMap(mapId) {
+  if (mapId === 'random_chapter_2') return 'chapter_2';
+  if (mapId === 'random_chapter_3') return 'chapter_3';
+  return 'chapter_1';
+}
+
+export function getChapterById(chapterId) {
+  return CHAPTERS.find((c) => c.id === chapterId) || CHAPTERS[0];
+}
+
+export function getMapsByChapter(chapterId) {
+  return MAPS.filter((m) => (m.chapter || 'chapter_1') === chapterId);
+}
+
+export function getChapterForMapId(mapId) {
+  if (isRandomMapId(mapId)) return getChapterIdForRandomMap(mapId);
+  const found = MAPS.find((m) => m.id === mapId);
+  return found?.chapter || 'chapter_1';
+}
+
 export function getDailyChallengeConfig(dateKey = getTodayDateKey()) {
   const rng = createSeededRng(`primal-daily-v3-${dateKey}`);
   const [yy, mm, dd] = dateKey.split('-').map(Number);
@@ -66,11 +133,18 @@ export function getDailyChallengeConfig(dateKey = getTodayDateKey()) {
   const mode = weekday === 2 || weekday === 5 ? '1v1' : '3way';
   const difficulty = weekday === 0 || weekday === 6 ? 'hard' : 'normal';
 
-  // Mix handcrafted arenas + fresh procedural Random Arenas
-  const pool = [...MAPS.map((m) => m.id), 'random', 'random'];
+  // Mix all 3 Chapters' handcrafted arenas + chapter-tuned Random generators
+  const pool = [
+    ...MAPS.map((m) => m.id),
+    'random',
+    'random_chapter_2',
+    'random_chapter_3',
+  ];
   const mapId = pool[Math.floor(rng() * pool.length)];
   const seed = `D${dateKey.replace(/-/g, '')}`;
-  const labelMap = mapId === 'random' ? 'Daily Procedural Arena' : getMapById(mapId).name;
+  const labelMap = isRandomMapId(mapId)
+    ? `Daily ${getChapterById(getChapterIdForRandomMap(mapId)).name} Arena`
+    : getMapById(mapId).name;
 
   return {
     dateKey,
@@ -112,6 +186,8 @@ function makeCapsule(id, ax, ay, bx, by, radius = 15) {
 export const MAPS = [
   {
     id: 'classic_triad',
+    chapter: 'chapter_1',
+    spawnMode: 'fixed',
     name: 'Classic Triad',
     subtitle: '9 Towers · Open Starter',
     difficultyTag: 'Starter',
@@ -143,6 +219,8 @@ export const MAPS = [
 
   {
     id: 'prism_nexus',
+    chapter: 'chapter_1',
+    spawnMode: 'fixed',
     name: 'Prism Nexus',
     subtitle: '11 Towers · Laser Core',
     difficultyTag: 'Dynamic',
@@ -174,6 +252,8 @@ export const MAPS = [
 
   {
     id: 'memphis_labyrinth',
+    chapter: 'chapter_1',
+    spawnMode: 'fixed',
     name: 'Chromatic Maze',
     subtitle: '11 Towers · 4 Barriers',
     difficultyTag: 'Tactical',
@@ -212,6 +292,8 @@ export const MAPS = [
 
   {
     id: 'citadel_crossfire',
+    chapter: 'chapter_1',
+    spawnMode: 'fixed',
     name: 'Citadel Crossfire',
     subtitle: '10 Towers · Fortified Core',
     difficultyTag: 'Siege',
@@ -249,6 +331,8 @@ export const MAPS = [
 
   {
     id: 'solar_orbital',
+    chapter: 'chapter_1',
+    spawnMode: 'fixed',
     name: 'Solar Orbital',
     subtitle: '12 Towers · Supply Ring',
     difficultyTag: 'Macro',
@@ -285,6 +369,8 @@ export const MAPS = [
 
   {
     id: 'primal_chaos',
+    chapter: 'chapter_1',
+    spawnMode: 'fixed',
     name: 'Primal Chaos',
     subtitle: '13 Towers · All-Out Clash',
     difficultyTag: 'Epic',
@@ -324,6 +410,386 @@ export const MAPS = [
       makeCapsule('ch_lr', 970, 735, 905, 665, 15),
     ],
   },
+
+  /* =========================================================================
+     CHAPTER II · TACTICIAN — Shuffled Spawn Pools, Asymmetric Angles & Walls
+     ========================================================================= */
+  {
+    id: 'split_ridge',
+    chapter: 'chapter_2',
+    spawnMode: 'pool',
+    name: 'Split Ridge',
+    subtitle: '10 Towers · Shuffled Pool',
+    difficultyTag: 'Pool',
+    parTimeSec: 170,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      // 4 tagged spawn candidates across asymmetric corners/flanks
+      { x: 215, y: 205, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 235, y: 785, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1380, y: 185, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1360, y: 775, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+
+      // Asymmetric eastern Forge cluster vs. western Bastion high ground
+      { x: 520, y: 465, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 770, y: 170, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 840, y: 780, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1045, y: 410, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1110, y: 660, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 510, y: 155, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('sr_1', 640, 315, 760, 420, 15),
+      makeCapsule('sr_2', 835, 540, 945, 645, 15),
+    ],
+  },
+
+  {
+    id: 'amber_crossroads',
+    chapter: 'chapter_2',
+    spawnMode: 'pool',
+    name: 'Crossroads',
+    subtitle: '11 Towers · 4 Staggered Walls',
+    difficultyTag: 'Pool',
+    parTimeSec: 180,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      // 5 tagged spawn candidates around an off-center crossroads
+      { x: 195, y: 480, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 510, y: 145, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1360, y: 205, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1390, y: 760, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 560, y: 820, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+
+      // Central Prism crossroads + asymmetric wing anchors
+      { x: 810, y: 470, slot: null, archetype: 'prism', startTroops: 12 },
+      { x: 470, y: 445, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 1120, y: 495, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 965, y: 175, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 970, y: 785, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 225, y: 185, slot: null, archetype: 'prism', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('ac_1', 645, 290, 745, 290, 15),
+      makeCapsule('ac_2', 880, 650, 985, 650, 15),
+      makeCapsule('ac_3', 650, 580, 650, 675, 15),
+      makeCapsule('ac_4', 975, 285, 975, 385, 15),
+    ],
+  },
+
+  {
+    id: 'twin_gates',
+    chapter: 'chapter_2',
+    spawnMode: 'pool',
+    name: 'Twin Gates',
+    subtitle: '11 Towers · Heavy Chokes',
+    difficultyTag: 'Pool',
+    parTimeSec: 185,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      // 4 widely-spaced perimeter pool starts
+      { x: 195, y: 215, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 195, y: 745, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1405, y: 215, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1405, y: 745, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+
+      // Twin fortified gatekeeper Bastions + high-value middle Prisms
+      { x: 540, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 1060, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 800, y: 210, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 800, y: 750, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 800, y: 480, slot: null, archetype: 'forge', startTroops: 12 },
+      { x: 470, y: 155, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1130, y: 805, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('tg_l', 370, 355, 370, 605, 16),
+      makeCapsule('tg_r', 1230, 355, 1230, 605, 16),
+      makeCapsule('tg_m', 715, 345, 885, 345, 15),
+    ],
+  },
+
+  {
+    id: 'offset_crown',
+    chapter: 'chapter_2',
+    spawnMode: 'pool',
+    name: 'Offset Crown',
+    subtitle: '10 Towers · Asymmetric Shear',
+    difficultyTag: 'Pool',
+    parTimeSec: 170,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      // 5 pool starts arranged in an asymmetric crown
+      { x: 205, y: 495, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 410, y: 155, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1085, y: 145, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1410, y: 525, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 760, y: 825, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+
+      // Asymmetric inner core
+      { x: 645, y: 440, slot: null, archetype: 'bastion', startTroops: 15 },
+      { x: 1015, y: 445, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1220, y: 760, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 385, y: 780, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 765, y: 195, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('oc_shear', 795, 315, 895, 595, 16),
+    ],
+  },
+
+  {
+    id: 'corner_pocket',
+    chapter: 'chapter_2',
+    spawnMode: 'pool',
+    name: 'Corner Pocket',
+    subtitle: '12 Towers · 6-Pool Ring',
+    difficultyTag: 'Pool',
+    parTimeSec: 190,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      // 6 outer-ring pool candidates
+      { x: 190, y: 210, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 800, y: 135, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1410, y: 210, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1410, y: 750, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 800, y: 825, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 190, y: 750, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+
+      // Inner pocket bastions & angled prism ring
+      { x: 470, y: 315, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1130, y: 315, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 1130, y: 645, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 470, y: 645, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 800, y: 480, slot: null, archetype: 'bastion', startTroops: 15 },
+      { x: 205, y: 480, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('cp_1', 330, 145, 425, 195, 15),
+      makeCapsule('cp_2', 1270, 145, 1175, 195, 15),
+      makeCapsule('cp_3', 1270, 815, 1175, 765, 15),
+    ],
+  },
+
+  {
+    id: 'bastion_drift',
+    chapter: 'chapter_2',
+    spawnMode: 'pool',
+    name: 'Bastion Drift',
+    subtitle: '11 Towers · Twin Forts',
+    difficultyTag: 'Pool',
+    parTimeSec: 185,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      // 4 staggered pool spawns
+      { x: 190, y: 410, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 1395, y: 550, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 645, y: 140, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+      { x: 955, y: 820, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
+
+      // Twin drifted central Bastions + flanking Prisms
+      { x: 625, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 975, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 345, y: 170, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1255, y: 790, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 350, y: 770, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1250, y: 190, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 965, y: 165, slot: null, archetype: 'prism', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('bd_1', 465, 315, 515, 420, 15),
+      makeCapsule('bd_2', 1135, 645, 1085, 540, 15),
+    ],
+  },
+
+  /* =========================================================================
+     CHAPTER III · CRUCIBLE — Random Starts, Open Blitz & Dense Maze Extremes
+     ========================================================================= */
+  {
+    id: 'open_field',
+    chapter: 'chapter_3',
+    spawnMode: 'random',
+    name: 'Open Field',
+    subtitle: '10 Towers · Zero Walls',
+    difficultyTag: 'Random',
+    parTimeSec: 155,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      { x: 215, y: 235, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 215, y: 725, slot: null, archetype: 'prism', startTroops: 10 },
+      { x: 525, y: 165, slot: null, archetype: 'prism', startTroops: 10 },
+      { x: 525, y: 795, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 615, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 985, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 1075, y: 165, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1075, y: 795, slot: null, archetype: 'prism', startTroops: 10 },
+      { x: 1385, y: 235, slot: null, archetype: 'prism', startTroops: 10 },
+      { x: 1385, y: 725, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [],
+  },
+
+  {
+    id: 'prism_labyrinth',
+    chapter: 'chapter_3',
+    spawnMode: 'random',
+    name: 'Labyrinth',
+    subtitle: '11 Towers · 5 Maze Walls',
+    difficultyTag: 'Random',
+    parTimeSec: 200,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      { x: 190, y: 185, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 190, y: 775, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 515, y: 480, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 540, y: 160, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 540, y: 800, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 800, y: 300, slot: null, archetype: 'forge', startTroops: 11 },
+      { x: 800, y: 660, slot: null, archetype: 'forge', startTroops: 11 },
+      { x: 1065, y: 160, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1065, y: 800, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1405, y: 205, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1405, y: 755, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('pl_1', 355, 290, 355, 455, 15),
+      makeCapsule('pl_2', 355, 585, 355, 720, 15),
+      makeCapsule('pl_3', 735, 480, 865, 480, 15),
+      makeCapsule('pl_4', 1235, 255, 1235, 420, 15),
+      makeCapsule('pl_5', 1235, 540, 1235, 705, 15),
+    ],
+  },
+
+  {
+    id: 'scatter_stars',
+    chapter: 'chapter_3',
+    spawnMode: 'random',
+    name: 'Scatter Field',
+    subtitle: '12 Towers · Organic Open',
+    difficultyTag: 'Random',
+    parTimeSec: 175,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      { x: 195, y: 310, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 255, y: 790, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 465, y: 145, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 525, y: 550, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 675, y: 810, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 775, y: 265, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 895, y: 545, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1045, y: 815, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1110, y: 165, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1215, y: 455, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 1415, y: 215, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1390, y: 760, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [],
+  },
+
+  {
+    id: 'iron_corridor',
+    chapter: 'chapter_3',
+    spawnMode: 'random',
+    name: 'Iron Corridor',
+    subtitle: '11 Towers · 4 Lane Walls',
+    difficultyTag: 'Random',
+    parTimeSec: 195,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      { x: 190, y: 170, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 190, y: 480, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 190, y: 790, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 595, y: 225, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 595, y: 735, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 800, y: 480, slot: null, archetype: 'prism', startTroops: 12 },
+      { x: 1005, y: 225, slot: null, archetype: 'forge', startTroops: 11 },
+      { x: 1005, y: 735, slot: null, archetype: 'forge', startTroops: 11 },
+      { x: 1410, y: 170, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1410, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 1410, y: 790, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('ic_1', 390, 270, 390, 690, 15),
+      makeCapsule('ic_2', 1210, 270, 1210, 690, 15),
+      makeCapsule('ic_3', 755, 165, 845, 165, 15),
+      makeCapsule('ic_4', 755, 795, 845, 795, 15),
+    ],
+  },
+
+  {
+    id: 'broken_ring',
+    chapter: 'chapter_3',
+    spawnMode: 'random',
+    name: 'Broken Ring',
+    subtitle: '12 Towers · Arena Baffles',
+    difficultyTag: 'Random',
+    parTimeSec: 190,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      { x: 205, y: 200, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 205, y: 760, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 560, y: 140, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1040, y: 140, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1395, y: 200, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1395, y: 760, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1040, y: 820, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 560, y: 820, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 475, y: 480, slot: null, archetype: 'forge', startTroops: 11 },
+      { x: 1125, y: 480, slot: null, archetype: 'forge', startTroops: 11 },
+      { x: 800, y: 350, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 800, y: 610, slot: null, archetype: 'bastion', startTroops: 14 },
+    ],
+    obstacles: [
+      makeCapsule('br_1', 355, 315, 425, 255, 15),
+      makeCapsule('br_2', 1245, 315, 1175, 255, 15),
+      makeCapsule('br_3', 355, 645, 425, 705, 15),
+      makeCapsule('br_4', 1245, 645, 1175, 705, 15),
+    ],
+  },
+
+  {
+    id: 'grand_crucible',
+    chapter: 'chapter_3',
+    spawnMode: 'random',
+    name: 'Grand Crucible',
+    subtitle: '13 Towers · Random Brawl',
+    difficultyTag: 'Random',
+    parTimeSec: 210,
+    arenaWidth: W,
+    arenaHeight: H,
+    towers: [
+      { x: 185, y: 175, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 185, y: 480, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 185, y: 785, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 500, y: 265, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 500, y: 695, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 800, y: 145, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 800, y: 480, slot: null, archetype: 'bastion', startTroops: 15 },
+      { x: 800, y: 815, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1100, y: 265, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1100, y: 695, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1415, y: 175, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1415, y: 480, slot: null, archetype: 'bastion', startTroops: 13 },
+      { x: 1415, y: 785, slot: null, archetype: 'forge', startTroops: 10 },
+    ],
+    obstacles: [
+      makeCapsule('gc_1', 645, 345, 645, 455, 15),
+      makeCapsule('gc_2', 955, 505, 955, 615, 15),
+      makeCapsule('gc_3', 345, 325, 345, 425, 15),
+      makeCapsule('gc_4', 1255, 535, 1255, 635, 15),
+    ],
+  },
 ];
 
 export function getMapById(mapId) {
@@ -331,56 +797,164 @@ export function getMapById(mapId) {
 }
 
 /**
- * Adapts any canonical 1600x960 arena for '1v1' Duel mode with 100% mirror
- * symmetry (Slot 0 at left-center, Slot 1 at right-center, former corner rival
- * bases converted into symmetric neutral expansion Forges).
+ * Deterministically picks `seatCount` (2 or 3) distinct, well-spaced tower indices
+ * from `candidateIndices` and assigns them shuffled slots 0..seatCount-1.
  */
-export function adaptMapForMode(mapDef, mode = '3way') {
-  if (!mapDef || mode !== '1v1') {
-    return mapDef;
+function pickWellSpacedSpawns(towers, candidateIndices, seatCount, rng) {
+  const n = candidateIndices.length;
+  if (n <= seatCount) {
+    const out = [...candidateIndices];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
   }
 
-  // Already a native 1v1 map (e.g. generated directly for 1v1)
-  const hasSlot2 = (mapDef.towers || []).some((t) => t.slot === 2);
-  if (!hasSlot2) {
-    return mapDef;
-  }
+  const dist = (a, b) => Math.hypot(towers[a].x - towers[b].x, towers[a].y - towers[b].y);
+  const combos = [];
 
-  const towers = (mapDef.towers || []).map((t) => ({ ...t }));
-  let apexIdx = -1;
-  let bestApexDist = Infinity;
-  for (let i = 0; i < towers.length; i++) {
-    const t = towers[i];
-    if (t.x >= 1340 && Math.abs(t.y - 480) <= 60) {
-      const d = Math.hypot(t.x - 1415, t.y - 480);
-      if (d < bestApexDist) {
-        bestApexDist = d;
-        apexIdx = i;
+  if (seatCount === 2) {
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const a = candidateIndices[i];
+        const b = candidateIndices[j];
+        const d = dist(a, b);
+        combos.push({ idxs: [a, b], minD: d, sumD: d });
+      }
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        for (let k = j + 1; k < n; k++) {
+          const a = candidateIndices[i];
+          const b = candidateIndices[j];
+          const c = candidateIndices[k];
+          const dab = dist(a, b);
+          const dbc = dist(b, c);
+          const dca = dist(c, a);
+          combos.push({
+            idxs: [a, b, c],
+            minD: Math.min(dab, dbc, dca),
+            sumD: dab + dbc + dca,
+          });
+        }
       }
     }
   }
 
-  // Convert both right-side corner rival starts (slots 1 & 2) into neutral Forges
-  for (let i = 0; i < towers.length; i++) {
-    if (towers[i].slot === 1 || towers[i].slot === 2) {
-      towers[i].slot = null;
-      towers[i].startTroops = 10;
+  combos.sort((p, q) => q.minD - p.minD || q.sumD - p.sumD);
+  const bestMin = combos[0]?.minD || 0;
+  const floorMin = Math.max(bestMin * 0.78, seatCount === 2 ? 700 : 540);
+  const eligible = combos.filter((c) => c.minD >= floorMin);
+  const pool = eligible.length >= 3 ? eligible.slice(0, 14) : combos.slice(0, Math.min(6, combos.length));
+  const chosen = [...pool[Math.floor(rng() * pool.length)].idxs];
+
+  // Shuffle which faction seat gets which chosen base so slot 0 isn't biased to one side
+  for (let i = chosen.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+  }
+  return chosen;
+}
+
+/**
+ * Resolves starting tower slots deterministically according to the map's
+ * spawnMode ('fixed' | 'pool' | 'random'), match mode ('3way' | '1v1'), and seed.
+ */
+export function resolveMapSpawns(mapDef, { mode = '3way', seed = 'PRIMAL1' } = {}) {
+  if (!mapDef) return mapDef;
+  const safeMode = mode === '1v1' ? '1v1' : '3way';
+  const spawnMode = mapDef.spawnMode || 'fixed';
+
+  // Fixed spawns: preserve legacy Chapter I exact coordinates & 1v1 mirror adaptation
+  if (spawnMode === 'fixed') {
+    if (safeMode !== '1v1') return mapDef;
+    const hasSlot2 = (mapDef.towers || []).some((t) => t.slot === 2);
+    if (!hasSlot2) return mapDef;
+
+    const towers = (mapDef.towers || []).map((t) => ({ ...t }));
+    let apexIdx = -1;
+    let bestApexDist = Infinity;
+    for (let i = 0; i < towers.length; i++) {
+      const t = towers[i];
+      if (t.x >= 1340 && Math.abs(t.y - 480) <= 60) {
+        const d = Math.hypot(t.x - 1415, t.y - 480);
+        if (d < bestApexDist) {
+          bestApexDist = d;
+          apexIdx = i;
+        }
+      }
     }
+
+    for (let i = 0; i < towers.length; i++) {
+      if (towers[i].slot === 1 || towers[i].slot === 2) {
+        towers[i].slot = null;
+        towers[i].startTroops = 10;
+      }
+    }
+
+    if (apexIdx >= 0) {
+      towers[apexIdx].slot = 1;
+      towers[apexIdx].archetype = 'forge';
+      delete towers[apexIdx].startTroops;
+    } else {
+      towers.push({ x: 1415, y: 480, slot: 1, archetype: 'forge' });
+    }
+
+    return {
+      ...mapDef,
+      towers,
+    };
   }
 
-  if (apexIdx >= 0) {
-    towers[apexIdx].slot = 1;
-    towers[apexIdx].archetype = 'forge';
-    delete towers[apexIdx].startTroops;
-  } else {
-    // Citadel Crossfire has no apex tower — add symmetric rival base at right-center
-    towers.push({ x: 1415, y: 480, slot: 1, archetype: 'forge' });
+  // Pool or Random spawn resolution (deterministic from map id + mode + seed)
+  const seatCount = safeMode === '1v1' ? 2 : 3;
+  const towers = (mapDef.towers || []).map((t) => ({
+    ...t,
+    slot: null,
+    startTroops: t.startTroops != null ? t.startTroops : 10,
+  }));
+
+  let candidates = [];
+  if (spawnMode === 'pool') {
+    towers.forEach((t, idx) => {
+      if (t.spawnPool) candidates.push(idx);
+    });
   }
+  if (candidates.length < seatCount) {
+    candidates = towers.map((_, idx) => idx);
+  }
+
+  const rng = createSeededRng(`spawns-${spawnMode}-${safeMode}-${mapDef.id}-${seed || 'DEFAULT'}`);
+  const picked = pickWellSpacedSpawns(towers, candidates, seatCount, rng);
+
+  picked.forEach((towerIdx, slotIdx) => {
+    towers[towerIdx].slot = slotIdx;
+    towers[towerIdx].archetype = 'forge';
+    delete towers[towerIdx].startTroops;
+  });
 
   return {
     ...mapDef,
     towers,
   };
+}
+
+/**
+ * Adapts any canonical 1600x960 arena for the active match mode and optional seed.
+ */
+export function adaptMapForMode(mapDef, mode = '3way', seed = null) {
+  if (!mapDef) return mapDef;
+  const spawnMode = mapDef.spawnMode || 'fixed';
+  if (spawnMode === 'fixed') {
+    return resolveMapSpawns(mapDef, { mode, seed: seed || 'FIXED' });
+  }
+  if (!seed) {
+    // Preview mode without a seed: keep slots unset so mini-map can highlight pool/random state
+    return mapDef;
+  }
+  return resolveMapSpawns(mapDef, { mode, seed });
 }
 
 function pointToSegDist(px, py, ax, ay, bx, by) {
@@ -391,28 +965,36 @@ function pointToSegDist(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
 }
 
+function verifyNavReachable(towers, obstacles) {
+  if (!obstacles.length) return true;
+  const towersWithIds = towers.map((t, idx) => ({ ...t, id: idx }));
+  const graph = buildNavGraph(obstacles, towersWithIds, W, H);
+  for (let i = 0; i < towersWithIds.length; i++) {
+    for (let j = i + 1; j < towersWithIds.length; j++) {
+      const ni = graph.towerNodeById.get(i);
+      const nj = graph.towerNodeById.get(j);
+      if (!Number.isFinite(graph.dist[ni][nj])) return false;
+    }
+  }
+  return true;
+}
+
 /**
- * Generates a balanced, mirror-symmetric, NavGraph-verified dual-orientation
- * procedural arena (1600×960) for either '3way' FFA or '1v1' Duel.
+ * Generates a NavGraph-verified dual-orientation procedural arena (1600×960)
+ * tuned to the requested chapter ('chapter_1' | 'chapter_2' | 'chapter_3').
  */
-export function generateRandomMap(seedStr = makeRandomSeedCode(), mode = '3way') {
+export function generateRandomMap(
+  seedStr = makeRandomSeedCode(),
+  mode = '3way',
+  chapterId = 'chapter_1'
+) {
   const safeMode = mode === '1v1' ? '1v1' : '3way';
   const safeSeed = String(seedStr || 'PRIMAL1');
-  const rng = createSeededRng(`map-${safeMode}-${safeSeed}`);
+  const chapter = getChapterById(chapterId);
+  const rng = createSeededRng(`map-${chapter.id}-${safeMode}-${safeSeed}`);
 
+  const minSep = 240;
   const towers = [];
-  if (safeMode === '1v1') {
-    towers.push({ x: 185, y: 480, slot: 0, archetype: 'forge' });
-    towers.push({ x: 1415, y: 480, slot: 1, archetype: 'forge' });
-  } else {
-    const rivalX = Math.round(1235 + rng() * 95);
-    const rivalYOff = Math.round(335 + rng() * 20); // 670-710 apart
-    towers.push({ x: 190, y: 480, slot: 0, archetype: 'forge' });
-    towers.push({ x: rivalX, y: 480 - rivalYOff, slot: 1, archetype: 'forge' });
-    towers.push({ x: rivalX, y: 480 + rivalYOff, slot: 2, archetype: 'forge' });
-  }
-
-  const minSep = 245;
   const isClear = (x, y) => {
     if (x < 175 || x > W - 175 || y < 125 || y > H - 125) return false;
     for (let i = 0; i < towers.length; i++) {
@@ -421,7 +1003,6 @@ export function generateRandomMap(seedStr = makeRandomSeedCode(), mode = '3way')
     return true;
   };
 
-  const archPool = ['forge', 'prism', 'bastion'];
   const pickArch = (prefer = null) => {
     if (prefer && rng() < 0.55) return prefer;
     const r = rng();
@@ -435,168 +1016,262 @@ export function generateRandomMap(seedStr = makeRandomSeedCode(), mode = '3way')
     return isCenter ? 12 : 10;
   };
 
-  // Optional central landmark (85% of maps)
-  if (rng() < 0.85) {
-    const cArch = pickArch('bastion');
-    towers.push({ x: 800, y: 480, slot: null, archetype: cArch, startTroops: troopsFor(cArch, true) });
-  }
-
-  // Optional far-apex anchor in 3-way (70% of maps)
-  if (safeMode === '3way' && rng() < 0.7 && isClear(1425, 480)) {
-    const aArch = pickArch('forge');
-    towers.push({ x: 1425, y: 480, slot: null, archetype: aArch, startTroops: troopsFor(aArch) });
-  }
-
-  // Add mirror-symmetric neutral pairs across horizontal midline y = 480
-  // For 1v1, ALSO mirror left-right around x = 800 for 100% four-way symmetry!
-  const targetPairs = safeMode === '1v1' ? 2 + Math.floor(rng() * 2) : 3 + Math.floor(rng() * 2);
-  let pairsAdded = 0;
-  for (let attempt = 0; attempt < 90 && pairsAdded < targetPairs; attempt++) {
-    const arch = pickArch();
-    const startTroops = troopsFor(arch);
-
-    if (safeMode === '1v1') {
-      const dx = Math.round(145 + rng() * 440);
-      const dy = Math.round(165 + rng() * 190);
-      const pts = [
-        { x: 800 - dx, y: 480 - dy },
-        { x: 800 - dx, y: 480 + dy },
-        { x: 800 + dx, y: 480 - dy },
-        { x: 800 + dx, y: 480 + dy },
-      ];
-      let ok = true;
-      for (let a = 0; a < pts.length && ok; a++) {
-        if (!isClear(pts[a].x, pts[a].y)) ok = false;
-        for (let b = a + 1; b < pts.length && ok; b++) {
-          if (Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y) < minSep) ok = false;
-        }
-      }
-      if (ok) {
-        for (const p of pts) {
-          towers.push({ x: p.x, y: p.y, slot: null, archetype: arch, startTroops });
-        }
-        pairsAdded++;
-      }
-    } else {
-      const x = Math.round(355 + rng() * 880);
-      const dy = Math.round(165 + rng() * 195);
-      const p1 = { x, y: 480 - dy };
-      const p2 = { x, y: 480 + dy };
-      if (dy * 2 >= minSep && isClear(p1.x, p1.y) && isClear(p2.x, p2.y)) {
-        towers.push({ x: p1.x, y: p1.y, slot: null, archetype: arch, startTroops });
-        towers.push({ x: p2.x, y: p2.y, slot: null, archetype: arch, startTroops });
-        pairsAdded++;
-      }
-    }
-  }
-
-  // Optionally add 1 symmetric midfield pair on centerline y = 480 for 1v1 if room
-  if (safeMode === '1v1' && towers.length <= 10) {
-    const midOff = Math.round(270 + rng() * 120);
-    if (isClear(800 - midOff, 480) && isClear(800 + midOff, 480)) {
-      const arch = pickArch('prism');
-      const st = troopsFor(arch);
-      towers.push({ x: 800 - midOff, y: 480, slot: null, archetype: arch, startTroops: st });
-      towers.push({ x: 800 + midOff, y: 480, slot: null, archetype: arch, startTroops: st });
-    }
-  }
-
-  // Optional 2-4 symmetric capsule barriers (verified >=110u from all towers & 100% navigable!)
   let obstacles = [];
-  if (rng() < 0.68) {
-    const wantFour = rng() < 0.5;
-    const minWallClear = 112;
-    const candidates = [];
 
-    for (let attempt = 0; attempt < 36 && candidates.length < (wantFour ? 2 : 1); attempt++) {
-      const cx = Math.round(470 + rng() * (safeMode === '1v1' ? 240 : 620));
-      const cyOff = Math.round(135 + rng() * 195);
-      const halfLen = Math.round(42 + rng() * 24);
-      const ang = (rng() - 0.5) * Math.PI * 0.9;
+  if (chapter.id === 'chapter_1') {
+    // Chapter I: Balanced mirror-symmetric arena with fixed spawns
+    if (safeMode === '1v1') {
+      towers.push({ x: 185, y: 480, slot: 0, archetype: 'forge' });
+      towers.push({ x: 1415, y: 480, slot: 1, archetype: 'forge' });
+    } else {
+      const rivalX = Math.round(1235 + rng() * 95);
+      const rivalYOff = Math.round(335 + rng() * 20);
+      towers.push({ x: 190, y: 480, slot: 0, archetype: 'forge' });
+      towers.push({ x: rivalX, y: 480 - rivalYOff, slot: 1, archetype: 'forge' });
+      towers.push({ x: rivalX, y: 480 + rivalYOff, slot: 2, archetype: 'forge' });
+    }
+
+    if (rng() < 0.85) {
+      const cArch = pickArch('bastion');
+      towers.push({ x: 800, y: 480, slot: null, archetype: cArch, startTroops: troopsFor(cArch, true) });
+    }
+
+    if (safeMode === '3way' && rng() < 0.7 && isClear(1425, 480)) {
+      const aArch = pickArch('forge');
+      towers.push({ x: 1425, y: 480, slot: null, archetype: aArch, startTroops: troopsFor(aArch) });
+    }
+
+    const targetPairs = safeMode === '1v1' ? 2 + Math.floor(rng() * 2) : 3 + Math.floor(rng() * 2);
+    let pairsAdded = 0;
+    for (let attempt = 0; attempt < 90 && pairsAdded < targetPairs; attempt++) {
+      const arch = pickArch();
+      const startTroops = troopsFor(arch);
+
+      if (safeMode === '1v1') {
+        const dx = Math.round(145 + rng() * 440);
+        const dy = Math.round(165 + rng() * 190);
+        const pts = [
+          { x: 800 - dx, y: 480 - dy },
+          { x: 800 - dx, y: 480 + dy },
+          { x: 800 + dx, y: 480 - dy },
+          { x: 800 + dx, y: 480 + dy },
+        ];
+        let ok = true;
+        for (let a = 0; a < pts.length && ok; a++) {
+          if (!isClear(pts[a].x, pts[a].y)) ok = false;
+          for (let b = a + 1; b < pts.length && ok; b++) {
+            if (Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y) < minSep) ok = false;
+          }
+        }
+        if (ok) {
+          for (const p of pts) {
+            towers.push({ x: p.x, y: p.y, slot: null, archetype: arch, startTroops });
+          }
+          pairsAdded++;
+        }
+      } else {
+        const x = Math.round(355 + rng() * 880);
+        const dy = Math.round(165 + rng() * 195);
+        const p1 = { x, y: 480 - dy };
+        const p2 = { x, y: 480 + dy };
+        if (dy * 2 >= minSep && isClear(p1.x, p1.y) && isClear(p2.x, p2.y)) {
+          towers.push({ x: p1.x, y: p1.y, slot: null, archetype: arch, startTroops });
+          towers.push({ x: p2.x, y: p2.y, slot: null, archetype: arch, startTroops });
+          pairsAdded++;
+        }
+      }
+    }
+
+    if (safeMode === '1v1' && towers.length <= 10) {
+      const midOff = Math.round(270 + rng() * 120);
+      if (isClear(800 - midOff, 480) && isClear(800 + midOff, 480)) {
+        const arch = pickArch('prism');
+        const st = troopsFor(arch);
+        towers.push({ x: 800 - midOff, y: 480, slot: null, archetype: arch, startTroops: st });
+        towers.push({ x: 800 + midOff, y: 480, slot: null, archetype: arch, startTroops: st });
+      }
+    }
+
+    if (rng() < 0.68) {
+      const wantFour = rng() < 0.5;
+      const minWallClear = 112;
+      const candidates = [];
+      for (let attempt = 0; attempt < 36 && candidates.length < (wantFour ? 2 : 1); attempt++) {
+        const cx = Math.round(470 + rng() * (safeMode === '1v1' ? 240 : 620));
+        const cyOff = Math.round(135 + rng() * 195);
+        const halfLen = Math.round(42 + rng() * 24);
+        const ang = (rng() - 0.5) * Math.PI * 0.9;
+        const dx = Math.cos(ang) * halfLen;
+        const dy = Math.sin(ang) * halfLen;
+
+        const pair = [
+          makeCapsule(`rnd_a_${candidates.length}`, cx - dx, 480 - cyOff - dy, cx + dx, 480 - cyOff + dy, 15),
+          makeCapsule(`rnd_b_${candidates.length}`, cx - dx, 480 + cyOff + dy, cx + dx, 480 + cyOff - dy, 15),
+        ];
+        if (safeMode === '1v1' && Math.abs(cx - 800) > 130) {
+          const mx = 1600 - cx;
+          pair.push(
+            makeCapsule(`rnd_c_${candidates.length}`, mx + dx, 480 - cyOff - dy, mx - dx, 480 - cyOff + dy, 15),
+            makeCapsule(`rnd_d_${candidates.length}`, mx + dx, 480 + cyOff + dy, mx - dx, 480 + cyOff - dy, 15)
+          );
+        }
+
+        let valid = true;
+        for (const wall of pair) {
+          if (
+            wall.ax < 140 || wall.ax > W - 140 || wall.bx < 140 || wall.bx > W - 140 ||
+            wall.ay < 110 || wall.ay > H - 110 || wall.by < 110 || wall.by > H - 110
+          ) {
+            valid = false;
+            break;
+          }
+          for (const t of towers) {
+            if (pointToSegDist(t.x, t.y, wall.ax, wall.ay, wall.bx, wall.by) - wall.radius < minWallClear) {
+              valid = false;
+              break;
+            }
+          }
+          if (!valid) break;
+          for (const existing of obstacles) {
+            const dMid = Math.hypot(
+              (wall.ax + wall.bx - existing.ax - existing.bx) * 0.5,
+              (wall.ay + wall.by - existing.ay - existing.by) * 0.5
+            );
+            if (dMid < 140) {
+              valid = false;
+              break;
+            }
+          }
+          if (!valid) break;
+        }
+        if (valid) {
+          candidates.push(pair);
+          obstacles.push(...pair);
+          if (obstacles.length >= 4) break;
+        }
+      }
+      if (!verifyNavReachable(towers, obstacles)) obstacles = [];
+    }
+
+    return {
+      id: chapter.randomMapId,
+      chapter: chapter.id,
+      spawnMode: 'fixed',
+      name: `${chapter.randomName} · ${safeSeed}`,
+      seed: safeSeed,
+      subtitle: `${towers.length} Towers · ${obstacles.length > 0 ? `${obstacles.length} Barriers` : 'Open Arena'}`,
+      difficultyTag: 'Seeded',
+      parTimeSec: 165,
+      arenaWidth: W,
+      arenaHeight: H,
+      towers,
+      obstacles,
+    };
+  }
+
+  // Chapter II (pool, asymmetric walls) & Chapter III (random starts, open or heavy-wall extremes)
+  const targetCount = chapter.id === 'chapter_2' ? 10 + Math.floor(rng() * 3) : 10 + Math.floor(rng() * 4);
+  if (chapter.id === 'chapter_2') {
+    // Seed 5 well-spread perimeter pool candidates first
+    const poolAnchors = [
+      { x: 195 + Math.round(rng() * 60), y: 185 + Math.round(rng() * 75) },
+      { x: 195 + Math.round(rng() * 60), y: 700 + Math.round(rng() * 75) },
+      { x: 1345 + Math.round(rng() * 60), y: 185 + Math.round(rng() * 75) },
+      { x: 1345 + Math.round(rng() * 60), y: 700 + Math.round(rng() * 75) },
+      { x: 740 + Math.round(rng() * 120), y: rng() < 0.5 ? 145 : 815 },
+    ];
+    for (const a of poolAnchors) {
+      if (isClear(a.x, a.y)) {
+        towers.push({ x: a.x, y: a.y, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 });
+      }
+    }
+  }
+
+  // Fill remaining towers organically across the field
+  for (let attempt = 0; attempt < 220 && towers.length < targetCount; attempt++) {
+    const x = Math.round(185 + rng() * (W - 370));
+    const y = Math.round(135 + rng() * (H - 270));
+    if (!isClear(x, y)) continue;
+    const arch = pickArch();
+    const isCenter = Math.hypot(x - W * 0.5, y - H * 0.5) < 220;
+    towers.push({
+      x,
+      y,
+      slot: null,
+      archetype: arch,
+      startTroops: troopsFor(arch, isCenter),
+    });
+  }
+
+  // Chapter II: 2–3 asymmetric walls; Chapter III: 45% pure zero-wall blitz, 55% 4–5 wall maze
+  const wantWalls =
+    chapter.id === 'chapter_2'
+      ? 2 + Math.floor(rng() * 2)
+      : rng() < 0.45
+        ? 0
+        : 4 + Math.floor(rng() * 2);
+
+  if (wantWalls > 0) {
+    const minWallClear = 108;
+    for (let attempt = 0; attempt < 95 && obstacles.length < wantWalls; attempt++) {
+      const cx = Math.round(330 + rng() * (W - 660));
+      const cy = Math.round(190 + rng() * (H - 380));
+      const halfLen = Math.round(52 + rng() * 44);
+      const ang = (rng() - 0.5) * Math.PI;
       const dx = Math.cos(ang) * halfLen;
       const dy = Math.sin(ang) * halfLen;
+      const wall = makeCapsule(`rnd_${chapter.index}_${obstacles.length}`, cx - dx, cy - dy, cx + dx, cy + dy, 15);
 
-      const pair = [
-        makeCapsule(`rnd_a_${candidates.length}`, cx - dx, 480 - cyOff - dy, cx + dx, 480 - cyOff + dy, 15),
-        makeCapsule(`rnd_b_${candidates.length}`, cx - dx, 480 + cyOff + dy, cx + dx, 480 + cyOff - dy, 15),
-      ];
-      if (safeMode === '1v1' && Math.abs(cx - 800) > 130) {
-        const mx = 1600 - cx;
-        pair.push(
-          makeCapsule(`rnd_c_${candidates.length}`, mx + dx, 480 - cyOff - dy, mx - dx, 480 - cyOff + dy, 15),
-          makeCapsule(`rnd_d_${candidates.length}`, mx + dx, 480 + cyOff + dy, mx - dx, 480 + cyOff - dy, 15)
-        );
+      if (
+        wall.ax < 140 || wall.ax > W - 140 || wall.bx < 140 || wall.bx > W - 140 ||
+        wall.ay < 110 || wall.ay > H - 110 || wall.by < 110 || wall.by > H - 110
+      ) {
+        continue;
       }
 
       let valid = true;
-      for (const wall of pair) {
-        if (
-          wall.ax < 140 || wall.ax > W - 140 || wall.bx < 140 || wall.bx > W - 140 ||
-          wall.ay < 110 || wall.ay > H - 110 || wall.by < 110 || wall.by > H - 110
-        ) {
+      for (const t of towers) {
+        if (pointToSegDist(t.x, t.y, wall.ax, wall.ay, wall.bx, wall.by) - wall.radius < minWallClear) {
           valid = false;
           break;
         }
-        for (const t of towers) {
-          if (pointToSegDist(t.x, t.y, wall.ax, wall.ay, wall.bx, wall.by) - wall.radius < minWallClear) {
-            valid = false;
-            break;
-          }
-        }
-        if (!valid) break;
-        for (const existing of obstacles) {
-          const dMid = Math.hypot(
-            (wall.ax + wall.bx - existing.ax - existing.bx) * 0.5,
-            (wall.ay + wall.by - existing.ay - existing.by) * 0.5
-          );
-          if (dMid < 140) {
-            valid = false;
-            break;
-          }
-        }
-        if (!valid) break;
       }
+      if (!valid) continue;
+      for (const existing of obstacles) {
+        const dMid = Math.hypot(
+          (wall.ax + wall.bx - existing.ax - existing.bx) * 0.5,
+          (wall.ay + wall.by - existing.ay - existing.by) * 0.5
+        );
+        if (dMid < 150) {
+          valid = false;
+          break;
+        }
+      }
+      if (!valid) continue;
 
-      if (valid) {
-        candidates.push(pair);
-        obstacles.push(...pair);
-        if (obstacles.length >= 4) break;
-      }
-    }
-
-    // Verify 100% NavGraph all-pairs reachability; drop obstacles if anything is ever sealed off
-    if (obstacles.length > 0) {
-      const towersWithIds = towers.map((t, idx) => ({ ...t, id: idx }));
-      const graph = buildNavGraph(obstacles, towersWithIds, W, H);
-      let unreachable = false;
-      for (let i = 0; i < towersWithIds.length && !unreachable; i++) {
-        for (let j = i + 1; j < towersWithIds.length; j++) {
-          const ni = graph.towerNodeById.get(i);
-          const nj = graph.towerNodeById.get(j);
-          if (!Number.isFinite(graph.dist[ni][nj])) {
-            unreachable = true;
-            break;
-          }
-        }
-      }
-      if (unreachable) {
-        obstacles = [];
+      const candidateObs = [...obstacles, wall];
+      if (verifyNavReachable(towers, candidateObs)) {
+        obstacles = candidateObs;
       }
     }
   }
 
-  return {
-    id: 'random',
-    name: `Random · ${safeSeed}`,
+  const base = {
+    id: chapter.randomMapId,
+    chapter: chapter.id,
+    spawnMode: chapter.spawnMode,
+    name: `${chapter.randomName} · ${safeSeed}`,
     seed: safeSeed,
-    subtitle: `${towers.length} Towers · ${obstacles.length > 0 ? `${obstacles.length} Barriers` : 'Open Arena'}`,
-    difficultyTag: 'Seeded',
-    parTimeSec: 165,
+    subtitle: `${towers.length} Towers · ${obstacles.length > 0 ? `${obstacles.length} Barriers` : 'Open Blitz'}`,
+    difficultyTag: chapter.spawnMode === 'pool' ? 'Pool' : 'Random',
+    parTimeSec: chapter.id === 'chapter_3' ? 185 : 175,
     arenaWidth: W,
     arenaHeight: H,
     towers,
     obstacles,
   };
+
+  return resolveMapSpawns(base, { mode: safeMode, seed: safeSeed });
 }
 
 /**

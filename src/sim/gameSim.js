@@ -21,11 +21,13 @@ import {
   getTowerTierConfig,
 } from '../config.js';
 import {
-  adaptMapForMode,
   createSeededRng,
   generateRandomMap,
+  getChapterIdForRandomMap,
   getMapById,
+  isRandomMapId,
   projectMapForLayout,
+  resolveMapSpawns,
 } from './maps.js';
 import { SpatialHash, getTowerShieldInterval, resolveTroopCombat } from './combat.js';
 import { buildNavGraph, randomOrbitParams, stepSteering } from './steering.js';
@@ -42,15 +44,19 @@ export class GameSim {
     this.difficultyId = options.difficulty || 'normal';
     this.layout = options.layout === 'portrait' ? 'portrait' : 'landscape';
 
+    const spawnSeed = this.seed || 'PRIMAL1';
     let rawMap = options.mapDef || null;
     if (!rawMap) {
-      if (options.mapId === 'random') {
-        rawMap = generateRandomMap(this.seed || 'PRIMAL1', this.mode);
+      if (isRandomMapId(options.mapId)) {
+        const chapterId = getChapterIdForRandomMap(options.mapId);
+        rawMap = generateRandomMap(spawnSeed, this.mode, chapterId);
       } else {
         rawMap = getMapById(options.mapId || 'classic_triad');
       }
     }
-    this.baseMapDef = adaptMapForMode(rawMap, this.mode);
+    this.baseMapDef = isRandomMapId(rawMap?.id)
+      ? rawMap
+      : resolveMapSpawns(rawMap, { mode: this.mode, seed: spawnSeed });
     this.mapDef = projectMapForLayout(this.baseMapDef, this.layout);
     this.aiControlsPlayer = Boolean(options.aiControlsPlayer);
     this.disableAi = Boolean(options.disableAi);

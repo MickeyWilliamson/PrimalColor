@@ -179,9 +179,6 @@
           </p>
         </aside>
 
-        <!-- Subtle Event Toast (anchored below top-center territory bar, never collides with hint) -->
-        <div id="event-toast" class="event-toast hidden" role="status" aria-live="polite"></div>
-
         <!-- Snappy 1.5s READY → FIGHT Start Banner -->
         <div id="intro-banner" class="intro-banner hidden" aria-live="assertive">
           <div id="intro-banner-text" class="intro-banner-text">READY</div>
@@ -247,6 +244,9 @@
           </div>
         </div>
       </div>
+
+      <!-- Global Event Toast (works in matches, Start Screen, Settings, and Game Over) -->
+      <div id="event-toast" class="event-toast hidden" role="status" aria-live="polite"></div>
 
       <!-- Title screen and match setup -->
       <section
@@ -442,7 +442,12 @@
             </div>
           </div>
 
-          <!-- Sleek Horizontal Snap-Scroll Arena Carousel (6 Handcrafted + Random Arena) -->
+          <!-- Compact Chapter I · II · III Switcher -->
+          <div id="chapter-picker" class="chapter-pills" role="tablist" aria-label="Select Chapter">
+            <!-- Populated dynamically from CHAPTERS -->
+          </div>
+
+          <!-- Sleek Horizontal Snap-Scroll Arena Carousel (6 Handcrafted + Chapter Random Arena) -->
           <div class="arena-carousel-wrap">
             <div id="map-picker" class="arena-carousel" role="radiogroup" aria-label="Select Arena">
               <!-- Populated dynamically with geometric mini-map SVGs & saved stars -->
@@ -847,6 +852,13 @@
               <span>Install App</span>
               <button id="btn-settings-install" class="toggle-pill active" type="button">
                 INSTALL
+              </button>
+            </div>
+
+            <div id="settings-dev-row" class="setting-row hidden">
+              <span>Dev: Unlock All Chapters</span>
+              <button id="btn-dev-unlock-chapters" class="toggle-pill" type="button" aria-pressed="false">
+                OFF
               </button>
             </div>
 

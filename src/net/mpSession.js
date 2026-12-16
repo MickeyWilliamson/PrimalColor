@@ -13,7 +13,7 @@
  */
 
 import { FACTIONS, FACTION_LABELS } from '../config.js';
-import { makeRandomSeedCode } from '../sim/maps.js';
+import { isRandomMapId, makeRandomSeedCode } from '../sim/maps.js';
 import { PeerJsTransport } from './peerTransport.js';
 import { BroadcastChannelTransport } from './localTransport.js';
 import { normalizeRoomCode } from './transport.js';
@@ -442,7 +442,7 @@ export class MultiplayerSession {
 
   hostSetMap(mapId, reshuffleIfRandom = false) {
     if (!this.isHost || !this.roomState || this.roomState.status !== 'lobby') return;
-    if (mapId === 'random' && (reshuffleIfRandom || this.roomState.mapId === 'random')) {
+    if (isRandomMapId(mapId) && (reshuffleIfRandom || isRandomMapId(this.roomState.mapId))) {
       this.roomState.randomSeed = makeRandomSeedCode();
     }
     this.roomState.mapId = mapId;
@@ -517,8 +517,9 @@ export class MultiplayerSession {
     }
 
     this._matchCounter += 1;
-    const seed =
-      this.roomState.mapId === 'random' ? this.roomState.randomSeed : makeRandomSeedCode();
+    const seed = isRandomMapId(this.roomState.mapId)
+      ? this.roomState.randomSeed
+      : makeRandomSeedCode();
     const config = {
       matchId: this._matchCounter,
       roomCode: this.roomCode,
@@ -553,7 +554,7 @@ export class MultiplayerSession {
       s.ready = Boolean(s.isHost);
     });
     this.roomState.status = 'lobby';
-    if (this.roomState.mapId === 'random') {
+    if (isRandomMapId(this.roomState.mapId)) {
       this.roomState.randomSeed = makeRandomSeedCode();
     }
     this._broadcastRoomState();
@@ -572,7 +573,7 @@ export class MultiplayerSession {
     this.roomState.seats.forEach((s) => {
       s.ready = true;
     });
-    if (this.roomState.mapId === 'random') {
+    if (isRandomMapId(this.roomState.mapId)) {
       this.roomState.randomSeed = makeRandomSeedCode();
     }
     return this.hostStartMatch();
