@@ -359,14 +359,15 @@ export class CanvasRenderer {
       const canvasTop = this.canvas.getBoundingClientRect().top;
       const top = card.offsetTop + card.offsetHeight - canvasTop;
       const controls = this.tutorialControls?.getBoundingClientRect();
-      const bottom = controls?.height ? controls.top - canvasTop - 6 : this.height - safeBottom;
+      const bottom = controls?.height ? controls.top - canvasTop - (viewportPortrait ? 6 : 0) : this.height - safeBottom;
       // Use the same short-edge scale across rotations. Reserve room for
       // the full troop orbit on both sides, including Safari's safe areas.
       const shortEdge = Math.min(this.width, this.height);
       if (shortEdge <= 520) {
         const rows = this.tutorialTowers.map(t => viewportPortrait ? t.x : t.y);
         const span = Math.max(...rows) - Math.min(...rows);
-        const fit = (bottom - top - 20) / (span + 2 * 82);
+        // The compact landscape strip needs equal clearance above and below.
+        const fit = (bottom - top - (viewportPortrait ? 20 : 14)) / (span + 2 * 82);
         this.scale = Math.min((shortEdge - 12) / 960, Math.max(0.1, fit));
       }
       const points = this.tutorialTowers.map(t => this.worldToScreen(t.x, t.y));

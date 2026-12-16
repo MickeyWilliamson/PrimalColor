@@ -1,3 +1,4 @@
+import {createServer, get} from 'node:http';
 import {test, expect} from '@playwright/test';
 
 test('Cut Paper menu, the guide, Bootcamp and a match', async ({page}, info) => {
@@ -205,6 +206,19 @@ test('the default menu skips the AI battle and yields to real play', async ({pag
   await expect(page.getByRole('button', {name:'Pause', exact:true})).toBeVisible();
   await expect.poll(lastFrame).toMatchObject({mode:'playing', live:true});
   await expect.poll(async () => (await lastFrame()).elapsed, {timeout:20000}).toBeGreaterThan(0);
+  for (const width of [852,667]) {
+    await page.setViewportSize({width,height:width === 852 ? 393 : 320});
+    const hint = page.locator('#control-hint');
+    const controls = page.locator('.command-bar');
+    await expect(hint).toBeInViewport({ratio:.98});
+    await expect(controls).toBeInViewport({ratio:.98});
+    await expect.poll(async () => {
+      const [a,b] = await Promise.all([hint.boundingBox(), controls.boundingBox()]);
+      return a && b && a.x + a.width < b.x && Math.abs(b.x+b.width/2-width/2) < 2;
+    }).toBe(true);
+    await page.screenshot({path:info.outputPath('first-wave-'+width+'.png')});
+  }
+
   expect(errors).toEqual([]);
 });
 
@@ -266,7 +280,9 @@ test('title orbit stays continuous at both edges for all three shapes', async ({
 
 test('local room invite opens the same lobby from the new title screen', async ({page,context},info) => {
   test.setTimeout(45000);
+  await page.setViewportSize({width:402,height:874});
   await page.goto('/?mp=local');
+  await expect(page.locator('.orbit-ready canvas')).toBeVisible();
   await page.locator('#btn-online').tap();
   await expect(page.locator('#mp-entry-view')).toBeVisible();
   await page.locator('#btn-mp-host').tap();
@@ -274,6 +290,7 @@ test('local room invite opens the same lobby from the new title screen', async (
   await expect(room).toHaveText(/^[A-Z0-9]{4}$/);
   const code = await room.innerText();
   const guest = await context.newPage();
+  await guest.setViewportSize({width:402,height:874});
   await guest.goto('/?mp=local&join='+code);
   await expect(guest.locator('#mp-room-code')).toHaveText(code, {timeout:12000});
   await expect(guest.locator('#btn-mp-ready')).toBeVisible();
@@ -284,26 +301,38 @@ test('local room invite opens the same lobby from the new title screen', async (
 
 test.describe('offline shell', () => {
   test.use({serviceWorkers:'allow'});
-  test('a previously loaded solo game opens offline with its title art', async ({page,context}) => {
+  test('a previously loaded solo game opens offline with its title art', async ({page,baseURL}) => {
     test.setTimeout(45000);
-    await page.goto('/');
-    await expect(page.locator('.orbit-ready canvas')).toBeVisible();
-    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {timeout:15000});
-    const missing = await page.evaluate(async () => {
-      const assets = ['paper.css','src/render/titleOrbit.js','src/render/towerArt.js','src/render/paperUI.js',
-        'assets/brand/twist-pattern.svg','assets/brand/twist-solid.svg'];
-      return (await Promise.all(assets.map(async path => (await caches.match(path)) ? null : path))).filter(Boolean);
+    // Serve an isolated copy of the test origin, then shut it down. WebKit's
+    // emulated offline mode can stop navigation before it reaches the worker.
+    const origin = createServer((req, res) => {
+      const upstream = get(baseURL + req.url, response => {
+        res.writeHead(response.statusCode, response.headers);
+        response.pipe(res);
+      });
+      upstream.on('error', () => res.destroy());
     });
-    expect(missing).toEqual([]);
-    await context.setOffline(true);
+    await new Promise((resolve, reject) =>
+      origin.once('error', reject).listen(0, '127.0.0.1', resolve));
+    const url = 'http://127.0.0.1:' + origin.address().port + '/';
     try {
-      await page.reload({waitUntil:'domcontentloaded'});
+      await page.setViewportSize({width:402,height:874});
+      await page.goto(url);
       await expect(page.locator('.orbit-ready canvas')).toBeVisible();
-      await page.locator('#btn-play').tap();
-      await page.locator('#btn-onboard-skip').tap();
-      await expect(page.locator('#btn-pause')).toBeVisible();
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {timeout:15000});
+      const missing = await page.evaluate(async () => {
+        const assets = ['paper.css','src/render/titleOrbit.js','src/render/towerArt.js','src/render/paperUI.js',
+          'assets/brand/twist-pattern.svg','assets/brand/twist-solid.svg'];
+        return (await Promise.all(assets.map(async path => (await caches.match(path)) ? null : path))).filter(Boolean);
+      });
+      expect(missing).toEqual([]);
     } finally {
-      await context.setOffline(false);
+      await new Promise(resolve => origin.close(resolve));
     }
+    await page.goto(url+'?offline=1', {waitUntil:'domcontentloaded'});
+    await expect(page.locator('.orbit-ready canvas')).toBeVisible();
+    await page.locator('#btn-play').tap();
+    await page.locator('#btn-onboard-skip').tap();
+    await expect(page.locator('#btn-pause')).toBeVisible();
   });
 });
