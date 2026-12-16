@@ -428,12 +428,13 @@ function renderArenaMiniSvg(mapDef, slotColors) {
     )
     .join('');
 
+  const spawnMode = mapDef.spawnMode || 'fixed';
   const towerSvg = (mapDef.towers || [])
     .map((t) => {
       const cx = (t.x * sx).toFixed(1);
       const cy = (t.y * sy).toFixed(1);
-      const hasSlot = t.slot !== null && t.slot !== undefined;
-      const isPoolCandidate = !hasSlot && Boolean(t.spawnPool);
+      const hasSlot = spawnMode === 'fixed' && t.slot !== null && t.slot !== undefined;
+      const isPoolCandidate = spawnMode === 'pool' && Boolean(t.spawnPool);
       const fill = hasSlot ? slotColors[t.slot] : isPoolCandidate ? '#D6DFEE' : '#7B87A0';
       const r = hasSlot ? 5.2 : isPoolCandidate ? 4.4 : 4.1;
       const arch = t.archetype || 'forge';
