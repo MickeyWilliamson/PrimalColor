@@ -392,7 +392,7 @@ export class BuilderRenderer {
     ctx.save();
     if (isPreview) ctx.globalAlpha = 0.72;
 
-    // Orbit track hint (actual max orbit radius = 70u)
+    // Orbit track hint (actual max orbit radius = 70u) + Mortar bombardment range preview
     if (isSelected || isPreview) {
       ctx.save();
       ctx.beginPath();
@@ -405,6 +405,14 @@ export class BuilderRenderer {
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 6]);
       ctx.stroke();
+      if (arch === 'mortar') {
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, 560, 0, Math.PI * 2);
+        ctx.strokeStyle = isLight ? 'rgba(8, 15, 34, 0.28)' : 'rgba(255, 218, 33, 0.32)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([14, 12]);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -447,6 +455,16 @@ export class BuilderRenderer {
         const s = r * 0.94;
         const cr = 10;
         ctx.roundRect(ox - s, oy - s, s * 2, s * 2, cr);
+      } else if (arch === 'mortar') {
+        const pr = r * 1.13;
+        for (let k = 0; k < 5; k++) {
+          const a = -Math.PI * 0.5 + (k * Math.PI * 2) / 5;
+          const vx = ox + Math.cos(a) * pr;
+          const vy = oy + Math.sin(a) * pr;
+          if (k === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
       } else {
         ctx.arc(ox, oy, r, 0, Math.PI * 2);
       }

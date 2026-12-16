@@ -66,6 +66,15 @@ export const CHAPTERS = [
     randomMapId: 'random',
     randomName: 'Random · Initiate',
     subtitle: 'Fixed starts · Balanced arenas',
+    briefing: {
+      badge: 'CHAPTER I · INITIATE',
+      headline: 'Master the Core Shapes',
+      bullets: [
+        'Fixed starting bases — everyone launches from predictable corners.',
+        'Classic Forge (●), Prism (▲), and Bastion (■) arenas with clean lanes.',
+        'Beat 4 of 6 arenas to unlock Chapter II · Tactician.',
+      ],
+    },
   },
   {
     id: 'chapter_2',
@@ -77,7 +86,16 @@ export const CHAPTERS = [
     prevChapterId: 'chapter_1',
     randomMapId: 'random_chapter_2',
     randomName: 'Random · Tactician',
-    subtitle: 'Tagged starts · Asymmetric walls',
+    subtitle: 'Tagged starts · Mortar landmark & walls',
+    briefing: {
+      badge: 'CHAPTER II · TACTICIAN',
+      headline: 'Tagged Starts & Mortar Siege',
+      bullets: [
+        'Tagged Starts: dashed gold rings mark possible starting bases — seats shuffle cleanly each match.',
+        'New Landmark · Mortar (⬠): slower troop growth, but lobs arcing shells over barrier walls to chip nearby enemy garrisons.',
+        'Beat 4 of 6 arenas to unlock Chapter III · Crucible.',
+      ],
+    },
   },
   {
     id: 'chapter_3',
@@ -90,6 +108,15 @@ export const CHAPTERS = [
     randomMapId: 'random_chapter_3',
     randomName: 'Random · Crucible',
     subtitle: 'Random starts · Open & maze extremes',
+    briefing: {
+      badge: 'CHAPTER III · CRUCIBLE',
+      headline: 'Random Starts & Extreme Maps',
+      bullets: [
+        'Random Starts: any well-spaced towers on the map can become your starting base — read the board fast!',
+        'Retains the Mortar (⬠) landmark across open blitzes and dense wall mazes.',
+        'Test your tactical mastery across all 6 Crucible arenas and Random · Crucible.',
+      ],
+    },
   },
 ];
 
@@ -431,11 +458,11 @@ export const MAPS = [
       { x: 1380, y: 185, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
       { x: 1360, y: 775, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
 
-      // Asymmetric eastern Forge cluster vs. western Bastion high ground
+      // Asymmetric eastern Forge/Mortar cluster vs. western Bastion high ground
       { x: 520, y: 465, slot: null, archetype: 'bastion', startTroops: 14 },
       { x: 770, y: 170, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 840, y: 780, slot: null, archetype: 'prism', startTroops: 11 },
-      { x: 1045, y: 410, slot: null, archetype: 'forge', startTroops: 10 },
+      { x: 1045, y: 410, slot: null, archetype: 'mortar', startTroops: 13 },
       { x: 1110, y: 660, slot: null, archetype: 'forge', startTroops: 10 },
       { x: 510, y: 155, slot: null, archetype: 'forge', startTroops: 10 },
     ],
@@ -463,8 +490,8 @@ export const MAPS = [
       { x: 1390, y: 760, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
       { x: 560, y: 820, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
 
-      // Central Prism crossroads + asymmetric wing anchors
-      { x: 810, y: 470, slot: null, archetype: 'prism', startTroops: 12 },
+      // Central Mortar crossroads + asymmetric wing anchors
+      { x: 810, y: 470, slot: null, archetype: 'mortar', startTroops: 13 },
       { x: 470, y: 445, slot: null, archetype: 'bastion', startTroops: 13 },
       { x: 1120, y: 495, slot: null, archetype: 'bastion', startTroops: 13 },
       { x: 965, y: 175, slot: null, archetype: 'forge', startTroops: 10 },
@@ -496,12 +523,12 @@ export const MAPS = [
       { x: 1405, y: 215, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
       { x: 1405, y: 745, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
 
-      // Twin fortified gatekeeper Bastions + high-value middle Prisms
+      // Twin fortified gatekeeper Bastions + central Mortar commanding the walls
       { x: 540, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
       { x: 1060, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
       { x: 800, y: 210, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 800, y: 750, slot: null, archetype: 'prism', startTroops: 11 },
-      { x: 800, y: 480, slot: null, archetype: 'forge', startTroops: 12 },
+      { x: 800, y: 480, slot: null, archetype: 'mortar', startTroops: 14 },
       { x: 470, y: 155, slot: null, archetype: 'forge', startTroops: 10 },
       { x: 1130, y: 805, slot: null, archetype: 'forge', startTroops: 10 },
     ],
@@ -530,9 +557,9 @@ export const MAPS = [
       { x: 1410, y: 525, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
       { x: 760, y: 825, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
 
-      // Asymmetric inner core
+      // Asymmetric inner core split by shear wall with flanking Mortar
       { x: 645, y: 440, slot: null, archetype: 'bastion', startTroops: 15 },
-      { x: 1015, y: 445, slot: null, archetype: 'prism', startTroops: 11 },
+      { x: 1015, y: 445, slot: null, archetype: 'mortar', startTroops: 13 },
       { x: 1220, y: 760, slot: null, archetype: 'forge', startTroops: 10 },
       { x: 385, y: 780, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 765, y: 195, slot: null, archetype: 'forge', startTroops: 10 },
@@ -561,12 +588,12 @@ export const MAPS = [
       { x: 800, y: 825, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
       { x: 190, y: 750, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
 
-      // Inner pocket bastions & angled prism ring
+      // Inner pocket bastions, prisms & central Mortar
       { x: 470, y: 315, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 1130, y: 315, slot: null, archetype: 'bastion', startTroops: 13 },
       { x: 1130, y: 645, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 470, y: 645, slot: null, archetype: 'bastion', startTroops: 13 },
-      { x: 800, y: 480, slot: null, archetype: 'bastion', startTroops: 15 },
+      { x: 800, y: 480, slot: null, archetype: 'mortar', startTroops: 14 },
       { x: 205, y: 480, slot: null, archetype: 'forge', startTroops: 10 },
     ],
     obstacles: [
@@ -593,9 +620,9 @@ export const MAPS = [
       { x: 645, y: 140, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
       { x: 955, y: 820, slot: null, spawnPool: true, archetype: 'forge', startTroops: 10 },
 
-      // Twin drifted central Bastions + flanking Prisms
+      // Twin drifted central Bastion + Mortar siege duo
       { x: 625, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
-      { x: 975, y: 480, slot: null, archetype: 'bastion', startTroops: 14 },
+      { x: 975, y: 480, slot: null, archetype: 'mortar', startTroops: 14 },
       { x: 345, y: 170, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 1255, y: 790, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 350, y: 770, slot: null, archetype: 'forge', startTroops: 10 },
@@ -652,7 +679,7 @@ export const MAPS = [
       { x: 515, y: 480, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 540, y: 160, slot: null, archetype: 'bastion', startTroops: 13 },
       { x: 540, y: 800, slot: null, archetype: 'bastion', startTroops: 13 },
-      { x: 800, y: 300, slot: null, archetype: 'forge', startTroops: 11 },
+      { x: 800, y: 300, slot: null, archetype: 'mortar', startTroops: 13 },
       { x: 800, y: 660, slot: null, archetype: 'forge', startTroops: 11 },
       { x: 1065, y: 160, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 1065, y: 800, slot: null, archetype: 'prism', startTroops: 11 },
@@ -711,7 +738,7 @@ export const MAPS = [
       { x: 190, y: 790, slot: null, archetype: 'forge', startTroops: 10 },
       { x: 595, y: 225, slot: null, archetype: 'bastion', startTroops: 13 },
       { x: 595, y: 735, slot: null, archetype: 'bastion', startTroops: 13 },
-      { x: 800, y: 480, slot: null, archetype: 'prism', startTroops: 12 },
+      { x: 800, y: 480, slot: null, archetype: 'mortar', startTroops: 14 },
       { x: 1005, y: 225, slot: null, archetype: 'forge', startTroops: 11 },
       { x: 1005, y: 735, slot: null, archetype: 'forge', startTroops: 11 },
       { x: 1410, y: 170, slot: null, archetype: 'forge', startTroops: 10 },
@@ -745,7 +772,7 @@ export const MAPS = [
       { x: 1395, y: 760, slot: null, archetype: 'forge', startTroops: 10 },
       { x: 1040, y: 820, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 560, y: 820, slot: null, archetype: 'prism', startTroops: 11 },
-      { x: 475, y: 480, slot: null, archetype: 'forge', startTroops: 11 },
+      { x: 475, y: 480, slot: null, archetype: 'mortar', startTroops: 13 },
       { x: 1125, y: 480, slot: null, archetype: 'forge', startTroops: 11 },
       { x: 800, y: 350, slot: null, archetype: 'bastion', startTroops: 14 },
       { x: 800, y: 610, slot: null, archetype: 'bastion', startTroops: 14 },
@@ -775,7 +802,7 @@ export const MAPS = [
       { x: 500, y: 265, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 500, y: 695, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 800, y: 145, slot: null, archetype: 'forge', startTroops: 10 },
-      { x: 800, y: 480, slot: null, archetype: 'bastion', startTroops: 15 },
+      { x: 800, y: 480, slot: null, archetype: 'mortar', startTroops: 15 },
       { x: 800, y: 815, slot: null, archetype: 'forge', startTroops: 10 },
       { x: 1100, y: 265, slot: null, archetype: 'prism', startTroops: 11 },
       { x: 1100, y: 695, slot: null, archetype: 'prism', startTroops: 11 },
@@ -1208,6 +1235,22 @@ export function generateRandomMap(
       archetype: arch,
       startTroops: troopsFor(arch, isCenter),
     });
+  }
+
+  // Promote the most central non-pool tower into a Mortar landmark in Chapter II & III
+  let bestMortarIdx = -1;
+  let bestCenterDist = Infinity;
+  for (let i = 0; i < towers.length; i++) {
+    if (towers[i].spawnPool) continue;
+    const d = Math.hypot(towers[i].x - W * 0.5, towers[i].y - H * 0.5);
+    if (d < bestCenterDist) {
+      bestCenterDist = d;
+      bestMortarIdx = i;
+    }
+  }
+  if (bestMortarIdx >= 0) {
+    towers[bestMortarIdx].archetype = 'mortar';
+    towers[bestMortarIdx].startTroops = 13;
   }
 
   // Chapter II: 2–3 asymmetric walls; Chapter III: 45% pure zero-wall blitz, 55% 4–5 wall maze

@@ -442,9 +442,20 @@
             </div>
           </div>
 
-          <!-- Compact Chapter I · II · III Switcher -->
-          <div id="chapter-picker" class="chapter-pills" role="tablist" aria-label="Select Chapter">
-            <!-- Populated dynamically from CHAPTERS -->
+          <!-- Compact Chapter I · II · III Switcher + Chapter Info Trigger -->
+          <div class="chapter-row">
+            <div id="chapter-picker" class="chapter-pills" role="tablist" aria-label="Select Chapter">
+              <!-- Populated dynamically from CHAPTERS -->
+            </div>
+            <button
+              id="btn-chapter-info"
+              class="chapter-info-btn"
+              type="button"
+              title="Chapter Rules & Landmarks"
+              aria-label="Chapter Rules"
+            >
+              i
+            </button>
           </div>
 
           <!-- Sleek Horizontal Snap-Scroll Arena Carousel (6 Handcrafted + Chapter Random Arena) -->
@@ -589,6 +600,28 @@
                   <strong>BASTION</strong>
                   <span class="v-tag">BLOCKS 1/3 HITS · HIGH MAX</span>
                   <span class="v-sub">Blocks every 3rd enemy hit (1/2 at T3) · Auto-spawns up to 65–130 troops</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1B. Chapter Landmarks (Neutral objectives unlocked in Chapter II+) -->
+            <div class="guide-section">
+              <div class="guide-sec-head">
+                <div class="guide-sec-label">CHAPTER LANDMARKS</div>
+                <span class="guide-equality-note">Special neutral towers introduced in Chapter II+ and usable in the Arena Builder.</span>
+              </div>
+              <div class="guide-cards-landmark">
+                <div class="v-card v-card-landmark">
+                  <svg class="v-card-landmark-svg" data-landmark="mortar" viewBox="0 0 64 64" aria-hidden="true">
+                    <polygon points="32,8 55,25 46,52 18,52 9,25" style="fill: var(--accent)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
+                    <circle cx="32" cy="33" r="11" fill="#070912" fill-opacity="0.82" style="stroke: var(--accent-hi)" stroke-width="1.5" />
+                    <text x="32" y="37" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" font-family="Space Grotesk, sans-serif">13</text>
+                  </svg>
+                  <div class="v-card-landmark-body">
+                    <strong>MORTAR <span class="v-landmark-ch">CH. II+</span></strong>
+                    <span class="v-tag">LOBS OVER WALLS</span>
+                    <span class="v-sub">Slower growth, but fires arcing shells straight over barrier walls every few seconds to chip nearby enemy garrisons (2–3 troops; never solo-captures).</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1391,6 +1424,7 @@
                 <button class="builder-seg-btn active" type="button" data-barch="forge" aria-pressed="true">● Forge</button>
                 <button class="builder-seg-btn" type="button" data-barch="prism" aria-pressed="false">▲ Prism</button>
                 <button class="builder-seg-btn" type="button" data-barch="bastion" aria-pressed="false">■ Bastion</button>
+                <button class="builder-seg-btn" type="button" data-barch="mortar" aria-pressed="false">⬠ Mortar</button>
               </div>
 
               <div class="builder-stepper" aria-label="Starting Troops">
@@ -1434,6 +1468,33 @@
             </div>
           </div>
         </footer>
+      </section>
+
+      <!-- Chapter Rules & New Landmark Briefing Modal -->
+      <section
+        id="screen-chapter-briefing"
+        class="glass-backdrop hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="chapter-briefing-title"
+      >
+        <div class="glass-modal chapter-briefing-modal">
+          <div class="modal-head">
+            <div>
+              <span id="chapter-briefing-badge" class="chapter-briefing-badge">CHAPTER II · TACTICIAN</span>
+              <h2 id="chapter-briefing-title" class="modal-title">Tagged Starts &amp; Mortar Siege</h2>
+            </div>
+            <button id="btn-close-chapter-briefing" class="icon-close-btn" type="button" aria-label="Close Chapter Briefing">
+              ✕
+            </button>
+          </div>
+          <ul id="chapter-briefing-list" class="chapter-briefing-list"></ul>
+          <div class="modal-actions">
+            <button id="btn-chapter-briefing-ok" class="play-cta modal-primary" type="button">
+              GOT IT
+            </button>
+          </div>
+        </div>
       </section>
 
       <!-- Non-intrusive PWA Update Ready Banner -->

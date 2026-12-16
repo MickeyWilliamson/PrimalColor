@@ -186,6 +186,47 @@ export const TOWER_ARCHETYPES = {
       { tier: 3, spawnInterval: 0.96, softCap: 130, shieldInterval: 2, upgradeCost: null },
     ],
   },
+  mortar: {
+    id: 'mortar',
+    label: 'Mortar',
+    roleTag: 'LOBS OVER WALLS',
+    shape: 'pentagon',
+    radius: 40,
+    launchSpeedMult: 1.0,
+    isLandmark: true,
+    tiers: [
+      {
+        tier: 1,
+        spawnInterval: 1.45,
+        softCap: 38,
+        shieldInterval: 6,
+        mortarRange: 560,
+        mortarCooldown: 5.6,
+        mortarDamage: 2,
+        upgradeCost: 15,
+      },
+      {
+        tier: 2,
+        spawnInterval: 1.15,
+        softCap: 54,
+        shieldInterval: 5,
+        mortarRange: 640,
+        mortarCooldown: 4.6,
+        mortarDamage: 2,
+        upgradeCost: 25,
+      },
+      {
+        tier: 3,
+        spawnInterval: 0.90,
+        softCap: 72,
+        shieldInterval: 5,
+        mortarRange: 720,
+        mortarCooldown: 3.8,
+        mortarDamage: 3,
+        upgradeCost: null,
+      },
+    ],
+  },
 };
 
 export function getTowerTierConfig(archetypeId, tier = 1) {
@@ -282,8 +323,9 @@ export const SIM_CONFIG = {
   zoneMaxActive: 4,
   zoneMinSpacing: 145,
 
-  // Prism Beam visual lifetime
+  // Prism Beam & Mortar visual lifetimes
   beamDuration: 0.28,
+  mortarFlightTime: 0.85,
 
   // Momentum & Prism Overdrive (identical across player & AI)
   momentumMax: 100,
@@ -389,8 +431,8 @@ export const AI_PERSONALITIES = {
     neutralBias: 0.95,
     reinforceThreshold: 44,
     threatReactChance: 0.45,
-    upgradeArchetypeBias: { prism: 1.45, forge: 1.0, bastion: 0.7 },
-    targetArchetypeBias: { prism: 1.28, forge: 1.05, bastion: 0.88 },
+    upgradeArchetypeBias: { prism: 1.45, mortar: 1.32, forge: 1.0, bastion: 0.7 },
+    targetArchetypeBias: { prism: 1.28, mortar: 1.32, forge: 1.05, bastion: 0.88 },
   },
   defensive: {
     id: 'defensive',
@@ -400,8 +442,8 @@ export const AI_PERSONALITIES = {
     neutralBias: 1.25,
     reinforceThreshold: 34,
     threatReactChance: 0.95,
-    upgradeArchetypeBias: { bastion: 1.55, forge: 1.15, prism: 0.85 },
-    targetArchetypeBias: { bastion: 1.25, forge: 1.05, prism: 1.0 },
+    upgradeArchetypeBias: { bastion: 1.55, mortar: 1.15, forge: 1.15, prism: 0.85 },
+    targetArchetypeBias: { bastion: 1.25, mortar: 1.22, forge: 1.05, prism: 1.0 },
   },
   balanced: {
     id: 'balanced',
@@ -411,7 +453,7 @@ export const AI_PERSONALITIES = {
     neutralBias: 1.15,
     reinforceThreshold: 38,
     threatReactChance: 0.72,
-    upgradeArchetypeBias: { forge: 1.2, prism: 1.15, bastion: 1.15 },
-    targetArchetypeBias: { prism: 1.15, bastion: 1.1, forge: 1.05 },
+    upgradeArchetypeBias: { mortar: 1.25, forge: 1.2, prism: 1.15, bastion: 1.15 },
+    targetArchetypeBias: { mortar: 1.22, prism: 1.15, bastion: 1.1, forge: 1.05 },
   },
 };

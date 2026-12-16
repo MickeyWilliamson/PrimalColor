@@ -217,6 +217,13 @@ const btnFeedbackAnother = document.getElementById('btn-feedback-another');
 const colorPickerEl = document.getElementById('color-picker');
 const modePickerEl = document.getElementById('mode-picker');
 const chapterPickerEl = document.getElementById('chapter-picker');
+const btnChapterInfo = document.getElementById('btn-chapter-info');
+const screenChapterBriefingEl = document.getElementById('screen-chapter-briefing');
+const chapterBriefingBadgeEl = document.getElementById('chapter-briefing-badge');
+const chapterBriefingTitleEl = document.getElementById('chapter-briefing-title');
+const chapterBriefingListEl = document.getElementById('chapter-briefing-list');
+const btnCloseChapterBriefing = document.getElementById('btn-close-chapter-briefing');
+const btnChapterBriefingOk = document.getElementById('btn-chapter-briefing-ok');
 const mapPickerEl = document.getElementById('map-picker');
 const difficultyPickerEl = document.getElementById('difficulty-picker');
 const themePickerEl = document.getElementById('theme-picker');
@@ -457,6 +464,16 @@ function renderArenaMiniSvg(mapDef, slotColors) {
         const y = Number(cy);
         return `${ringSvg}<rect x="${(x - r * 0.92).toFixed(1)}" y="${(y - r * 0.92).toFixed(1)}" width="${(r * 1.84).toFixed(1)}" height="${(r * 1.84).toFixed(1)}" rx="1.6" fill="${fill}" />`;
       }
+      if (arch === 'mortar') {
+        const x = Number(cx);
+        const y = Number(cy);
+        const pr = r * 1.16;
+        const pts = Array.from({ length: 5 }, (_, k) => {
+          const a = -Math.PI * 0.5 + (k * Math.PI * 2) / 5;
+          return `${(x + Math.cos(a) * pr).toFixed(1)},${(y + Math.sin(a) * pr).toFixed(1)}`;
+        }).join(' ');
+        return `${ringSvg}<polygon points="${pts}" fill="${fill}" />`;
+      }
       return `${ringSvg}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" />`;
     })
     .join('');
@@ -480,6 +497,73 @@ function ensureValidChapterSelection(progress = loadProgress()) {
   }
   return { unlockMap, activeChapter, chapterMaps };
 }
+
+const CHAPTER_BRIEFINGS_KEY = 'primal_color_chapter_briefings_v1';
+
+function loadSeenBriefings() {
+  try {
+    const raw = localStorage.getItem(CHAPTER_BRIEFINGS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function markBriefingSeen(chapterId) {
+  try {
+    const seen = loadSeenBriefings();
+    seen[chapterId] = true;
+    localStorage.setItem(CHAPTER_BRIEFINGS_KEY, JSON.stringify(seen));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function openChapterBriefing(chapterId = state.chapterId) {
+  if (!screenChapterBriefingEl) return;
+  const ch = getChapterById(chapterId);
+  const b = ch?.briefing;
+  if (!b) return;
+  if (chapterBriefingBadgeEl) chapterBriefingBadgeEl.textContent = b.badge;
+  if (chapterBriefingTitleEl) chapterBriefingTitleEl.textContent = b.headline;
+  if (chapterBriefingListEl) {
+    chapterBriefingListEl.innerHTML = '';
+    for (const line of b.bullets || []) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      chapterBriefingListEl.appendChild(li);
+    }
+  }
+  markBriefingSeen(ch.id);
+  screenChapterBriefingEl.classList.remove('hidden');
+}
+
+function closeChapterBriefing() {
+  if (!screenChapterBriefingEl || screenChapterBriefingEl.classList.contains('hidden')) return;
+  audio.playUiClick();
+  screenChapterBriefingEl.classList.add('hidden');
+}
+
+function maybeShowChapterBriefing(chapterId) {
+  if (chapterId === 'chapter_1') return;
+  const seen = loadSeenBriefings();
+  if (!seen[chapterId]) {
+    openChapterBriefing(chapterId);
+  }
+}
+
+if (btnChapterInfo) {
+  btnChapterInfo.addEventListener('click', () => {
+    audio.unlock();
+    audio.playUiClick();
+    openChapterBriefing(state.chapterId);
+  });
+}
+btnCloseChapterBriefing?.addEventListener('click', closeChapterBriefing);
+btnChapterBriefingOk?.addEventListener('click', closeChapterBriefing);
+screenChapterBriefingEl?.addEventListener('click', (e) => {
+  if (e.target === screenChapterBriefingEl) closeChapterBriefing();
+});
 
 function buildChapterPicker(progress = loadProgress()) {
   if (!chapterPickerEl) return;
@@ -541,6 +625,7 @@ function buildChapterPicker(progress = loadProgress()) {
       state.isDailyMatch = false;
       buildMapPicker();
       if (mapPickerEl) mapPickerEl.scrollLeft = 0;
+      maybeShowChapterBriefing(ch.id);
     });
 
     chapterPickerEl.appendChild(btn);
@@ -1840,6 +1925,9 @@ function handleMatchEvents(events) {
     const ev = events[i];
     if (ev.type === 'clash') {
       state.combatHeat = Math.min(1, state.combatHeat + 0.035);
+    } else if (ev.type === 'mortar_hit') {
+      state.combatHeat = Math.min(1, state.combatHeat + 0.09);
+      renderer.addShake(ev.owner === state.playerFaction || ev.targetOwner === state.playerFaction ? 0.16 : 0.08);
     } else if (ev.type === 'capture') {
       state.combatHeat = Math.min(1, state.combatHeat + 0.22);
       renderer.addShake(ev.newOwner === state.playerFaction ? 0.36 : 0.18);

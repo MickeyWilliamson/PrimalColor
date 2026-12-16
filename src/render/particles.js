@@ -95,6 +95,12 @@ export class ParticleSystem {
           this.spawnBeamImpact(ev.toX, ev.toY, ev.color || COLORS.white, ev.mixColor || COLORS.white);
           break;
         }
+        case 'mortar_hit': {
+          this.spawnBeamImpact(ev.x, ev.y, ev.color || COLORS.white, ev.mixColor || COLORS.white);
+          this.spawnClash(ev.x, ev.y, ev.mixColor || ev.color || COLORS.white, false);
+          this.spawnFloorDecal(ev.x, ev.y, ev.mixColor || ev.color || COLORS.white, 30, 0.2);
+          break;
+        }
         case 'zone_spawn': {
           const info = ZONE_CALLOUTS[ev.zoneType || ev.colorType] || {
             label: 'RESONANCE!',

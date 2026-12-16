@@ -798,6 +798,34 @@ export class SynthAudio {
     });
   }
 
+  playMortarLaunch(x = null, arenaWidth = 1600) {
+    const pan = this._panFromX(x, arenaWidth);
+    this._voice({
+      freq: 195,
+      freqEnd: 74,
+      duration: 0.14,
+      type: 'triangle',
+      gain: 0.12,
+      pan,
+      filterFreq: 680,
+      sendWet: 0.22,
+    });
+  }
+
+  playMortarHit(x = null, arenaWidth = 1600) {
+    const pan = this._panFromX(x, arenaWidth);
+    this._voice({
+      freq: 290,
+      freqEnd: 68,
+      duration: 0.18,
+      type: 'sawtooth',
+      gain: 0.11,
+      pan,
+      filterFreq: 920,
+      sendWet: 0.32,
+    });
+  }
+
   playCapture(isPlayer, x = null, arenaWidth = 1600) {
     const pan = this._panFromX(x, arenaWidth);
     if (isPlayer) {
@@ -1045,6 +1073,10 @@ export class SynthAudio {
         this.playShield(ev.x, arenaWidth);
       } else if (ev.type === 'beam') {
         this.playBeam(ev.toX, arenaWidth);
+      } else if (ev.type === 'mortar_launch') {
+        this.playMortarLaunch(ev.fromX, arenaWidth);
+      } else if (ev.type === 'mortar_hit') {
+        this.playMortarHit(ev.x, arenaWidth);
       } else if (ev.type === 'capture') {
         this.playCapture(ev.newOwner === playerFaction, ev.x, arenaWidth);
       } else if (ev.type === 'upgrade') {
