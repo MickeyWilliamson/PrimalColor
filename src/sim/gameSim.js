@@ -248,6 +248,7 @@ export class GameSim {
         rallyTimer: 0,
         beamCooldownTimer: 0,
         mortarCooldownTimer: archetype === 'mortar' ? 2.2 : 0,
+        lastMortarTargetId: null,
         defenseHitCounter: 0,
         shieldFlash: 0,
         captureFlash: 0,
@@ -992,10 +993,9 @@ export class GameSim {
       if (tower.mortarCooldownTimer > 0) continue;
 
       const rangeSq = tierCfg.mortarRange * tierCfg.mortarRange;
-      let bestTarget = null;
-      let bestDistSq = rangeSq;
+      const eligible = [];
 
-      // Prefer nearest enemy tower in range with > 1 defender so shells always deal value
+      // Collect all non-neutral enemy towers in range with > 1 defender
       for (let j = 0; j < this.towers.length; j++) {
         const cand = this.towers[j];
         if (cand.owner === 'neutral' || cand.owner === tower.owner) continue;
@@ -1003,14 +1003,35 @@ export class GameSim {
         const dx = cand.x - tower.x;
         const dy = cand.y - tower.y;
         const dSq = dx * dx + dy * dy;
-        if (dSq <= bestDistSq) {
-          bestDistSq = dSq;
-          bestTarget = cand;
+        if (dSq <= rangeSq) {
+          eligible.push({ tower: cand, dSq });
         }
       }
 
+      // Rotate away from last hit target whenever 2+ enemy towers are in range
+      const pool =
+        eligible.length > 1
+          ? eligible.filter((entry) => entry.tower.id !== tower.lastMortarTargetId)
+          : eligible;
+
+      // Pick highest-garrison enemy tower (anti-turtle pressure), tie-breaking by nearest distance
+      let bestEntry = null;
+      for (let k = 0; k < pool.length; k++) {
+        const entry = pool[k];
+        if (
+          !bestEntry ||
+          entry.tower.garrison > bestEntry.tower.garrison ||
+          (entry.tower.garrison === bestEntry.tower.garrison && entry.dSq < bestEntry.dSq)
+        ) {
+          bestEntry = entry;
+        }
+      }
+
+      const bestTarget = bestEntry ? bestEntry.tower : null;
+
       if (bestTarget) {
         tower.mortarCooldownTimer = tierCfg.mortarCooldown;
+        tower.lastMortarTargetId = bestTarget.id;
         tower.hitRecoil = Math.min(1, tower.hitRecoil + 0.35);
         const color = COLORS[tower.owner] || COLORS.white;
 
@@ -1357,6 +1378,7 @@ export class GameSim {
           tower.rallyTimer = 0;
           tower.beamCooldownTimer = 0;
           tower.mortarCooldownTimer = tower.archetype === 'mortar' ? 2.2 : 0;
+          tower.lastMortarTargetId = null;
           tower.defenseHitCounter = 0;
           tower.spawnTimer = 0;
           tower.captureFlash = 1.0;

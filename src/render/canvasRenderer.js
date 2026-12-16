@@ -16,6 +16,7 @@ import {
   SIM_CONFIG,
   TOWER_ARCHETYPES,
   getMixColor,
+  getTowerTierConfig,
 } from '../config.js';
 import { getRallyCancelPos, getUpgradePillPos } from '../input/pointerController.js';
 
@@ -42,6 +43,7 @@ const ARCHETYPE_ROLE_FALLBACKS = {
   forge: 'BALANCED',
   prism: 'LASER · +18% SPD',
   bastion: 'BLOCKS 1/3 HITS · HIGH MAX',
+  mortar: 'LOBS OVER WALLS',
 };
 
 // Strict primary + white palette for decorative background patterns
@@ -2810,6 +2812,8 @@ export class CanvasRenderer {
       roleSummary = `BLOCKS 1/${sh} HITS · MAX ${cap}`;
     } else if (archId === 'prism') {
       roleSummary = `LASER +18% SPD · MAX ${cap}`;
+    } else if (archId === 'mortar') {
+      roleSummary = `LOBS OVER WALLS · MAX ${cap}`;
     } else {
       roleSummary = `BALANCED · MAX ${cap}`;
     }
