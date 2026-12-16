@@ -4,14 +4,9 @@ Proposed PR boundaries within [the four waves](ROADMAP.md). Start with one indep
 
 ## Wave 1A Mobile menu review
 
-**Decision to make** — How much background motion works on smaller screens? The current battle works reasonably well on a large monitor. Keep it as the desktop baseline. No removal or default change is approved.
+The selected direction in [PR #35](https://github.com/MickeyWilliamson/PrimalColor/pull/35) uses Twist and the same responsive orbit on desktop and mobile. Setup sits beside the title in short landscape layouts. Normal and Vibrant animate, Minimal and Blank use unpatterned static lettering, and reduced motion holds the orbit still. The ordinary URL opens this design without a running AI match or review controls.
 
-1. Capture the existing menu on large desktop, portrait phone and landscape phone. Identify where troops, flashes or motion distract from controls or the title.
-2. Compare the current phone menu with quieter motion and the themed backdrop alone. Treat these as options for review. Preserve room for title art and chapter controls.
-3. Check Blank, Minimal, Normal and Vibrant in light and dark mode. Compare label contrast, tap targets, crowding and responsiveness. Record device or emulator and viewport.
-4. Bring the comparison to the owner before choosing defaults. If a change is selected, verify cold start, return from Bootcamp or a match, Settings, room invites and actual match audio and simulation.
-
-Keep chapter controls, art and difficulty changes separate.
+Verify a cold start and a return from Bootcamp or a real match. Check arena scrolling, the Grid guide, the red close buttons, Settings after rotation and the six-cell Tape timer. Compare both themes and all four backgrounds. Verify a room invite, solo offline reload, input and audio on physical devices. See [Testing](TESTING.md). Chapter selection, unlock rules and difficulty changes belong to later slices.
 
 ## Remaining Wave 1 proposals
 

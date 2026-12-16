@@ -1,6 +1,9 @@
 # Primal Color changes
 
 ## Unreleased
+- Replace the title battle with a Cut Paper menu. Twist uses patterned lettering and a layered orbit on Normal and Vibrant, or a solid static title on Minimal and Blank. Reduced motion freezes the orbit.
+- Carry the paper styling into Settings, the Field Guide, Bootcamp and the match controls. Use yellow scroll handles where content overflows.
+- Give towers distinct printed patterns and a six-cell production timer. Keep troop dots, glow, capture rules, balance and arena geometry unchanged.
 - Added contributor guidance and a playtest process.
 - Fit the tutorial camera below the instruction card and correct the six-step counter.
 - Keep normal tower size during training. Replace the touch overlay with browser checks and GitHub screenshots.

@@ -36,6 +36,8 @@ import {
 import { TUTORIAL_MAP, TutorialDirector, createTrainingMap } from './sim/tutorial.js';
 import { PointerController } from './input/pointerController.js';
 import { ParticleSystem } from './render/particles.js';
+import { createTitleOrbit } from './render/titleOrbit.js';
+import { setupPaperUI } from './render/paperUI.js';
 import { CanvasRenderer } from './render/canvasRenderer.js';
 import { SynthAudio } from './audio/synthAudio.js';
 import { MultiplayerSession } from './net/mpSession.js';
@@ -83,7 +85,6 @@ const state = {
   lastFrameTime: 0,
   toastTimer: null,
   combatHeat: 0,
-  attractResetTimer: 0,
   fireworkTimer: 0,
   hintDismissed: false,
 };
@@ -251,6 +252,9 @@ const cpuRevealEl = document.getElementById('cpu-reveal');
 // Core Engine Systems
 const particles = new ParticleSystem();
 const renderer = new CanvasRenderer(canvas, particles);
+const titleHero = screenStartEl.querySelector('.title-hero');
+const drawTitle = createTitleOrbit(titleHero);
+setupPaperUI(renderer);
 renderer.tutorialCard = tutorialHudEl;
 renderer.tutorialControls = ratioPickerEl;
 
@@ -470,7 +474,6 @@ function buildMapPicker() {
       state.mapId = rawMap.id;
       state.isDailyMatch = false;
       updateMapSelectionUI();
-      createAttractSim();
       btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     });
     mapPickerEl.appendChild(btn);
@@ -503,7 +506,6 @@ function buildMapPicker() {
       updateMapSelectionUI();
     }
     state.isDailyMatch = false;
-    createAttractSim();
     const activeCard = mapPickerEl.querySelector('.arena-card[data-map-id="random"]');
     activeCard?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
@@ -585,50 +587,13 @@ function updateMuteUI() {
   btnTitleMute.classList.toggle('muted', audio.muted);
 }
 
-/**
- * Spawns a REAL live AI-vs-AI skirmish behind the Title Screen so the arena
- * fills 100% of the screen with glowing comet streams, clashes & Resonance Pools!
- */
-function createAttractSim() {
+// A menu needs only the backdrop and the title canvas, never a match.
+function resetMenuScene() {
   particles.clear();
   renderer.clearTransientVisuals();
-  renderer.randomizeBackdrop();
   renderer.setMode('start');
-  state.attractResetTimer = 0;
-
-  const fixedDt = SIM_CONFIG.fixedDt || 1 / 60;
-  const minWarmup = 260;
-  const maxWarmup = 540;
-  const particleStart = 180;
-
-  const sim = new GameSim({
-    playerFaction: state.playerFaction,
-    mapId: state.mapId,
-    mode: state.matchMode,
-    seed: state.mapId === 'random' ? state.randomSeed : null,
-    difficulty: 'hard',
-    aiControlsPlayer: true,
-    layout: renderer.getDesiredLayout(),
-  });
-
-  for (let t = 0; t < maxWarmup; t++) {
-    if (sim.status !== 'playing') break;
-    sim.step(fixedDt);
-    const events = sim.drainEvents();
-    if (t >= particleStart) {
-      if (events.length > 0) particles.ingestEvents(events, null);
-      particles.step(fixedDt);
-    }
-    if (t >= minWarmup && t % 15 === 0) {
-      let inTransit = 0;
-      for (let i = 0; i < sim.troops.length; i++) {
-        if (sim.troops[i].alive && sim.troops[i].state === 'transit') inTransit++;
-      }
-      if (inTransit >= 14) break;
-    }
-  }
-
-  state.sim = sim;
+  state.sim = null;
+  state.accumulator = 0;
 }
 
 function updateTutorialCtaUI() {
@@ -1105,7 +1070,7 @@ function openStartScreen() {
   updateDailyCtaUI();
   updateModeSelectionUI();
   buildMapPicker();
-  createAttractSim();
+  resetMenuScene();
   renderer.resize();
 }
 
@@ -1728,7 +1693,6 @@ colorPickerEl.querySelectorAll('.faction-orb').forEach((btn) => {
     audio.playOrbSelect(state.playerFaction);
     updateColorSelectionUI();
     buildMapPicker();
-    createAttractSim();
   });
 });
 
@@ -1741,7 +1705,6 @@ if (modePickerEl) {
       state.isDailyMatch = false;
       updateModeSelectionUI();
       buildMapPicker();
-      createAttractSim();
     });
   });
 }
@@ -2441,28 +2404,6 @@ function frame(now) {
       }
       syncHud();
     }
-  } else if (state.screen === 'start' && state.sim) {
-    // Live full-bleed AI skirmish behind Title Screen
-    if (state.sim.status === 'playing') {
-      state.accumulator += rawDt;
-      const fixedDt = SIM_CONFIG.fixedDt || 1 / 60;
-      let substeps = 0;
-      while (state.accumulator >= fixedDt && substeps < 3) {
-        state.sim.step(fixedDt);
-        state.accumulator -= fixedDt;
-        substeps++;
-        const events = state.sim.drainEvents();
-        if (events.length > 0) {
-          particles.ingestEvents(events, null);
-        }
-      }
-    } else {
-      state.attractResetTimer += rawDt;
-      if (state.attractResetTimer > 2.2) {
-        createAttractSim();
-      }
-    }
-    particles.step(rawDt);
   } else if (state.screen === 'gameover' || state.screen === 'tutorial_done') {
     particles.step(rawDt);
     if (state.screen === 'tutorial_done' || state.sim?.status === 'victory') {
@@ -2489,6 +2430,7 @@ function frame(now) {
     tutorialState: state.isTutorial && state.screen === 'playing' ? state.tutorialState : null,
     introCountdown: state.screen === 'playing' ? state.introCountdown : 0,
   });
+  if (state.screen === 'start') drawTitle(renderer);
   requestAnimationFrame(frame);
 }
 
@@ -2612,6 +2554,7 @@ const mpSession = new MultiplayerSession({
         screenGameoverEl.classList.add('hidden');
         state.screen = 'start';
         screenStartEl.classList.remove('hidden');
+        resetMenuScene();
       }
     }
   },
@@ -2627,7 +2570,7 @@ const mpSession = new MultiplayerSession({
     screenStartEl.classList.remove('hidden');
     if (screenMultiplayerEl) screenMultiplayerEl.classList.remove('hidden');
     if (mpSession.roomState) renderMpLobby(mpSession.roomState);
-    createAttractSim();
+    resetMenuScene();
   },
   onJoinRejected: (reason) => {
     showMpEntryView(reason, true);
@@ -3308,6 +3251,11 @@ async function loadCustomBrandAssets() {
       ? file
       : `${base}${file}`;
 
+  const useCustomArt = () => {
+    titleHero.classList.remove('orbit-ready');
+    titleHero.classList.add('custom-brand');
+  };
+
   if (typeof manifest.titleWordmark === 'string' && manifest.titleWordmark.trim()) {
     const titleEl = document.getElementById('game-title');
     if (titleEl) {
@@ -3316,6 +3264,7 @@ async function loadCustomBrandAssets() {
       img.alt = 'PRIMAL COLOR';
       img.decoding = 'async';
       img.onload = () => {
+        useCustomArt();
         titleEl.textContent = '';
         titleEl.classList.add('has-custom-wordmark');
         titleEl.appendChild(img);
@@ -3332,6 +3281,7 @@ async function loadCustomBrandAssets() {
       img.alt = '';
       img.decoding = 'async';
       img.onload = () => {
+        useCustomArt();
         emblemWrap.classList.add('has-custom-emblem');
         emblemWrap.appendChild(img);
       };
@@ -3399,7 +3349,7 @@ updateColorSelectionUI();
 updateDifficultySelectionUI();
 updateRatioUI();
 updateRallyUI();
-createAttractSim();
+resetMenuScene();
 audio.setMenuAmbientActive(true);
 renderer.resize();
 requestAnimationFrame(frame);

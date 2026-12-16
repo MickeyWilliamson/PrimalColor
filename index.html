@@ -48,8 +48,9 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="paper.css" />
   </head>
-  <body>
+  <body class="cut-paper">
     <div id="app" class="app-shell">
       <!-- True Full-Screen Edge-to-Edge Canvas (always 100vw x 100dvh) -->
       <canvas id="game-canvas" aria-label="Primal Color Arena"></canvas>
@@ -247,7 +248,7 @@
         </div>
       </div>
 
-      <!-- Real Video Game Title Screen Floating Over Live 1v1v1 AI Skirmish -->
+      <!-- Title screen and match setup -->
       <section
         id="screen-start"
         class="title-screen"
@@ -341,6 +342,7 @@
         </div>
 
         <div class="title-hero">
+          <canvas aria-hidden="true"></canvas>
           <div class="prism-emblem" aria-hidden="true">
             <svg viewBox="0 0 110 110" class="emblem-svg">
               <defs>
@@ -530,7 +532,7 @@
           <div class="modal-header">
             <div class="guide-title-group">
               <span class="guide-badge">FIELD GUIDE</span>
-              <h2 id="guide-title">PRIMAL COLOR</h2>
+              <h2 id="guide-title">FIELD GUIDE</h2>
             </div>
             <button id="btn-close-guide" class="icon-glass-btn icon-close-btn" type="button" aria-label="Close Field Guide">
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">

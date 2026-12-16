@@ -19,6 +19,8 @@ import {
 } from '../config.js';
 import { getRallyCancelPos, getUpgradePillPos } from '../input/pointerController.js';
 
+import { paintTower, drawSpawnTicker } from './towerArt.js';
+
 const FALLBACK_RAMPS = {
   red: { core: '#FF3347', hi: '#FF8A95', deep: '#9E0B22', glow: 'rgba(255, 51, 71, 0.44)' },
   yellow: { core: '#FFD91A', hi: '#FFF5A8', deep: '#A67C00', glow: 'rgba(255, 217, 26, 0.40)' },
@@ -357,14 +359,15 @@ export class CanvasRenderer {
       const canvasTop = this.canvas.getBoundingClientRect().top;
       const top = card.offsetTop + card.offsetHeight - canvasTop;
       const controls = this.tutorialControls?.getBoundingClientRect();
-      const bottom = controls?.height ? controls.top - canvasTop - 6 : this.height - safeBottom;
+      const bottom = controls?.height ? controls.top - canvasTop - (viewportPortrait ? 6 : 0) : this.height - safeBottom;
       // Use the same short-edge scale across rotations. Reserve room for
       // the full troop orbit on both sides, including Safari's safe areas.
       const shortEdge = Math.min(this.width, this.height);
       if (shortEdge <= 520) {
         const rows = this.tutorialTowers.map(t => viewportPortrait ? t.x : t.y);
         const span = Math.max(...rows) - Math.min(...rows);
-        const fit = (bottom - top - 20) / (span + 2 * 82);
+        // The compact landscape strip needs equal clearance above and below.
+        const fit = (bottom - top - (viewportPortrait ? 20 : 14)) / (span + 2 * 82);
         this.scale = Math.min((shortEdge - 12) / 960, Math.max(0.1, fit));
       }
       const points = this.tutorialTowers.map(t => this.worldToScreen(t.x, t.y));
@@ -1748,80 +1751,11 @@ export class CanvasRenderer {
         }
       }
 
-      // 5E. Liquid radial spawn progress arc (with bright leading spark dot)
+      // 5E. Patterned face. The spring moves the body, not its progress bar.
       const softCap = t.softCap || SIM_CONFIG.softSpawnCap || 50;
-      const spawnInt = t.spawnInterval || SIM_CONFIG.spawnInterval || 1.25;
-      if (t.owner !== 'neutral' && t.garrison < softCap) {
-        const progress = Math.max(0, Math.min(1, (t.spawnTimer || 0) / spawnInt));
-        const arcR = baseR * tierScale + 4.5;
-        const startA = -Math.PI * 0.5;
-        const endA = startA + progress * Math.PI * 2;
-
-        ctx.save();
-        ctx.globalAlpha = 0.72;
-        ctx.strokeStyle = ramp.hi;
-        ctx.lineWidth = 2.8;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(0, 0, arcR, startA, endA);
-        ctx.stroke();
-
-        // Bright leading spark dot
-        if (progress > 0.03) {
-          ctx.fillStyle = COLORS.white;
-          ctx.beginPath();
-          ctx.arc(Math.cos(endA) * arcR, Math.sin(endA) * arcR, 2.4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      // 5F. Sculpted Tower Body (with spring squash & stretch)
       ctx.save();
       ctx.scale(scaleX, scaleY);
-
-      // Soft dark elevation drop shadow
-      ctx.save();
-      ctx.translate(0, 6);
-      this._traceArchetypePath(ctx, archetype, baseR);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
-      ctx.fill();
-      ctx.restore();
-
-      // Multi-stop luminous radial body fill
-      this._traceArchetypePath(ctx, archetype, baseR);
-      const bodyGrad = ctx.createRadialGradient(-baseR * 0.28, -baseR * 0.3, baseR * 0.1, 0, 0, baseR * 1.2);
-      bodyGrad.addColorStop(0, ramp.hi);
-      bodyGrad.addColorStop(0.45, ramp.core);
-      bodyGrad.addColorStop(1, ramp.deep);
-      ctx.fillStyle = bodyGrad;
-      ctx.globalAlpha = 1;
-      ctx.fill();
-
-      // Subtle inner architectural bevel line (archetype identity)
-      ctx.save();
-      this._traceArchetypePath(ctx, archetype, baseR * 0.76);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-
-      // Bastion corner studs or Prism turret reticle detail
-      if (archetype === 'bastion') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-        const off = baseR * 0.62;
-        for (const [bx, by] of [[-off, -off], [off, -off], [off, off], [-off, off]]) {
-          ctx.beginPath();
-          ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (archetype === 'prism') {
-        // Subtle glowing crystal apex tick
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-        ctx.beginPath();
-        ctx.arc(0, -baseR * 0.86, 2.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      paintTower(this, ctx, archetype, baseR, ramp);
 
       // Live secondary-color liquid capture / siege fill inside silhouette
       if (t.contestAmount > 0.02 && t.contestColor) {
@@ -1844,25 +1778,9 @@ export class CanvasRenderer {
         ctx.globalAlpha = Math.min(1, 0.45 + flash * 0.55);
         ctx.lineWidth = 4.5;
         ctx.stroke();
-      } else if (this.theme === 'light') {
-        ctx.strokeStyle =
-          t.owner === sim.playerFaction
-            ? 'rgba(15, 23, 42, 0.92)'
-            : t.owner === 'yellow'
-              ? 'rgba(110, 78, 0, 0.84)'
-              : t.owner === 'neutral'
-                ? 'rgba(15, 23, 42, 0.42)'
-                : 'rgba(15, 23, 42, 0.56)';
-        ctx.lineWidth = t.owner === sim.playerFaction ? 3.1 : 2.2;
-        ctx.stroke();
-      } else {
-        ctx.strokeStyle =
-          t.owner === sim.playerFaction
-            ? 'rgba(255, 255, 255, 0.92)'
-            : t.owner === 'neutral'
-              ? 'rgba(210, 224, 250, 0.42)'
-              : 'rgba(255, 255, 255, 0.32)';
-        ctx.lineWidth = t.owner === sim.playerFaction ? 2.8 : 2.0;
+      } else if (t.owner === sim.playerFaction) {
+        ctx.strokeStyle = this.theme === 'light' ? '#080f22' : '#fffdf4';
+        ctx.lineWidth = 2.3;
         ctx.stroke();
       }
 
@@ -1956,6 +1874,12 @@ export class CanvasRenderer {
       }
 
       ctx.restore(); // end squash/stretch scale
+
+      if (t.owner !== 'neutral' && t.garrison < softCap) {
+        const interval = t.spawnInterval || SIM_CONFIG.spawnInterval || 1.25;
+        const progress = Math.max(0, Math.min(1, (t.spawnTimer || 0) / interval));
+        drawSpawnTicker(ctx, baseR * tierScale, progress);
+      }
 
       // 5H. Visible MAX pill at lower rim when tower reaches its auto-spawn troop cap
       if (t.owner !== 'neutral' && t.garrison >= softCap) {

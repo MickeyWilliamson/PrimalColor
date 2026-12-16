@@ -4,12 +4,18 @@
  * so the game installs cleanly on mobile and plays offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-22';
+const CACHE_NAME = 'primal-color-v3-32';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './paper.css',
+  './src/render/paperUI.js',
+  './src/render/titleOrbit.js',
+  './src/render/towerArt.js',
+  './assets/brand/twist-pattern.svg',
+  './assets/brand/twist-solid.svg',
   './manifest.webmanifest',
   './assets/audio/manifest.json',
   './assets/brand/manifest.json',
