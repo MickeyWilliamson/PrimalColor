@@ -291,7 +291,7 @@ export function normalizeCustomMap(raw) {
     spawnMode,
     isCustom: true,
     subtitle: `${towers.length} Towers · ${obstacles.length} ${obstacles.length === 1 ? 'Wall' : 'Walls'}`,
-    difficultyTag: spawnMode === 'pool' ? 'Pool' : spawnMode === 'random' ? 'Random' : 'Custom',
+    difficultyTag: spawnMode === 'pool' ? 'Tagged' : spawnMode === 'random' ? 'Random' : 'Custom',
     parTimeSec: Math.max(90, Math.min(300, Math.round(Number(raw?.parTimeSec) || 170))),
     arenaWidth: BUILDER_LIMITS.arenaWidth,
     arenaHeight: BUILDER_LIMITS.arenaHeight,
@@ -488,9 +488,9 @@ export function validateCustomMap(raw) {
   } else if (map.spawnMode === 'pool') {
     const poolCount = map.towers.filter((t) => t.spawnPool).length;
     if (poolCount < 3) {
-      errors.push(`Pool spawn mode needs at least 3 Spawn Pool towers (currently ${poolCount}).`);
+      errors.push(`Tagged spawn mode needs at least 3 Tagged Start towers (currently ${poolCount}).`);
     } else if (poolCount === 3) {
-      warnings.push('Tip: Tag 4–6 Spawn Pool towers for stronger start variety.');
+      warnings.push('Tip: Tag 4–6 Start towers for stronger start variety.');
     }
   } else if (map.spawnMode === 'random') {
     if (map.towers.length >= minTowers && map.towers.length < 6) {

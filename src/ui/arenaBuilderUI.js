@@ -827,7 +827,7 @@ export class ArenaBuilderUI {
         const isPool = selTower ? Boolean(selTower.spawnPool) : Boolean(this.placeAsPool);
         this.btnPoolToggle.classList.toggle('active', isPool);
         this.btnPoolToggle.setAttribute('aria-pressed', String(isPool));
-        this.btnPoolToggle.textContent = isPool ? 'POOL: ON' : 'POOL: OFF';
+        this.btnPoolToggle.textContent = isPool ? 'TAGGED: ON' : 'TAGGED: OFF';
       }
 
       this.btnDeleteSelectedTower?.classList.toggle('hidden', !selTower);
