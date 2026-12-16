@@ -65,6 +65,20 @@ test('Cut Paper interface choices carry through the guide, Bootcamp and a match'
   expect(errors).toEqual([]);
 });
 
+// Include several glyphs and partially covered pixels. Fine strokes often
+// have no solid black center at 1x, especially after the lettering rotates.
+function titleInk(page) {
+  return page.locator('#screen-start .art-review canvas').evaluate(canvas => {
+    const w = canvas.width, h = canvas.height;
+    const data = canvas.getContext('2d').getImageData(w*.24,h*.36,w*.52,h*.28).data;
+    let count = 0;
+    for (let i=0; i<data.length; i+=4) {
+      if (data[i+3] === 255 && data[i] < 110 && data[i+1] < 110 && data[i+2] < 130) count++;
+    }
+    return count;
+  });
+}
+
 test('focused Collage keeps its title and panel choices with custom scrollbars', async ({page}, info) => {
   test.setTimeout(60000);
   const errors = [];
@@ -73,14 +87,7 @@ test('focused Collage keeps its title and panel choices with custom scrollbars',
   await page.goto('/?menu=collage&logo=solid');
   const button = name => page.getByRole('button',{name,exact:true});
   const shot = label => page.screenshot({path:info.outputPath(label+'.png')});
-  const title = page.locator('#screen-start .art-review canvas');
-  const pixels = () => title.evaluate(canvas => {
-    const w = canvas.width, h = canvas.height;
-    const a = canvas.getContext('2d').getImageData(w*.35,h*.4,w*.3,h*.2).data;
-    let n = 0;
-    for (let i=0; i<a.length; i+=4) if (a[i+3]===255 && a[i]<30 && a[i+1]<35) n++;
-    return n;
-  });
+  const pixels = () => titleInk(page);
   await expect(button('Solid')).toHaveAttribute('aria-pressed','true');
   await expect.poll(pixels).toBeGreaterThan(10);
   await shot('solid');
@@ -167,13 +174,7 @@ test('Collage adapts letter texture and paper scrollbars to content and preferen
   await button('Close').tap();
   await page.reload();
   await expect(button('Lift')).toHaveAttribute('aria-pressed','true');
-  const ink = () => page.locator('.art-review canvas').evaluate(canvas => {
-    const w = canvas.width, h = canvas.height;
-    const data = canvas.getContext('2d').getImageData(w*.35,h*.4,w*.3,h*.2).data;
-    let n = 0;
-    for(let i=0;i<data.length;i+=4) if(data[i+3]===255 && data[i]<30 && data[i+1]<35) n++;
-    return n;
-  });
+  const ink = () => titleInk(page);
   await expect.poll(ink).toBeGreaterThan(10);
   const plain = await ink();
   await photo('minimal-lift');
@@ -182,7 +183,8 @@ test('Collage adapts letter texture and paper scrollbars to content and preferen
   await button('Close').tap();
   await expect.poll(ink).toBeGreaterThan(plain+12);
   await page.setViewportSize({width:1280,height:800});
-  await expect(rail('Arenas')).toBeVisible();
+  const overflow = await page.locator('#map-picker').evaluate(el => el.scrollWidth > el.clientWidth + 1);
+  await expect(rail('Arenas')).toBeVisible({visible:overflow});
   await photo('desktop-lift');
   expect(errors).toEqual([]);
 });
