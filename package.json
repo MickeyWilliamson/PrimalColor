@@ -7,6 +7,7 @@
     "test:spawns": "node tests/chapters-spawns.mjs",
     "test:builder": "node tests/arena-builder.mjs",
     "test:mortar": "node tests/mortar-landmark.mjs",
+    "test:resilience": "node tests/render-resilience.mjs",
     "balance": "node tests/balance.mjs"
   },
   "devDependencies": {

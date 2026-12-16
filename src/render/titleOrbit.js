@@ -92,7 +92,7 @@ export function drawOrbit(ctx, w, h, r, colors, t, vivid, paper, wordmark, title
   // for its stroke and the small satellites before changing draw order.
   const clearance = r * 1.38 + 2;
   const rx = Math.min(w * .451, titleWidth * .60 + r * .6);
-  const fitted = Math.min(titleWidth, 2 * (rx - clearance));
+  const fitted = Math.max(0, Math.min(titleWidth, 2 * (rx - clearance)));
   const ry = Math.min(h * .273, fitted * .224);
   const tilt = h * .059 * Math.sin(t * .25 - .9);
   const project = a => {

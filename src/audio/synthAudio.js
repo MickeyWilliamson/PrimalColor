@@ -25,6 +25,7 @@ const PENTATONIC = [
 // Gentle ambient bass progression (D2, A1, B1, G1)
 const AMBIENT_BASS = [73.42, 55.0, 61.74, 49.0];
 const AMBIENT_STEP_MS = 288; // ~104 BPM 8th-note grid
+const MAX_ACTIVE_VOICES = 24;
 
 export class SynthAudio {
   constructor(options = {}) {
@@ -62,11 +63,15 @@ export class SynthAudio {
     this._battleLoopGain = null;
     this._menuLoopNode = null;
     this._menuLoopGain = null;
+    this._activeVoices = 0;
 
     // Rate limiters to prevent voice flooding during huge battles
+    this.lastLaunchAt = 0;
     this.lastClashAt = 0;
     this.lastShieldAt = 0;
     this.lastBeamAt = 0;
+    this.lastMortarLaunchAt = 0;
+    this.lastMortarHitAt = 0;
     this.playerCaptureCombo = 0;
     this.lastPlayerCaptureAt = 0;
   }
@@ -191,24 +196,37 @@ export class SynthAudio {
   ) {
     if (bus === 'sfx' && this.sfxVolume <= 0.001) return false;
     if (bus === 'ambient' && this.ambientVolume <= 0.001) return false;
+    if (this._activeVoices >= MAX_ACTIVE_VOICES) return false;
     const picked = this._pickCustomBuffer(slots);
     if (!picked) return false;
 
-    const ctx = this._ensureGraph(true);
-    if (!ctx) return false;
+    const ctx = this._ensureGraph(false);
+    if (!ctx || ctx.state !== 'running') return false;
 
-    const src = ctx.createBufferSource();
-    src.buffer = picked.buffer;
-    const rateJitter = jitter > 0 ? 1 + (Math.random() * 2 - 1) * jitter : 1;
-    src.playbackRate.value = Math.max(0.5, Math.min(2.0, playbackRate * rateJitter));
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = picked.buffer;
+      const rateJitter = jitter > 0 ? 1 + (Math.random() * 2 - 1) * jitter : 1;
+      const safeRate = Number.isFinite(playbackRate) ? playbackRate : 1;
+      src.playbackRate.value = Math.max(0.5, Math.min(2.0, safeRate * rateJitter));
 
-    const env = ctx.createGain();
-    env.gain.value = Math.max(0.0001, gain);
+      const env = ctx.createGain();
+      env.gain.value = Math.max(0.0001, Number.isFinite(gain) ? gain : 0.5);
 
-    src.connect(env);
-    this._connectOutput(env, pan, sendWet, bus);
-    src.start(ctx.currentTime);
-    return true;
+      src.connect(env);
+      const extraNodes = this._connectOutput(env, pan, sendWet, bus);
+      this._activeVoices++;
+      let cleaned = false;
+      src.onended = () => {
+        if (cleaned) return;
+        cleaned = true;
+        this._cleanupVoiceNodes([src, env, ...extraNodes]);
+      };
+      src.start(ctx.currentTime);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   unlock() {
@@ -222,95 +240,107 @@ export class SynthAudio {
 
   _syncBusGains() {
     if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    if (this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.02);
-    }
-    if (this.sfxGain) {
-      this.sfxGain.gain.setTargetAtTime(this.sfxVolume, now, 0.02);
-    }
-    if (this.ambientGain) {
-      const ambLevel = this.musicEnabled ? this.ambientVolume : 0;
-      this.ambientGain.gain.setTargetAtTime(ambLevel, now, 0.03);
-    }
+    try {
+      const now = this.ctx.currentTime;
+      if (this.masterGain) {
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, now, 0.02);
+      }
+      if (this.sfxGain) {
+        this.sfxGain.gain.setTargetAtTime(this.sfxVolume, now, 0.02);
+      }
+      if (this.ambientGain) {
+        const ambLevel = this.musicEnabled ? this.ambientVolume : 0;
+        this.ambientGain.gain.setTargetAtTime(ambLevel, now, 0.03);
+      }
+    } catch (_) {}
   }
 
   _ensureGraph(allowCreate = true) {
     if (this.tabHidden || this.muted) return null;
     if (this.sfxVolume <= 0.001 && this.ambientVolume <= 0.001) return null;
-    if (!this.ctx) {
-      if (!allowCreate) return null;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
+    try {
+      if (!this.ctx) {
+        if (!allowCreate) return null;
+        const AudioCtx =
+          typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
 
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0 : 1;
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 1;
 
-      this.sfxGain = this.ctx.createGain();
-      this.sfxGain.gain.value = this.sfxVolume;
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = this.sfxVolume;
 
-      this.ambientGain = this.ctx.createGain();
-      this.ambientGain.gain.value = this.musicEnabled ? this.ambientVolume : 0;
+        this.ambientGain = this.ctx.createGain();
+        this.ambientGain.gain.value = this.musicEnabled ? this.ambientVolume : 0;
 
-      this.compressor = this.ctx.createDynamicsCompressor();
-      this.compressor.threshold.value = -14;
-      this.compressor.knee.value = 18;
-      this.compressor.ratio.value = 4;
-      this.compressor.attack.value = 0.004;
-      this.compressor.release.value = 0.16;
+        this.compressor = this.ctx.createDynamicsCompressor();
+        this.compressor.threshold.value = -14;
+        this.compressor.knee.value = 18;
+        this.compressor.ratio.value = 4;
+        this.compressor.attack.value = 0.004;
+        this.compressor.release.value = 0.16;
 
-      // Parallel warm low-passed shimmer delay bus (attached to SFX bus)
-      const delay = this.ctx.createDelay(0.6);
-      delay.delayTime.value = 0.21;
-      const delayFilter = this.ctx.createBiquadFilter();
-      delayFilter.type = 'lowpass';
-      delayFilter.frequency.value = 1850;
-      const feedback = this.ctx.createGain();
-      feedback.gain.value = 0.26;
-      const wet = this.ctx.createGain();
-      wet.gain.value = 0.22;
+        // Parallel warm low-passed shimmer delay bus (attached to SFX bus)
+        const delay = this.ctx.createDelay(0.6);
+        delay.delayTime.value = 0.21;
+        const delayFilter = this.ctx.createBiquadFilter();
+        delayFilter.type = 'lowpass';
+        delayFilter.frequency.value = 1850;
+        const feedback = this.ctx.createGain();
+        feedback.gain.value = 0.26;
+        const wet = this.ctx.createGain();
+        wet.gain.value = 0.22;
 
-      this.delaySend = this.ctx.createGain();
-      this.delaySend.gain.value = 1.0;
+        this.delaySend = this.ctx.createGain();
+        this.delaySend.gain.value = 1.0;
 
-      this.delaySend.connect(delay);
-      delay.connect(delayFilter);
-      delayFilter.connect(feedback);
-      feedback.connect(delay);
-      delayFilter.connect(wet);
-      wet.connect(this.sfxGain);
+        this.delaySend.connect(delay);
+        delay.connect(delayFilter);
+        delayFilter.connect(feedback);
+        feedback.connect(delay);
+        delayFilter.connect(wet);
+        wet.connect(this.sfxGain);
 
-      this.sfxGain.connect(this.masterGain);
-      this.ambientGain.connect(this.masterGain);
-      this.masterGain.connect(this.compressor);
-      this.compressor.connect(this.ctx.destination);
+        this.sfxGain.connect(this.masterGain);
+        this.ambientGain.connect(this.masterGain);
+        this.masterGain.connect(this.compressor);
+        this.compressor.connect(this.ctx.destination);
 
-      this._buildNoiseBuffer();
-      if (this._manifestEntries) {
-        this._decodePendingCustomAudio();
+        this._buildNoiseBuffer();
+        if (this._manifestEntries) {
+          this._decodePendingCustomAudio();
+        }
       }
-    }
 
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+      if (allowCreate && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    } catch (_) {
+      return null;
     }
-    this._syncBusGains();
-    return this.ctx;
   }
 
   _buildNoiseBuffer() {
     if (!this.ctx) return;
-    const len = Math.floor(this.ctx.sampleRate * 0.25);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) {
-      const white = Math.random() * 2 - 1;
-      last = (last + 0.06 * white) / 1.06;
-      data[i] = last * 2.8;
+    try {
+      const sr = Number(this.ctx.sampleRate);
+      if (!Number.isFinite(sr) || sr <= 0) return;
+      const len = Math.max(1, Math.floor(sr * 0.25));
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.06 * white) / 1.06;
+        data[i] = last * 2.8;
+      }
+      this.noiseBuffer = buf;
+    } catch (_) {
+      this.noiseBuffer = null;
     }
-    this.noiseBuffer = buf;
   }
 
   setVolume(val) {
@@ -513,20 +543,32 @@ export class SynthAudio {
   }
 
   _panFromX(x, arenaWidth = 1600) {
-    if (x == null || !arenaWidth) return 0;
+    if (!Number.isFinite(x) || !Number.isFinite(arenaWidth) || arenaWidth <= 0) return 0;
     const norm = (x / arenaWidth) * 2 - 1;
     return Math.max(-0.72, Math.min(0.72, norm * 0.72));
   }
 
+  _cleanupVoiceNodes(nodes) {
+    if (this._activeVoices > 0) this._activeVoices--;
+    for (let i = 0; i < nodes.length; i++) {
+      try {
+        nodes[i].disconnect();
+      } catch (_) {}
+    }
+  }
+
   _connectOutput(node, pan = 0, sendWet = 0.25, bus = 'sfx') {
     const destBus = bus === 'ambient' ? this.ambientGain : this.sfxGain;
-    if (!this.ctx || !destBus) return;
+    const extraNodes = [];
+    if (!this.ctx || !destBus) return extraNodes;
     let tail = node;
-    if (typeof this.ctx.createStereoPanner === 'function' && Math.abs(pan) > 0.01) {
+    const safePan = Number.isFinite(pan) ? pan : 0;
+    if (typeof this.ctx.createStereoPanner === 'function' && Math.abs(safePan) > 0.01) {
       const panner = this.ctx.createStereoPanner();
-      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      panner.pan.value = Math.max(-1, Math.min(1, safePan));
       tail.connect(panner);
       tail = panner;
+      extraNodes.push(panner);
     }
     tail.connect(destBus);
     if (bus === 'sfx' && sendWet > 0 && this.delaySend) {
@@ -534,7 +576,9 @@ export class SynthAudio {
       wetTap.gain.value = sendWet;
       tail.connect(wetTap);
       wetTap.connect(this.delaySend);
+      extraNodes.push(wetTap);
     }
+    return extraNodes;
   }
 
   _voice({
@@ -552,62 +596,99 @@ export class SynthAudio {
   }) {
     if (bus === 'sfx' && this.sfxVolume <= 0.001) return;
     if (bus === 'ambient' && this.ambientVolume <= 0.001) return;
-    const ctx = this._ensureGraph(true);
-    if (!ctx) return;
+    if (this._activeVoices >= MAX_ACTIVE_VOICES) return;
+    const ctx = this._ensureGraph(false);
+    if (!ctx || ctx.state !== 'running') return;
 
-    const now = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const env = ctx.createGain();
+    try {
+      const safeDelay = Number.isFinite(delay) ? Math.max(0, delay) : 0;
+      const safeDuration = Number.isFinite(duration) ? Math.max(0.02, duration) : 0.15;
+      const safeAttack = Math.min(
+        safeDuration * 0.8,
+        Number.isFinite(attack) ? Math.max(0.001, attack) : 0.008
+      );
+      const safeFreq = Number.isFinite(freq) ? Math.max(30, freq) : 440;
+      const safeFilterFreq = Number.isFinite(filterFreq) ? Math.max(40, filterFreq) : 3600;
+      const now = ctx.currentTime + safeDelay;
 
-    osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(30, freq), now);
-    if (freqEnd !== null) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), now + duration);
-    }
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const env = ctx.createGain();
 
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(filterFreq, now);
-    filter.Q.value = 1.1;
+      osc.type = type;
+      osc.frequency.setValueAtTime(safeFreq, now);
+      if (freqEnd !== null && Number.isFinite(freqEnd)) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), now + safeDuration);
+      }
 
-    const peak = Math.max(0.0001, gain);
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(peak, now + attack);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(safeFilterFreq, now);
+      filter.Q.value = 1.1;
 
-    osc.connect(filter);
-    filter.connect(env);
-    this._connectOutput(env, pan, sendWet, bus);
+      const peak = Math.max(0.0001, Number.isFinite(gain) ? gain : 0.12);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(peak, now + safeAttack);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + safeDuration);
 
-    osc.start(now);
-    osc.stop(now + duration + 0.03);
+      osc.connect(filter);
+      filter.connect(env);
+      const extraNodes = this._connectOutput(env, pan, sendWet, bus);
+
+      this._activeVoices++;
+      let cleaned = false;
+      osc.onended = () => {
+        if (cleaned) return;
+        cleaned = true;
+        this._cleanupVoiceNodes([osc, filter, env, ...extraNodes]);
+      };
+
+      osc.start(now);
+      osc.stop(now + safeDuration + 0.03);
+    } catch (_) {}
   }
 
   _noiseBurst({ duration = 0.09, freqStart = 900, freqEnd = 2200, gain = 0.12, pan = 0 }) {
-    const ctx = this._ensureGraph(true);
-    if (!ctx || !this.noiseBuffer) return;
+    if (this.sfxVolume <= 0.001) return;
+    if (this._activeVoices >= MAX_ACTIVE_VOICES) return;
+    const ctx = this._ensureGraph(false);
+    if (!ctx || ctx.state !== 'running' || !this.noiseBuffer) return;
 
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
+    try {
+      const safeDuration = Number.isFinite(duration) ? Math.max(0.02, duration) : 0.09;
+      const safeStart = Number.isFinite(freqStart) ? Math.max(40, freqStart) : 900;
+      const safeEnd = Number.isFinite(freqEnd) ? Math.max(40, freqEnd) : 2200;
+      const safeGain = Math.max(0.0001, Number.isFinite(gain) ? gain : 0.12);
+      const now = ctx.currentTime;
 
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.Q.value = 1.4;
-    bp.frequency.setValueAtTime(freqStart, now);
-    bp.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
 
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(gain, now + 0.01);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 1.4;
+      bp.frequency.setValueAtTime(safeStart, now);
+      bp.frequency.exponentialRampToValueAtTime(safeEnd, now + safeDuration);
 
-    src.connect(bp);
-    bp.connect(env);
-    this._connectOutput(env, pan, 0.15);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(safeGain, now + Math.min(0.01, safeDuration * 0.5));
+      env.gain.exponentialRampToValueAtTime(0.0001, now + safeDuration);
 
-    src.start(now);
-    src.stop(now + duration + 0.02);
+      src.connect(bp);
+      bp.connect(env);
+      const extraNodes = this._connectOutput(env, pan, 0.15);
+
+      this._activeVoices++;
+      let cleaned = false;
+      src.onended = () => {
+        if (cleaned) return;
+        cleaned = true;
+        this._cleanupVoiceNodes([src, bp, env, ...extraNodes]);
+      };
+
+      src.start(now);
+      src.stop(now + safeDuration + 0.02);
+    } catch (_) {}
   }
 
   playUiClick() {
@@ -690,6 +771,10 @@ export class SynthAudio {
   }
 
   playLaunch(chainLength = 1, sendFraction = 0.5, x = null, arenaWidth = 1600) {
+    const nowMs = performance.now();
+    if (nowMs - this.lastLaunchAt < 50) return;
+    this.lastLaunchAt = nowMs;
+
     const pan = this._panFromX(x, arenaWidth);
     const ratioBoost = sendFraction >= 0.95 ? 2 : sendFraction >= 0.7 ? 1 : 0;
     if (
@@ -799,6 +884,10 @@ export class SynthAudio {
   }
 
   playMortarLaunch(x = null, arenaWidth = 1600) {
+    const nowMs = performance.now();
+    if (nowMs - this.lastMortarLaunchAt < 80) return;
+    this.lastMortarLaunchAt = nowMs;
+
     const pan = this._panFromX(x, arenaWidth);
     this._voice({
       freq: 195,
@@ -813,6 +902,10 @@ export class SynthAudio {
   }
 
   playMortarHit(x = null, arenaWidth = 1600) {
+    const nowMs = performance.now();
+    if (nowMs - this.lastMortarHitAt < 80) return;
+    this.lastMortarHitAt = nowMs;
+
     const pan = this._panFromX(x, arenaWidth);
     this._voice({
       freq: 290,
