@@ -247,8 +247,29 @@ export class ArenaBuilderUI {
       this._undo();
     });
 
+    this._clearArmed = false;
+    this._clearArmTimer = null;
+    const resetClearArm = () => {
+      this._clearArmed = false;
+      clearTimeout(this._clearArmTimer);
+      if (this.btnClear) {
+        this.btnClear.textContent = 'Clear';
+        this.btnClear.classList.remove('is-confirm');
+      }
+    };
+
     this.btnClear?.addEventListener('click', () => {
       this.playClick();
+      if (!this._clearArmed) {
+        this._clearArmed = true;
+        this.btnClear.textContent = 'Clear?';
+        this.btnClear.classList.add('is-confirm');
+        clearTimeout(this._clearArmTimer);
+        this._clearArmTimer = setTimeout(resetClearArm, 3000);
+        this.showToast('Tap Clear? again to wipe arena', COLORS.red);
+        return;
+      }
+      resetClearArm();
       this._pushUndo();
       const keptId = this.map.id || makeCustomMapId('untitled');
       const keptName = this.map.name || 'Untitled Arena';
@@ -262,6 +283,7 @@ export class ArenaBuilderUI {
       this._revalidate();
       this._syncUI();
       this.render();
+      this.showToast('Arena cleared (tap Undo to restore)', COLORS.yellow);
     });
 
     this.btnPlaytest?.addEventListener('click', () => {
