@@ -442,9 +442,20 @@
             </div>
           </div>
 
-          <!-- Compact Chapter I · II · III Switcher -->
-          <div id="chapter-picker" class="chapter-pills" role="tablist" aria-label="Select Chapter">
-            <!-- Populated dynamically from CHAPTERS -->
+          <!-- Compact Chapter I · II · III Switcher + Chapter Info Trigger -->
+          <div class="chapter-row">
+            <div id="chapter-picker" class="chapter-pills" role="tablist" aria-label="Select Chapter">
+              <!-- Populated dynamically from CHAPTERS -->
+            </div>
+            <button
+              id="btn-chapter-info"
+              class="chapter-info-btn"
+              type="button"
+              title="Chapter Rules & Landmarks"
+              aria-label="Chapter Rules"
+            >
+              i
+            </button>
           </div>
 
           <!-- Sleek Horizontal Snap-Scroll Arena Carousel (6 Handcrafted + Chapter Random Arena) -->
@@ -589,6 +600,28 @@
                   <strong>BASTION</strong>
                   <span class="v-tag">BLOCKS 1/3 HITS · HIGH MAX</span>
                   <span class="v-sub">Blocks every 3rd enemy hit (1/2 at T3) · Auto-spawns up to 65–130 troops</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1B. Chapter Landmarks (Neutral objectives unlocked in Chapter II+) -->
+            <div class="guide-section">
+              <div class="guide-sec-head">
+                <div class="guide-sec-label">CHAPTER LANDMARKS</div>
+                <span class="guide-equality-note">Special neutral towers introduced in Chapter II+ and usable in the Arena Builder.</span>
+              </div>
+              <div class="guide-cards-landmark">
+                <div class="v-card v-card-landmark">
+                  <svg class="v-card-landmark-svg" data-landmark="mortar" viewBox="0 0 64 64" aria-hidden="true">
+                    <polygon points="32,8 55,25 46,52 18,52 9,25" style="fill: var(--accent)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
+                    <circle cx="32" cy="33" r="11" fill="#070912" fill-opacity="0.82" style="stroke: var(--accent-hi)" stroke-width="1.5" />
+                    <text x="32" y="37" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" font-family="Space Grotesk, sans-serif">13</text>
+                  </svg>
+                  <div class="v-card-landmark-body">
+                    <strong>MORTAR <span class="v-landmark-ch">CH. II+</span></strong>
+                    <span class="v-tag">LOBS OVER WALLS</span>
+                    <span class="v-sub">Slower growth, but fires arcing shells straight over barrier walls every few seconds to chip nearby enemy garrisons (2–3 troops; never solo-captures).</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -859,6 +892,13 @@
               <span>Dev: Unlock All Chapters</span>
               <button id="btn-dev-unlock-chapters" class="toggle-pill" type="button" aria-pressed="false">
                 OFF
+              </button>
+            </div>
+
+            <div id="settings-dev-builder-row" class="setting-row hidden">
+              <span>Dev: Arena Builder</span>
+              <button id="btn-dev-open-builder" class="toggle-pill" type="button">
+                OPEN
               </button>
             </div>
 
@@ -1292,6 +1332,167 @@
             <button id="btn-rematch" class="play-cta modal-primary" type="button">REMATCH</button>
             <button id="btn-gameover-lobby" class="glass-btn hidden" type="button">Lobby</button>
             <button id="btn-gameover-setup" class="glass-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cut Paper Arena Builder Overlay -->
+      <section
+        id="screen-builder"
+        class="builder-screen hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Arena Builder"
+      >
+        <header class="builder-top-bar">
+          <div class="builder-top-group">
+            <button id="btn-builder-close" class="builder-btn" type="button" aria-label="Back to Menu">
+              ← Back
+            </button>
+            <input
+              id="builder-name-input"
+              class="builder-name-input"
+              type="text"
+              maxlength="28"
+              placeholder="Arena Name"
+              aria-label="Arena Name"
+            />
+            <select id="builder-saved-select" class="builder-select" aria-label="Saved Custom Arenas"></select>
+            <button id="btn-builder-new" class="builder-btn" type="button" title="New Starter Arena">New</button>
+            <button id="btn-builder-save" class="builder-btn" type="button" title="Save Arena Locally">Save</button>
+            <button id="btn-builder-copy" class="builder-btn" type="button" title="Copy Arena JSON">JSON</button>
+            <button id="btn-builder-delete-slot" class="builder-btn builder-btn-danger" type="button" title="Delete Saved Slot">Del</button>
+            <button id="btn-builder-undo" class="builder-btn" type="button" title="Undo (Ctrl+Z)">Undo</button>
+            <button id="btn-builder-clear" class="builder-btn builder-btn-danger" type="button" title="Clear Arena (tap twice)">Clear</button>
+          </div>
+
+          <div class="builder-top-group builder-playtest-group">
+            <div id="builder-play-mode" class="builder-seg" role="group" aria-label="Playtest Mode">
+              <button class="builder-seg-btn active" type="button" data-bmode="3way" aria-pressed="true">1v1v1</button>
+              <button class="builder-seg-btn" type="button" data-bmode="1v1" aria-pressed="false">Duel</button>
+            </div>
+            <div id="builder-play-diff" class="builder-seg" role="group" aria-label="Playtest Difficulty">
+              <button class="builder-seg-btn" type="button" data-bdiff="easy" aria-pressed="false">Easy</button>
+              <button class="builder-seg-btn active" type="button" data-bdiff="normal" aria-pressed="true">Norm</button>
+              <button class="builder-seg-btn" type="button" data-bdiff="hard" aria-pressed="false">Hard</button>
+            </div>
+            <button id="btn-builder-playtest" class="builder-play-cta" type="button">
+              ▶ TEST
+            </button>
+          </div>
+        </header>
+
+        <div class="builder-stage">
+          <div id="builder-status-pill" class="builder-status-pill is-valid" role="status" aria-live="polite">
+            ✓ READY
+          </div>
+          <canvas id="builder-canvas" class="builder-canvas"></canvas>
+        </div>
+
+        <footer class="builder-bottom-bar">
+          <div class="builder-row builder-row-primary">
+            <div id="builder-tool-bar" class="builder-seg" role="group" aria-label="Builder Tool">
+              <button class="builder-seg-btn" type="button" data-btool="select" aria-pressed="false">Select</button>
+              <button class="builder-seg-btn active" type="button" data-btool="tower" aria-pressed="true">Tower</button>
+              <button class="builder-seg-btn" type="button" data-btool="wall" aria-pressed="false">Wall</button>
+              <button class="builder-seg-btn" type="button" data-btool="erase" aria-pressed="false">Erase</button>
+            </div>
+
+            <div class="builder-labeled-group">
+              <span class="builder-mini-label">Spawns</span>
+              <div id="builder-spawn-mode" class="builder-seg" role="group" aria-label="Spawn Mode">
+                <button class="builder-seg-btn active" type="button" data-bspawn="fixed" aria-pressed="true">Fixed</button>
+                <button class="builder-seg-btn" type="button" data-bspawn="pool" aria-pressed="false">Tagged</button>
+                <button class="builder-seg-btn" type="button" data-bspawn="random" aria-pressed="false">Random</button>
+              </div>
+            </div>
+
+            <div class="builder-labeled-group">
+              <span class="builder-mini-label">Symmetry</span>
+              <div id="builder-symmetry" class="builder-seg" role="group" aria-label="Symmetry">
+                <button class="builder-seg-btn active" type="button" data-bsym="none" aria-pressed="true">Off</button>
+                <button class="builder-seg-btn" type="button" data-bsym="horizontal" aria-pressed="false">Mirror H</button>
+                <button class="builder-seg-btn" type="button" data-bsym="vertical" aria-pressed="false">Mirror V</button>
+                <button class="builder-seg-btn" type="button" data-bsym="radial3" aria-pressed="false">3-Way</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-row builder-row-inspector">
+            <div id="builder-inspector-tower" class="builder-inspector-group">
+              <div id="builder-arch-picker" class="builder-seg" role="group" aria-label="Tower Type">
+                <button class="builder-seg-btn active" type="button" data-barch="forge" aria-pressed="true">● Forge</button>
+                <button class="builder-seg-btn" type="button" data-barch="prism" aria-pressed="false">▲ Prism</button>
+                <button class="builder-seg-btn" type="button" data-barch="bastion" aria-pressed="false">■ Bastion</button>
+                <button class="builder-seg-btn" type="button" data-barch="mortar" aria-pressed="false">⬠ Mortar</button>
+              </div>
+
+              <div class="builder-stepper" aria-label="Starting Troops">
+                <span class="builder-mini-label">Troops</span>
+                <button id="btn-builder-troops-minus" class="builder-step-btn" type="button" aria-label="Decrease starting troops">−</button>
+                <span id="builder-troops-val" class="builder-step-val">10</span>
+                <button id="btn-builder-troops-plus" class="builder-step-btn" type="button" aria-label="Increase starting troops">+</button>
+              </div>
+
+              <div id="builder-role-fixed" class="builder-seg" role="group" aria-label="Fixed Start Slot">
+                <button class="builder-seg-btn" type="button" data-bslot="null" aria-pressed="false">Neutral</button>
+                <button class="builder-seg-btn builder-slot-0" type="button" data-bslot="0" aria-pressed="false">P1</button>
+                <button class="builder-seg-btn builder-slot-1" type="button" data-bslot="1" aria-pressed="false">P2</button>
+                <button class="builder-seg-btn builder-slot-2" type="button" data-bslot="2" aria-pressed="false">P3</button>
+              </div>
+
+              <div id="builder-role-pool" class="builder-inline hidden">
+                <button id="btn-builder-pool-toggle" class="builder-btn builder-pool-btn" type="button" aria-pressed="false">
+                  TAGGED: OFF
+                </button>
+              </div>
+
+              <span id="builder-role-random" class="builder-tip-inline hidden">
+                Random mode: any well-spaced towers can become starting bases.
+              </span>
+
+              <button id="btn-builder-del-tower" class="builder-btn builder-btn-danger hidden" type="button">
+                Delete Tower
+              </button>
+            </div>
+
+            <div id="builder-inspector-wall" class="builder-inspector-group hidden">
+              <span class="builder-tip-inline">Wall selected — orbiting troops require 88u clearance.</span>
+              <button id="btn-builder-del-wall" class="builder-btn builder-btn-danger" type="button">
+                Delete Wall
+              </button>
+            </div>
+
+            <div id="builder-inspector-tip" class="builder-tip-inline hidden">
+              Tap to place · Drag towers to move · 215u halos show safe orbit spacing.
+            </div>
+          </div>
+        </footer>
+      </section>
+
+      <!-- Chapter Rules & New Landmark Briefing Modal -->
+      <section
+        id="screen-chapter-briefing"
+        class="glass-backdrop hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="chapter-briefing-title"
+      >
+        <div class="glass-modal chapter-briefing-modal">
+          <div class="modal-head">
+            <div>
+              <span id="chapter-briefing-badge" class="chapter-briefing-badge">CHAPTER II · TACTICIAN</span>
+              <h2 id="chapter-briefing-title" class="modal-title">Tagged Starts &amp; Mortar Siege</h2>
+            </div>
+            <button id="btn-close-chapter-briefing" class="icon-close-btn" type="button" aria-label="Close Chapter Briefing">
+              ✕
+            </button>
+          </div>
+          <ul id="chapter-briefing-list" class="chapter-briefing-list"></ul>
+          <div class="modal-actions">
+            <button id="btn-chapter-briefing-ok" class="play-cta modal-primary" type="button">
+              GOT IT
+            </button>
           </div>
         </div>
       </section>

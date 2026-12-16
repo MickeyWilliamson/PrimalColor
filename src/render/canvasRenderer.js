@@ -1450,6 +1450,25 @@ export class CanvasRenderer {
       ctx.lineTo(-s, s - c);
       ctx.lineTo(-s, -s + c);
       ctx.closePath();
+    } else if (archetype === 'mortar') {
+      // Bold rounded regular pentagon pointing camera-upward
+      const pts = [];
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI * 0.5 + (i * Math.PI * 2) / 5;
+        pts.push({ x: Math.cos(a) * r * 1.13, y: Math.sin(a) * r * 1.13 });
+      }
+      const cornerR = r * 0.22;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const p0 = pts[(i + 4) % 5];
+        const p1 = pts[i];
+        const p2 = pts[(i + 1) % 5];
+        const mx = (p0.x + p1.x) * 0.5;
+        const my = (p0.y + p1.y) * 0.5;
+        if (i === 0) ctx.moveTo(mx, my);
+        ctx.arcTo(p1.x, p1.y, p2.x, p2.y, cornerR);
+      }
+      ctx.closePath();
     } else {
       // Forge: clean celestial circle
       ctx.beginPath();
@@ -1548,6 +1567,16 @@ export class CanvasRenderer {
         ctx.beginPath();
         ctx.arc(0, 0, baseR * tierScale + 12, 0, Math.PI * 2);
         ctx.stroke();
+        if (archetype === 'mortar') {
+          const mRange = getTowerTierConfig('mortar', tier).mortarRange || 560;
+          ctx.globalAlpha = isSelected ? 0.34 : 0.2;
+          ctx.strokeStyle = this.theme === 'light' ? '#080F22' : '#FFDA21';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath();
+          ctx.arc(0, 0, mRange, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.setLineDash([]);
         ctx.restore();
       }
@@ -2076,6 +2105,93 @@ export class CanvasRenderer {
         ctx.lineTo(mx, my);
         ctx.lineTo(b.toX, b.toY);
         ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 6F. Mortar Over-the-Wall Arcing Shells (parabolic lift + ground shadow)
+    const mortars = sim.mortars || [];
+    if (mortars.length > 0) {
+      ctx.save();
+      const upX = this.isPortrait ? 1 : 0;
+      const upY = this.isPortrait ? 0 : -1;
+      for (let i = 0; i < mortars.length; i++) {
+        const m = mortars[i];
+        const dur = Math.max(0.05, m.duration || 0.85);
+        const u = Math.max(0, Math.min(1, m.elapsed / dur));
+        const dist = Math.hypot(m.toX - m.fromX, m.toY - m.fromY);
+        const peak = Math.max(68, Math.min(150, dist * 0.27));
+
+        const gx = m.fromX + (m.toX - m.fromX) * u;
+        const gy = m.fromY + (m.toY - m.fromY) * u;
+        const lift = Math.sin(u * Math.PI) * peak;
+        const sx = gx + upX * lift;
+        const sy = gy + upY * lift;
+
+        // Subtle dashed parabolic trajectory arc
+        ctx.save();
+        ctx.strokeStyle = m.color || COLORS.white;
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([8, 7]);
+        ctx.beginPath();
+        ctx.moveTo(m.fromX, m.fromY);
+        ctx.quadraticCurveTo(
+          (m.fromX + m.toX) * 0.5 + upX * peak * 1.9,
+          (m.fromY + m.toY) * 0.5 + upY * peak * 1.9,
+          m.toX,
+          m.toY
+        );
+        ctx.stroke();
+        ctx.restore();
+
+        // Ground target reticle pulsing as shell descends
+        if (u > 0.35) {
+          const reticleA = Math.min(1, (u - 0.35) / 0.65);
+          const retR = 32 - reticleA * 14;
+          ctx.save();
+          ctx.strokeStyle = m.color || COLORS.white;
+          ctx.globalAlpha = 0.55 * reticleA;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(m.toX, m.toY, retR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Ground shadow gliding below the shell
+        ctx.save();
+        ctx.fillStyle = this.theme === 'light' ? 'rgba(8, 15, 34, 0.26)' : 'rgba(0, 0, 0, 0.46)';
+        const shScale = 1 - Math.sin(u * Math.PI) * 0.38;
+        ctx.beginPath();
+        ctx.ellipse(gx, gy, 11 * shScale, 6.5 * shScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Bold Cut Paper arcing shell body
+        const shellR = 9 + Math.sin(u * Math.PI) * 4.2;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(u * Math.PI * 3.5);
+        ctx.beginPath();
+        for (let k = 0; k < 5; k++) {
+          const a = -Math.PI * 0.5 + (k * Math.PI * 2) / 5;
+          const vx = Math.cos(a) * shellR;
+          const vy = Math.sin(a) * shellR;
+          if (k === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = m.color || COLORS.white;
+        ctx.fill();
+        ctx.strokeStyle = '#080F22';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, shellR * 0.32, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFBED';
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }

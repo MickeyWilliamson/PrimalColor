@@ -52,6 +52,7 @@ import { CanvasRenderer } from './render/canvasRenderer.js';
 import { SynthAudio } from './audio/synthAudio.js';
 import { MultiplayerSession } from './net/mpSession.js';
 import { normalizeRoomCode } from './net/transport.js';
+import { ArenaBuilderUI } from './ui/arenaBuilderUI.js';
 
 
 const state = {
@@ -64,6 +65,9 @@ const state = {
   activeMatchSeed: null,
   devUnlockChapters: false,
   devUnlockRevealed: false,
+  isCustomPlaytest: false,
+  customPlaytestMap: null,
+  customPlaytestOpts: null,
   isDailyMatch: false,
   dailyConfig: null,
   loadedFromChallengeUrl: false,
@@ -213,6 +217,13 @@ const btnFeedbackAnother = document.getElementById('btn-feedback-another');
 const colorPickerEl = document.getElementById('color-picker');
 const modePickerEl = document.getElementById('mode-picker');
 const chapterPickerEl = document.getElementById('chapter-picker');
+const btnChapterInfo = document.getElementById('btn-chapter-info');
+const screenChapterBriefingEl = document.getElementById('screen-chapter-briefing');
+const chapterBriefingBadgeEl = document.getElementById('chapter-briefing-badge');
+const chapterBriefingTitleEl = document.getElementById('chapter-briefing-title');
+const chapterBriefingListEl = document.getElementById('chapter-briefing-list');
+const btnCloseChapterBriefing = document.getElementById('btn-close-chapter-briefing');
+const btnChapterBriefingOk = document.getElementById('btn-chapter-briefing-ok');
 const mapPickerEl = document.getElementById('map-picker');
 const difficultyPickerEl = document.getElementById('difficulty-picker');
 const themePickerEl = document.getElementById('theme-picker');
@@ -221,6 +232,8 @@ const ratioPickerEl = document.getElementById('ratio-picker');
 const settingsTitleEl = document.getElementById('settings-title');
 const settingsDevRowEl = document.getElementById('settings-dev-row');
 const btnDevUnlockChapters = document.getElementById('btn-dev-unlock-chapters');
+const settingsDevBuilderRowEl = document.getElementById('settings-dev-builder-row');
+const btnDevOpenBuilder = document.getElementById('btn-dev-open-builder');
 
 const btnPlay = document.getElementById('btn-play');
 const btnDaily = document.getElementById('btn-daily');
@@ -451,6 +464,16 @@ function renderArenaMiniSvg(mapDef, slotColors) {
         const y = Number(cy);
         return `${ringSvg}<rect x="${(x - r * 0.92).toFixed(1)}" y="${(y - r * 0.92).toFixed(1)}" width="${(r * 1.84).toFixed(1)}" height="${(r * 1.84).toFixed(1)}" rx="1.6" fill="${fill}" />`;
       }
+      if (arch === 'mortar') {
+        const x = Number(cx);
+        const y = Number(cy);
+        const pr = r * 1.16;
+        const pts = Array.from({ length: 5 }, (_, k) => {
+          const a = -Math.PI * 0.5 + (k * Math.PI * 2) / 5;
+          return `${(x + Math.cos(a) * pr).toFixed(1)},${(y + Math.sin(a) * pr).toFixed(1)}`;
+        }).join(' ');
+        return `${ringSvg}<polygon points="${pts}" fill="${fill}" />`;
+      }
       return `${ringSvg}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" />`;
     })
     .join('');
@@ -474,6 +497,73 @@ function ensureValidChapterSelection(progress = loadProgress()) {
   }
   return { unlockMap, activeChapter, chapterMaps };
 }
+
+const CHAPTER_BRIEFINGS_KEY = 'primal_color_chapter_briefings_v1';
+
+function loadSeenBriefings() {
+  try {
+    const raw = localStorage.getItem(CHAPTER_BRIEFINGS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function markBriefingSeen(chapterId) {
+  try {
+    const seen = loadSeenBriefings();
+    seen[chapterId] = true;
+    localStorage.setItem(CHAPTER_BRIEFINGS_KEY, JSON.stringify(seen));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function openChapterBriefing(chapterId = state.chapterId) {
+  if (!screenChapterBriefingEl) return;
+  const ch = getChapterById(chapterId);
+  const b = ch?.briefing;
+  if (!b) return;
+  if (chapterBriefingBadgeEl) chapterBriefingBadgeEl.textContent = b.badge;
+  if (chapterBriefingTitleEl) chapterBriefingTitleEl.textContent = b.headline;
+  if (chapterBriefingListEl) {
+    chapterBriefingListEl.innerHTML = '';
+    for (const line of b.bullets || []) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      chapterBriefingListEl.appendChild(li);
+    }
+  }
+  markBriefingSeen(ch.id);
+  screenChapterBriefingEl.classList.remove('hidden');
+}
+
+function closeChapterBriefing() {
+  if (!screenChapterBriefingEl || screenChapterBriefingEl.classList.contains('hidden')) return;
+  audio.playUiClick();
+  screenChapterBriefingEl.classList.add('hidden');
+}
+
+function maybeShowChapterBriefing(chapterId) {
+  if (chapterId === 'chapter_1') return;
+  const seen = loadSeenBriefings();
+  if (!seen[chapterId]) {
+    openChapterBriefing(chapterId);
+  }
+}
+
+if (btnChapterInfo) {
+  btnChapterInfo.addEventListener('click', () => {
+    audio.unlock();
+    audio.playUiClick();
+    openChapterBriefing(state.chapterId);
+  });
+}
+btnCloseChapterBriefing?.addEventListener('click', closeChapterBriefing);
+btnChapterBriefingOk?.addEventListener('click', closeChapterBriefing);
+screenChapterBriefingEl?.addEventListener('click', (e) => {
+  if (e.target === screenChapterBriefingEl) closeChapterBriefing();
+});
 
 function buildChapterPicker(progress = loadProgress()) {
   if (!chapterPickerEl) return;
@@ -535,6 +625,7 @@ function buildChapterPicker(progress = loadProgress()) {
       state.isDailyMatch = false;
       buildMapPicker();
       if (mapPickerEl) mapPickerEl.scrollLeft = 0;
+      maybeShowChapterBriefing(ch.id);
     });
 
     chapterPickerEl.appendChild(btn);
@@ -564,10 +655,14 @@ function buildMapPicker() {
     btn.setAttribute('aria-checked', String(rawMap.id === state.mapId));
 
     const saved = getSavedMapStats(progress, rawMap.id, state.difficulty);
+    const starPath = 'M8 1.2l2.1 4.26 4.7.68-3.4 3.31.8 4.68L8 11.92l-4.2 2.21.8-4.68-3.4-3.31 4.7-.68L8 1.2z';
     const starsHtml = [1, 2, 3]
-      .map((n) => `<span class="${n <= saved.stars ? 'lit' : ''}">★</span>`)
+      .map(
+        (n) =>
+          `<span class="arena-star${n <= saved.stars ? ' lit' : ''}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="${starPath}"/></svg></span>`
+      )
       .join('');
-    const metaRight = saved.bestTime != null ? formatTime(saved.bestTime) : rawMap.difficultyTag || '';
+    const metaRight = saved.bestTime != null ? formatTime(saved.bestTime) : '';
 
     btn.innerHTML = `
       ${renderArenaMiniSvg(m, slotColors)}
@@ -970,20 +1065,31 @@ function startMatch(opts = {}) {
   state.lastTutorialRenderSig = '';
   state.isDailyMatch = Boolean(opts.isDaily);
   state.dailyConfig = opts.isDaily ? opts.dailyConfig || state.dailyConfig : null;
+  state.isCustomPlaytest = Boolean(opts.customMapDef);
+  state.customPlaytestMap = opts.customMapDef || null;
+  state.customPlaytestOpts = opts.customMapDef
+    ? {
+        mode: opts.modeOverride || state.matchMode,
+        difficulty: opts.difficultyOverride || state.difficulty,
+      }
+    : null;
   pointer.setRallyMode(false);
   pointer.setSendFraction(state.sendFraction);
 
+  const activeMode = opts.modeOverride || state.matchMode;
+  const activeDifficulty = opts.difficultyOverride || state.difficulty;
   const matchSeed =
     opts.seedOverride ||
-    (isRandomMapId(state.mapId) ? state.randomSeed : makeRandomSeedCode());
+    (isRandomMapId(state.mapId) && !opts.customMapDef ? state.randomSeed : makeRandomSeedCode());
   state.activeMatchSeed = matchSeed;
 
   state.sim = new GameSim({
     playerFaction: state.playerFaction,
-    mapId: state.mapId,
-    mode: state.matchMode,
+    mapId: opts.customMapDef ? opts.customMapDef.id : state.mapId,
+    mapDef: opts.customMapDef || null,
+    mode: activeMode,
     seed: matchSeed,
-    difficulty: state.difficulty,
+    difficulty: activeDifficulty,
     layout: renderer.getDesiredLayout(),
   });
   state.accumulator = 0;
@@ -993,10 +1099,12 @@ function startMatch(opts = {}) {
   state.introFightAnnounced = false;
   state.screen = 'playing';
 
-  const modeTag = state.matchMode === '1v1' ? ' · 1v1' : '';
+  const modeTag = activeMode === '1v1' ? ' · 1v1' : '';
   hudMapNameEl.textContent = state.isDailyMatch && state.dailyConfig
     ? `${state.dailyConfig.title}${modeTag}`
-    : `${state.sim.mapDef.name}${modeTag}`;
+    : state.isCustomPlaytest
+      ? `TEST · ${state.sim.mapDef.name}${modeTag}`
+      : `${state.sim.mapDef.name}${modeTag}`;
   hudEl.classList.remove('hidden');
   if (hudOnlinePillEl) hudOnlinePillEl.classList.add('hidden');
   if (tutorialHudEl) tutorialHudEl.classList.add('hidden');
@@ -1153,6 +1261,10 @@ function openStartScreen() {
   state.isTutorial = false;
   state.isDailyMatch = false;
   state.dailyConfig = null;
+  state.isCustomPlaytest = false;
+  state.customPlaytestMap = null;
+  state.customPlaytestOpts = null;
+  arenaBuilder?.close();
   state.introCountdown = 0;
   state.introFightAnnounced = false;
   state.tutorial = null;
@@ -1186,6 +1298,28 @@ function openStartScreen() {
   renderer.resize();
 }
 
+function openArenaBuilder({ preserveCurrent = true } = {}) {
+  audio.unlock();
+  if (state.isOnline || mpSession.isActive) {
+    mpSession.leave();
+  }
+  state.isOnline = false;
+  state.isTutorial = false;
+  state.isDailyMatch = false;
+  state.screen = 'builder';
+  pointer.reset();
+  audio.setAmbientActive(false, 0);
+  hudEl.classList.add('hidden');
+  if (introBannerEl) introBannerEl.classList.add('hidden');
+  if (tutorialHudEl) tutorialHudEl.classList.add('hidden');
+  controlHintEl.classList.add('hidden');
+  screenStartEl.classList.add('hidden');
+  screenSettingsEl.classList.add('hidden');
+  screenGuideEl.classList.add('hidden');
+  screenGameoverEl.classList.add('hidden');
+  arenaBuilder?.open({ preserveCurrent, theme: state.theme });
+}
+
 function openSettings(from) {
   audio.unlock();
   audio.playUiClick();
@@ -1199,7 +1333,11 @@ function openSettings(from) {
   btnResume.classList.toggle('hidden', !inMatch);
   btnRestartMatch.classList.toggle('hidden', !inMatch || state.isOnline);
   btnBackSetup.classList.toggle('hidden', !inMatch);
-  btnBackSetup.textContent = state.isOnline ? 'Leave Room' : 'Main Menu';
+  btnBackSetup.textContent = state.isOnline
+    ? 'Leave Room'
+    : state.isCustomPlaytest
+      ? 'Back to Builder'
+      : 'Main Menu';
   screenSettingsEl.classList.remove('hidden');
 }
 
@@ -1533,7 +1671,7 @@ function showGameOver() {
   let rec = null;
   let dailyStatus = null;
   let newlyUnlockedChapter = null;
-  if (!state.isOnline) {
+  if (!state.isOnline && !state.isCustomPlaytest) {
     const beforeUnlocks = getChapterUnlockState(loadProgress(), { devUnlock: false });
     rec = recordMatchResult({
       mapId: state.mapId,
@@ -1653,10 +1791,10 @@ function showGameOver() {
   // Share Result button on offline Victory
   if (btnShareResult) {
     state.lastWinShareData =
-      !state.isOnline && isWin
+      !state.isOnline && !state.isCustomPlaytest && isWin
         ? buildSharePayload({ isWin, stars, elapsedSec: state.sim.elapsed, dailyStatus })
         : null;
-    btnShareResult.classList.toggle('hidden', state.isOnline || !isWin);
+    btnShareResult.classList.toggle('hidden', state.isOnline || state.isCustomPlaytest || !isWin);
   }
 
   if (state.isOnline) {
@@ -1667,6 +1805,13 @@ function showGameOver() {
     btnRematch.classList.remove('glass-btn');
     if (btnGameoverLobby) btnGameoverLobby.classList.toggle('hidden', !isHost);
     btnGameoverSetup.textContent = 'Leave Room';
+  } else if (state.isCustomPlaytest) {
+    btnRematch.classList.remove('hidden');
+    btnRematch.classList.add('modal-primary', 'play-cta');
+    btnRematch.classList.remove('glass-btn');
+    btnNextArena.classList.add('hidden');
+    if (btnGameoverLobby) btnGameoverLobby.classList.add('hidden');
+    btnGameoverSetup.textContent = 'Back to Builder';
   } else {
     btnRematch.classList.remove('hidden');
     if (btnGameoverLobby) btnGameoverLobby.classList.add('hidden');
@@ -1780,6 +1925,9 @@ function handleMatchEvents(events) {
     const ev = events[i];
     if (ev.type === 'clash') {
       state.combatHeat = Math.min(1, state.combatHeat + 0.035);
+    } else if (ev.type === 'mortar_hit') {
+      state.combatHeat = Math.min(1, state.combatHeat + 0.09);
+      renderer.addShake(ev.owner === state.playerFaction || ev.targetOwner === state.playerFaction ? 0.16 : 0.08);
     } else if (ev.type === 'capture') {
       state.combatHeat = Math.min(1, state.combatHeat + 0.22);
       renderer.addShake(ev.newOwner === state.playerFaction ? 0.36 : 0.18);
@@ -1999,9 +2147,19 @@ btnResume.addEventListener('click', closeSettings);
 btnRestartMatch.addEventListener('click', () => {
   if (state.isTutorial) startTutorial();
   else if (state.isDailyMatch) startDailyChallenge();
-  else startMatch({ seedOverride: state.activeMatchSeed });
+  else if (state.isCustomPlaytest && state.customPlaytestMap) {
+    startMatch({
+      customMapDef: state.customPlaytestMap,
+      modeOverride: state.customPlaytestOpts?.mode,
+      difficultyOverride: state.customPlaytestOpts?.difficulty,
+      seedOverride: state.activeMatchSeed,
+    });
+  } else startMatch({ seedOverride: state.activeMatchSeed });
 });
-btnBackSetup.addEventListener('click', openStartScreen);
+btnBackSetup.addEventListener('click', () => {
+  if (state.isCustomPlaytest) openArenaBuilder({ preserveCurrent: true });
+  else openStartScreen();
+});
 btnRematch.addEventListener('click', () => {
   if (state.isOnline) {
     if (state.onlineRole === 'host') {
@@ -2010,7 +2168,13 @@ btnRematch.addEventListener('click', () => {
     return;
   }
   if (state.isDailyMatch) startDailyChallenge();
-  else startMatch({ seedOverride: isRandomMapId(state.mapId) ? state.randomSeed : null });
+  else if (state.isCustomPlaytest && state.customPlaytestMap) {
+    startMatch({
+      customMapDef: state.customPlaytestMap,
+      modeOverride: state.customPlaytestOpts?.mode,
+      difficultyOverride: state.customPlaytestOpts?.difficulty,
+    });
+  } else startMatch({ seedOverride: isRandomMapId(state.mapId) ? state.randomSeed : null });
 });
 if (btnGameoverLobby) {
   btnGameoverLobby.addEventListener('click', () => {
@@ -2019,7 +2183,10 @@ if (btnGameoverLobby) {
     }
   });
 }
-btnGameoverSetup.addEventListener('click', openStartScreen);
+btnGameoverSetup.addEventListener('click', () => {
+  if (state.isCustomPlaytest) openArenaBuilder({ preserveCurrent: true });
+  else openStartScreen();
+});
 
 btnNextArena.addEventListener('click', () => {
   const curIdx = MAPS.findIndex((m) => m.id === state.mapId);
@@ -2117,6 +2284,7 @@ function updateThemeUI(theme) {
   state.theme = safe;
   document.body.dataset.theme = safe;
   renderer.setTheme(safe);
+  arenaBuilder?.setTheme(safe);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
     metaTheme.setAttribute('content', safe === 'light' ? '#F4F5F8' : '#05070E');
@@ -2157,8 +2325,12 @@ function updateColorblindUI(enabled) {
 }
 
 function updateDevUnlockUI() {
+  const showDev = Boolean(state.devUnlockRevealed || state.devUnlockChapters);
   if (settingsDevRowEl) {
-    settingsDevRowEl.classList.toggle('hidden', !state.devUnlockRevealed && !state.devUnlockChapters);
+    settingsDevRowEl.classList.toggle('hidden', !showDev);
+  }
+  if (settingsDevBuilderRowEl) {
+    settingsDevBuilderRowEl.classList.toggle('hidden', !showDev);
   }
   if (btnDevUnlockChapters) {
     const on = Boolean(state.devUnlockChapters);
@@ -2231,6 +2403,14 @@ if (btnDevUnlockChapters) {
       next ? 'Dev Unlock ON — All Chapters open' : 'Dev Unlock OFF — Earned progress restored',
       next ? COLORS.blue : COLORS.yellow
     );
+  });
+}
+
+if (btnDevOpenBuilder) {
+  btnDevOpenBuilder.addEventListener('click', () => {
+    audio.unlock();
+    audio.playUiClick();
+    openArenaBuilder({ preserveCurrent: true });
   });
 }
 
@@ -2681,6 +2861,23 @@ function applyUrlChallengeParams() {
     return false;
   }
 }
+
+// =========================================================================
+// CUT PAPER ARENA BUILDER CONTROLLER
+// =========================================================================
+
+const arenaBuilder = new ArenaBuilderUI({
+  onClose: () => openStartScreen(),
+  onPlaytest: (playableMap, opts = {}) => {
+    startMatch({
+      customMapDef: playableMap,
+      modeOverride: opts.mode || '3way',
+      difficultyOverride: opts.difficulty || 'normal',
+    });
+  },
+  showToast: (text, color) => showToast(text, color),
+  playClick: () => audio.playUiClick(),
+});
 
 // =========================================================================
 // ONLINE MULTIPLAYER SESSION & LOBBY CONTROLLER (Primal Color 3.1)

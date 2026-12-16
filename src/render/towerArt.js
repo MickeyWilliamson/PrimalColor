@@ -38,6 +38,17 @@ export function paintTower(renderer, ctx, kind, r, ramp) {
         ctx.fill();
       }
     }
+  } else if (kind === 'mortar') {
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
+    ctx.moveTo(r * 0.78, 0);
+    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.moveTo(Math.cos(a) * r * 0.56, Math.sin(a) * r * 0.56);
+      ctx.lineTo(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05);
+    }
+    ctx.stroke();
   } else {
     if (kind === 'prism') ctx.rotate(.65);
     ctx.beginPath();

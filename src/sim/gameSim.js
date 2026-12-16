@@ -138,6 +138,7 @@ export class GameSim {
       overdrivesByPlayer: 0,
       totalOverdrives: 0,
       beamsFired: 0,
+      mortarsFired: 0,
       zonesSpawned: 0,
     };
 
@@ -159,6 +160,8 @@ export class GameSim {
     this.troops = [];
     this.zones = [];
     this.beams = [];
+    this.mortars = [];
+    this.nextMortarId = 1;
     this._clashHistory = [];
     this._navGraph = null;
 
@@ -244,6 +247,7 @@ export class GameSim {
         rallyTargetId: null,
         rallyTimer: 0,
         beamCooldownTimer: 0,
+        mortarCooldownTimer: archetype === 'mortar' ? 2.2 : 0,
         defenseHitCounter: 0,
         shieldFlash: 0,
         captureFlash: 0,
@@ -763,6 +767,7 @@ export class GameSim {
 
     // 7. Prism Chromatic Beam turrets
     this._stepPrismBeams(dt);
+    this._stepMortars(dt);
 
     // 8. Resolve tower arrivals, core siege hits, and 3-way capture logic
     this._resolveTowerArrivalsAndCaptures(dt);
@@ -918,6 +923,123 @@ export class GameSim {
           y: victim.y,
           color,
           mixColor,
+        });
+      }
+    }
+  }
+
+  _stepMortars(dt) {
+    // 1. Advance arcing mortar shells in flight (flies straight over barrier walls)
+    for (let i = this.mortars.length - 1; i >= 0; i--) {
+      const m = this.mortars[i];
+      m.elapsed += dt;
+      if (m.elapsed < m.duration) continue;
+
+      this.mortars.splice(i, 1);
+      const target = this.towersById.get(m.targetTowerId);
+      if (!target || target.owner === m.owner || target.owner === 'neutral') continue;
+
+      // Collect live orbiting defenders of target tower (always leave at least 1 defender — never solo-captures)
+      const defenders = [];
+      for (let j = 0; j < this.troops.length; j++) {
+        const tr = this.troops[j];
+        if (tr.alive && tr.state === 'orbiting' && tr.towerId === target.id && tr.owner === target.owner) {
+          defenders.push(tr);
+        }
+      }
+
+      const maxKillable = Math.max(0, defenders.length - 1);
+      const kills = Math.min(m.damage || 2, maxKillable);
+      for (let k = 0; k < kills; k++) {
+        defenders[k].alive = false;
+      }
+
+      const mixColor = getMixColor(m.owner, target.owner);
+      const secondaryType = getSecondaryId(m.owner, target.owner);
+      target.hitRecoil = Math.min(1, target.hitRecoil + 0.65);
+
+      if (kills > 0) {
+        this.addMomentum(m.owner, SIM_CONFIG.momentumClashKill * kills);
+        this.stats.clashes += kills;
+        if (secondaryType) {
+          this.recordPrimaryClash(target.x, target.y, secondaryType);
+        }
+      }
+
+      this.emit({
+        type: 'mortar_hit',
+        towerId: target.id,
+        owner: m.owner,
+        targetOwner: target.owner,
+        x: target.x,
+        y: target.y,
+        killed: kills,
+        color: m.color,
+        mixColor,
+      });
+    }
+
+    // 2. Charge and launch new shells from owned Mortar landmarks
+    const flightDuration = SIM_CONFIG.mortarFlightTime || 0.85;
+    for (let i = 0; i < this.towers.length; i++) {
+      const tower = this.towers[i];
+      if (tower.archetype !== 'mortar' || tower.owner === 'neutral') continue;
+
+      const tierCfg = getTowerTierConfig('mortar', tower.tier);
+      if (tower.mortarCooldownTimer > 0) {
+        tower.mortarCooldownTimer = Math.max(0, tower.mortarCooldownTimer - dt);
+      }
+      if (tower.mortarCooldownTimer > 0) continue;
+
+      const rangeSq = tierCfg.mortarRange * tierCfg.mortarRange;
+      let bestTarget = null;
+      let bestDistSq = rangeSq;
+
+      // Prefer nearest enemy tower in range with > 1 defender so shells always deal value
+      for (let j = 0; j < this.towers.length; j++) {
+        const cand = this.towers[j];
+        if (cand.owner === 'neutral' || cand.owner === tower.owner) continue;
+        if (cand.garrison <= 1) continue;
+        const dx = cand.x - tower.x;
+        const dy = cand.y - tower.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq <= bestDistSq) {
+          bestDistSq = dSq;
+          bestTarget = cand;
+        }
+      }
+
+      if (bestTarget) {
+        tower.mortarCooldownTimer = tierCfg.mortarCooldown;
+        tower.hitRecoil = Math.min(1, tower.hitRecoil + 0.35);
+        const color = COLORS[tower.owner] || COLORS.white;
+
+        this.mortars.push({
+          id: this.nextMortarId++,
+          towerId: tower.id,
+          targetTowerId: bestTarget.id,
+          owner: tower.owner,
+          fromX: tower.x,
+          fromY: tower.y,
+          toX: bestTarget.x,
+          toY: bestTarget.y,
+          color,
+          damage: tierCfg.mortarDamage || 2,
+          elapsed: 0,
+          duration: flightDuration,
+        });
+
+        this.stats.mortarsFired += 1;
+        this.emit({
+          type: 'mortar_launch',
+          towerId: tower.id,
+          targetTowerId: bestTarget.id,
+          owner: tower.owner,
+          fromX: tower.x,
+          fromY: tower.y,
+          toX: bestTarget.x,
+          toY: bestTarget.y,
+          color,
         });
       }
     }
@@ -1234,6 +1356,7 @@ export class GameSim {
           tower.rallyTargetId = null; // Auto-clears outgoing rally on capture
           tower.rallyTimer = 0;
           tower.beamCooldownTimer = 0;
+          tower.mortarCooldownTimer = tower.archetype === 'mortar' ? 2.2 : 0;
           tower.defenseHitCounter = 0;
           tower.spawnTimer = 0;
           tower.captureFlash = 1.0;
@@ -1546,6 +1669,21 @@ export class GameSim {
       ]);
     }
 
+    const mt = [];
+    for (let i = 0; i < this.mortars.length; i++) {
+      const m = this.mortars[i];
+      mt.push([
+        m.id,
+        fCode(m.owner),
+        r1(m.fromX),
+        r1(m.fromY),
+        r1(m.toX),
+        r1(m.toY),
+        r2(m.elapsed),
+        r2(m.duration),
+      ]);
+    }
+
     const mo = [
       r1(this.momentum.red?.value || 0),
       r2(this.momentum.red?.overdriveLeft || 0),
@@ -1569,6 +1707,7 @@ export class GameSim {
       tr,
       zn,
       bm,
+      mt,
       mo,
       ev: events,
     };
@@ -1708,6 +1847,23 @@ export class GameSim {
       }));
     }
 
+    if (Array.isArray(snap.mt)) {
+      this.mortars = snap.mt.map((row) => {
+        const owner = decodeFac(row[1]);
+        return {
+          id: row[0],
+          owner,
+          fromX: row[2],
+          fromY: row[3],
+          toX: row[4],
+          toY: row[5],
+          elapsed: row[6],
+          duration: row[7] || SIM_CONFIG.mortarFlightTime || 0.85,
+          color: COLORS[owner] || COLORS.white,
+        };
+      });
+    }
+
     if (Array.isArray(snap.mo) && snap.mo.length >= 6) {
       this.momentum.red.value = snap.mo[0];
       this.momentum.red.overdriveLeft = snap.mo[1];
@@ -1775,6 +1931,13 @@ export class GameSim {
     for (let i = this.beams.length - 1; i >= 0; i--) {
       this.beams[i].life -= safeDt;
       if (this.beams[i].life <= 0) this.beams.splice(i, 1);
+    }
+
+    for (let i = this.mortars.length - 1; i >= 0; i--) {
+      this.mortars[i].elapsed += safeDt;
+      if (this.mortars[i].elapsed >= this.mortars[i].duration) {
+        this.mortars.splice(i, 1);
+      }
     }
 
     for (let i = this.zones.length - 1; i >= 0; i--) {

@@ -382,6 +382,9 @@ export class AIController {
       if (target.archetype === 'prism' && sim.elapsed < 60) {
         score += 14;
       }
+      if (target.archetype === 'mortar') {
+        score += target.owner === 'neutral' ? 16 : 22;
+      }
       if (target.tier > 1) {
         score += (target.tier - 1) * 12; // Capturing upgraded towers denies enemy economy
       }

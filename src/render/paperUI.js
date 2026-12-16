@@ -21,27 +21,39 @@ function illustrateGuide(renderer) {
     canvas.setAttribute('aria-hidden', 'true');
     const count = svg.querySelector('text').textContent;
     svg.replaceWith(canvas);
-    return {canvas, count};
+    return {canvas, count, kind: null};
   });
+  const landmarks = [...guide.querySelectorAll('.v-card-landmark-svg')].map(svg => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 156;
+    canvas.className = 'v-card-landmark-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    const count = svg.querySelector('text')?.textContent || '13';
+    const kind = svg.dataset.landmark || 'mortar';
+    svg.replaceWith(canvas);
+    return {canvas, count, kind};
+  });
+  const drawIcon = ({canvas, count, kind}, fallbackKind) => {
+    const ctx = canvas.getContext('2d');
+    const core = getComputedStyle(guide).getPropertyValue('--accent').trim();
+    ctx.setTransform(1.48, 0, 0, 1.48, 78, 74);
+    ctx.clearRect(-54, -52, 108, 110);
+    paintTower(renderer, ctx, kind || fallbackKind, 38, {core});
+    ctx.beginPath();
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.fillStyle = '#080f22';
+    ctx.fill();
+    ctx.fillStyle = '#fffbed';
+    ctx.font = 'bold 22px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(count, 0, 1);
+    drawSpawnTicker(ctx, 38, .67);
+  };
   const draw = () => {
     if (guide.classList.contains('hidden')) return;
-    const core = getComputedStyle(guide).getPropertyValue('--accent').trim();
-    icons.forEach(({canvas, count}, i) => {
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(1.48, 0, 0, 1.48, 78, 74);
-      ctx.clearRect(-54, -52, 108, 110);
-      paintTower(renderer, ctx, ['forge','prism','bastion'][i], 38, {core});
-      ctx.beginPath();
-      ctx.arc(0, 0, 19, 0, Math.PI * 2);
-      ctx.fillStyle = '#080f22';
-      ctx.fill();
-      ctx.fillStyle = '#fffbed';
-      ctx.font = 'bold 22px system-ui';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(count, 0, 1);
-      drawSpawnTicker(ctx, 38, .67);
-    });
+    icons.forEach((item, i) => drawIcon(item, ['forge','prism','bastion'][i]));
+    landmarks.forEach((item) => drawIcon(item, 'mortar'));
   };
   new MutationObserver(draw).observe(guide, {attributes:true, attributeFilter:['class']});
 }

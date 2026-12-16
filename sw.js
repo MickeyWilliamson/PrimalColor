@@ -4,7 +4,7 @@
  * so the game installs cleanly on mobile and plays offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-33';
+const CACHE_NAME = 'primal-color-v3-35';
 
 const CORE_ASSETS = [
   './',
@@ -27,19 +27,23 @@ const CORE_ASSETS = [
   './src/main.js',
   './src/audio/synthAudio.js',
   './src/input/pointerController.js',
+  './src/input/builderController.js',
   './src/net/transport.js',
   './src/net/peerTransport.js',
   './src/net/localTransport.js',
   './src/net/mpSession.js',
   './src/render/canvasRenderer.js',
+  './src/render/builderRenderer.js',
   './src/render/particles.js',
   './src/sim/ai.js',
   './src/sim/combat.js',
+  './src/sim/customMaps.js',
   './src/sim/gameSim.js',
   './src/sim/maps.js',
   './src/sim/progress.js',
   './src/sim/steering.js',
   './src/sim/tutorial.js',
+  './src/ui/arenaBuilderUI.js',
 ];
 
 self.addEventListener('install', (event) => {
