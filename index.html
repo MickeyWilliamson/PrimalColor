@@ -862,6 +862,13 @@
               </button>
             </div>
 
+            <div id="settings-dev-builder-row" class="setting-row hidden">
+              <span>Dev: Arena Builder</span>
+              <button id="btn-dev-open-builder" class="toggle-pill" type="button">
+                OPEN
+              </button>
+            </div>
+
             <div id="ios-install-tip" class="ios-install-tip hidden">
               Install on iPhone / iPad: tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.
             </div>
@@ -1294,6 +1301,139 @@
             <button id="btn-gameover-setup" class="glass-btn" type="button">Main Menu</button>
           </div>
         </div>
+      </section>
+
+      <!-- Cut Paper Arena Builder Overlay -->
+      <section
+        id="screen-builder"
+        class="builder-screen hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Arena Builder"
+      >
+        <header class="builder-top-bar">
+          <div class="builder-top-group">
+            <button id="btn-builder-close" class="builder-btn" type="button" aria-label="Back to Menu">
+              ← Back
+            </button>
+            <input
+              id="builder-name-input"
+              class="builder-name-input"
+              type="text"
+              maxlength="28"
+              placeholder="Arena Name"
+              aria-label="Arena Name"
+            />
+            <select id="builder-saved-select" class="builder-select" aria-label="Saved Custom Arenas"></select>
+            <button id="btn-builder-new" class="builder-btn" type="button" title="New Starter Arena">New</button>
+            <button id="btn-builder-save" class="builder-btn" type="button" title="Save Arena Locally">Save</button>
+            <button id="btn-builder-copy" class="builder-btn" type="button" title="Copy Arena JSON">JSON</button>
+            <button id="btn-builder-delete-slot" class="builder-btn builder-btn-danger" type="button" title="Delete Saved Slot">Del</button>
+            <button id="btn-builder-undo" class="builder-btn" type="button" title="Undo (Ctrl+Z)">Undo</button>
+            <button id="btn-builder-clear" class="builder-btn builder-btn-danger" type="button" title="Clear Arena (tap twice)">Clear</button>
+          </div>
+
+          <div class="builder-top-group builder-playtest-group">
+            <div id="builder-play-mode" class="builder-seg" role="group" aria-label="Playtest Mode">
+              <button class="builder-seg-btn active" type="button" data-bmode="3way" aria-pressed="true">1v1v1</button>
+              <button class="builder-seg-btn" type="button" data-bmode="1v1" aria-pressed="false">Duel</button>
+            </div>
+            <div id="builder-play-diff" class="builder-seg" role="group" aria-label="Playtest Difficulty">
+              <button class="builder-seg-btn" type="button" data-bdiff="easy" aria-pressed="false">Easy</button>
+              <button class="builder-seg-btn active" type="button" data-bdiff="normal" aria-pressed="true">Norm</button>
+              <button class="builder-seg-btn" type="button" data-bdiff="hard" aria-pressed="false">Hard</button>
+            </div>
+            <button id="btn-builder-playtest" class="builder-play-cta" type="button">
+              ▶ TEST
+            </button>
+          </div>
+        </header>
+
+        <div class="builder-stage">
+          <div id="builder-status-pill" class="builder-status-pill is-valid" role="status" aria-live="polite">
+            ✓ READY
+          </div>
+          <canvas id="builder-canvas" class="builder-canvas"></canvas>
+        </div>
+
+        <footer class="builder-bottom-bar">
+          <div class="builder-row builder-row-primary">
+            <div id="builder-tool-bar" class="builder-seg" role="group" aria-label="Builder Tool">
+              <button class="builder-seg-btn" type="button" data-btool="select" aria-pressed="false">Select</button>
+              <button class="builder-seg-btn active" type="button" data-btool="tower" aria-pressed="true">Tower</button>
+              <button class="builder-seg-btn" type="button" data-btool="wall" aria-pressed="false">Wall</button>
+              <button class="builder-seg-btn" type="button" data-btool="erase" aria-pressed="false">Erase</button>
+            </div>
+
+            <div class="builder-labeled-group">
+              <span class="builder-mini-label">Spawns</span>
+              <div id="builder-spawn-mode" class="builder-seg" role="group" aria-label="Spawn Mode">
+                <button class="builder-seg-btn active" type="button" data-bspawn="fixed" aria-pressed="true">Fixed</button>
+                <button class="builder-seg-btn" type="button" data-bspawn="pool" aria-pressed="false">Tagged</button>
+                <button class="builder-seg-btn" type="button" data-bspawn="random" aria-pressed="false">Random</button>
+              </div>
+            </div>
+
+            <div class="builder-labeled-group">
+              <span class="builder-mini-label">Symmetry</span>
+              <div id="builder-symmetry" class="builder-seg" role="group" aria-label="Symmetry">
+                <button class="builder-seg-btn active" type="button" data-bsym="none" aria-pressed="true">Off</button>
+                <button class="builder-seg-btn" type="button" data-bsym="horizontal" aria-pressed="false">Mirror H</button>
+                <button class="builder-seg-btn" type="button" data-bsym="vertical" aria-pressed="false">Mirror V</button>
+                <button class="builder-seg-btn" type="button" data-bsym="radial3" aria-pressed="false">3-Way</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-row builder-row-inspector">
+            <div id="builder-inspector-tower" class="builder-inspector-group">
+              <div id="builder-arch-picker" class="builder-seg" role="group" aria-label="Tower Type">
+                <button class="builder-seg-btn active" type="button" data-barch="forge" aria-pressed="true">● Forge</button>
+                <button class="builder-seg-btn" type="button" data-barch="prism" aria-pressed="false">▲ Prism</button>
+                <button class="builder-seg-btn" type="button" data-barch="bastion" aria-pressed="false">■ Bastion</button>
+              </div>
+
+              <div class="builder-stepper" aria-label="Starting Troops">
+                <span class="builder-mini-label">Troops</span>
+                <button id="btn-builder-troops-minus" class="builder-step-btn" type="button" aria-label="Decrease starting troops">−</button>
+                <span id="builder-troops-val" class="builder-step-val">10</span>
+                <button id="btn-builder-troops-plus" class="builder-step-btn" type="button" aria-label="Increase starting troops">+</button>
+              </div>
+
+              <div id="builder-role-fixed" class="builder-seg" role="group" aria-label="Fixed Start Slot">
+                <button class="builder-seg-btn" type="button" data-bslot="null" aria-pressed="false">Neutral</button>
+                <button class="builder-seg-btn builder-slot-0" type="button" data-bslot="0" aria-pressed="false">P1</button>
+                <button class="builder-seg-btn builder-slot-1" type="button" data-bslot="1" aria-pressed="false">P2</button>
+                <button class="builder-seg-btn builder-slot-2" type="button" data-bslot="2" aria-pressed="false">P3</button>
+              </div>
+
+              <div id="builder-role-pool" class="builder-inline hidden">
+                <button id="btn-builder-pool-toggle" class="builder-btn builder-pool-btn" type="button" aria-pressed="false">
+                  TAGGED: OFF
+                </button>
+              </div>
+
+              <span id="builder-role-random" class="builder-tip-inline hidden">
+                Random mode: any well-spaced towers can become starting bases.
+              </span>
+
+              <button id="btn-builder-del-tower" class="builder-btn builder-btn-danger hidden" type="button">
+                Delete Tower
+              </button>
+            </div>
+
+            <div id="builder-inspector-wall" class="builder-inspector-group hidden">
+              <span class="builder-tip-inline">Wall selected — orbiting troops require 88u clearance.</span>
+              <button id="btn-builder-del-wall" class="builder-btn builder-btn-danger" type="button">
+                Delete Wall
+              </button>
+            </div>
+
+            <div id="builder-inspector-tip" class="builder-tip-inline hidden">
+              Tap to place · Drag towers to move · 215u halos show safe orbit spacing.
+            </div>
+          </div>
+        </footer>
       </section>
 
       <!-- Non-intrusive PWA Update Ready Banner -->

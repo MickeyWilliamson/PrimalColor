@@ -1,8 +1,9 @@
 # Primal Color changes
 
 ## Unreleased
+- Add a Cut Paper Arena Builder behind Settings Dev Tools (`Dev: Arena Builder`, revealed with 5 taps on the Settings title or `?dev=1`) with tower types (Forge/Prism/Bastion), barrier walls, Fixed/Tagged/Random spawn rules, symmetry mirroring (`Mirror H`, `Mirror V`, `3-Way`), orbit-safe spacing validation (`215u` tower clearance, `88u` wall clearance, path reachability), local save slots, JSON export, and instant one-tap Playtest with Back-to-Builder return.
 - Group solo arenas into three chapters (`I · Initiate`, `II · Tactician`, `III · Crucible`) with 12 new handcrafted arenas (18 total) and three chapter-tuned procedural Random generators.
-- Add three deterministic spawn rules: Fixed starts in Chapter I, shuffled Spawn Pools (shown with dashed gold rings) in Chapter II, and well-spaced Random starts in Chapter III.
+- Add three deterministic spawn rules: Fixed starts in Chapter I, Tagged starts (shown with dashed gold rings) in Chapter II, and well-spaced Random starts in Chapter III.
 - Unlock Chapter II after beating 4 Chapter I arenas and Chapter III after beating 4 Chapter II arenas, plus a hidden `Dev: Unlock All Chapters` override in Settings (tap the Settings title 5 times or load with `?dev=1`) stored separately from earned progress.
 - Group Online Room arena selection by chapter (all 18 arenas + 3 chapter Random generators available regardless of solo unlocks) and draw Daily Challenges across all three chapters.
 - Lift the event toast above overlays so start-screen, settings, and post-match notifications always appear cleanly.
