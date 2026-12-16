@@ -570,8 +570,12 @@ function buildMapPicker() {
     btn.setAttribute('aria-checked', String(rawMap.id === state.mapId));
 
     const saved = getSavedMapStats(progress, rawMap.id, state.difficulty);
+    const starPath = 'M8 1.2l2.1 4.26 4.7.68-3.4 3.31.8 4.68L8 11.92l-4.2 2.21.8-4.68-3.4-3.31 4.7-.68L8 1.2z';
     const starsHtml = [1, 2, 3]
-      .map((n) => `<span class="${n <= saved.stars ? 'lit' : ''}">★</span>`)
+      .map(
+        (n) =>
+          `<span class="arena-star${n <= saved.stars ? ' lit' : ''}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="${starPath}"/></svg></span>`
+      )
       .join('');
     const metaRight = saved.bestTime != null ? formatTime(saved.bestTime) : rawMap.difficultyTag || '';
 

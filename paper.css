@@ -135,9 +135,18 @@ body[data-theme="light"] #screen-start.title-screen {
 }
 #screen-start.title-screen .arena-card-name { font-size:12px; font-weight:850; letter-spacing:-.015em; }
 #screen-start.title-screen .arena-card-foot { color:inherit; margin-top:auto; }
-#screen-start.title-screen .arena-stars { color:inherit; opacity:1; }
-#screen-start.title-screen .arena-stars span:not(.lit) { opacity:.48; }
-#screen-start.title-screen .arena-stars .lit { color:var(--sun); -webkit-text-stroke:.7px var(--ink); }
+#screen-start.title-screen .arena-stars { display:inline-flex; align-items:center; gap:2px; color:inherit; opacity:1; }
+#screen-start.title-screen .arena-star { display:inline-flex; line-height:0; }
+#screen-start.title-screen .arena-star svg { display:block; overflow:visible; }
+#screen-start.title-screen .arena-star path {
+  fill:none; stroke:var(--ink); stroke-width:1.65; stroke-linejoin:round; opacity:.34;
+}
+#screen-start.title-screen .arena-star.lit path {
+  fill:var(--sun); stroke:var(--ink); stroke-width:1.9; opacity:1;
+}
+#screen-start.title-screen .arena-card.active .arena-star.lit path {
+  fill:var(--ink); stroke:var(--ink); stroke-width:1.4; opacity:1;
+}
 #screen-start.title-screen .arena-card.active {
   background:var(--sun); color:var(--ink); border-color:var(--ink);
   transform:translateY(-4px); box-shadow:0 0 0 2px var(--cream),4px 6px var(--sky);
