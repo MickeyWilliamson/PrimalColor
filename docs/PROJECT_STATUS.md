@@ -2,7 +2,7 @@
 
 Snapshot on 15 December 2026, through [PR #33](https://github.com/MickeyWilliamson/PrimalColor/pull/33). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
-**Next proposed change** — [Wave 1A, mobile menu review](DEVELOPMENT_PLAN.md#wave-1a-mobile-menu-review). The four gameplay waves are planned. This handoff adds no features.
+**Wave 1A** — [PR #35](https://github.com/MickeyWilliamson/PrimalColor/pull/35) contains the Cut Paper menu, title orbit and gameplay artwork. Check the PR and deployment before treating the preview as live. Physical-device checks and post-merge verification remain separate. See [remaining proposals](DEVELOPMENT_PLAN.md#remaining-wave-1-proposals).
 
 ## Current build
 

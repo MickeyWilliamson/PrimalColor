@@ -4,14 +4,18 @@
  * so the game installs cleanly on mobile and plays offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-30';
+const CACHE_NAME = 'primal-color-v3-31';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './src/render/interfaceStudy.js',
-  './src/render/interfaceStudy.css',
+  './paper.css',
+  './src/render/paperUI.js',
+  './src/render/titleOrbit.js',
+  './src/render/towerArt.js',
+  './assets/brand/twist-pattern.svg',
+  './assets/brand/twist-solid.svg',
   './manifest.webmanifest',
   './assets/audio/manifest.json',
   './assets/brand/manifest.json',
@@ -29,20 +33,6 @@ const CORE_ASSETS = [
   './src/net/mpSession.js',
   './src/render/canvasRenderer.js',
   './src/render/particles.js',
-  './src/render/menuStudy.js',
-  './src/render/artStudy.js',
-  './src/render/pieceStudy.js',
-  './assets/brand/study-print.svg',
-  './assets/brand/study-brush.svg',
-  './assets/brand/study-cut.svg',
-  './assets/brand/study-solid.svg',
-  './assets/brand/study-pattern.svg',
-  './assets/brand/study-tuck-solid.svg',
-  './assets/brand/study-tuck-pattern.svg',
-  './assets/brand/study-lift-solid.svg',
-  './assets/brand/study-lift-pattern.svg',
-  './assets/brand/study-twist-solid.svg',
-  './assets/brand/study-twist-pattern.svg',
   './src/sim/ai.js',
   './src/sim/combat.js',
   './src/sim/gameSim.js',

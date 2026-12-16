@@ -4,7 +4,7 @@ Based on gameplay_depth_plan.md v2 and the [GDD](GAME_DESIGN.md). Wave numbers d
 
 ## Wave 1 · Chapters and Master
 
-Review the live menu battle on phones first. Large monitors may benefit from retaining it. Whether to reduce or remove motion remains open. Keep the compact I / II / III selector above the arena carousel. Plan for at least 18 handcrafted arenas overall, subject to confirming how the six current arenas count, and one tuned random generator per chapter.
+[Wave 1A](DEVELOPMENT_PLAN.md#wave-1a-mobile-menu-review) selects the responsive title orbit and quieter static backgrounds. For chapter selection, plan the compact I / II / III selector above the arena carousel. Plan for at least 18 handcrafted arenas overall, subject to confirming how the six current arenas count, and one tuned random generator per chapter.
 
 | Chapter | Start rule | Progression | Map character |
 | --- | --- | --- | --- |
