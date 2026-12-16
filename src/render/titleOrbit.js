@@ -1,3 +1,5 @@
+const TAU = 2 * Math.PI;
+
 // The title owns a separate canvas. It never advances the match clock.
 // Keep the HTML heading and optional replacement brand assets as fallbacks.
 export function createTitleOrbit(hero) {
