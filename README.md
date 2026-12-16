@@ -1,6 +1,6 @@
 # Primal Color
 
-A fast, full-screen abstract tower-capture strategy game built with pure HTML5 Canvas, procedural Web Audio, zero-cost WebRTC Online Multiplayer, and decoupled ES Modules (zero build step, zero external media assets, installable as a mobile PWA with offline play).
+A fast, full-screen abstract tower-capture strategy game built with pure HTML5 Canvas, procedural Web Audio, zero-cost WebRTC Online Multiplayer, and decoupled ES Modules (zero build step, zero external media requirements, installable as a mobile PWA with offline play).
 
 **Play Live:** https://mickeywilliamson.github.io/PrimalColor/
 
@@ -17,44 +17,31 @@ Start with [project status](docs/PROJECT_STATUS.md) and [contributor instruction
 
 ## Features
 
-- **Online Multiplayer (`ONLINE`):** Play live against friends directly on GitHub Pages with **4-letter Room Codes** and one-tap **`?join=CODE`** invite links via zero-cost encrypted WebRTC P2P (`PeerJsTransport` behind a swappable `MultiplayerTransport` adapter).
-  - Supports **1v1 Duels** (with automatic `180°` Guest camera flip so both players attack forward from home) and **1v1v1** (2–3 humans with automatic CPU fill).
-  - Host-authoritative 20 Hz state sync with 60 fps Guest interpolation, live ping indicator, conflict-free Red/Yellow/Blue color seats, instant Rematch / Back-to-Lobby loop, and seamless **AI takeover on Guest disconnect** (or **Continue vs CPU** if the Host drops).
-- **Daily Prism Challenge (`DAILY #N`):** Shared deterministic daily match worldwide (rotating handcrafted & procedural arenas across 1v1v1 and 1v1 Duel) with daily win-streak tracking and one-tap **Share Result & Challenge Links**.
-- **1v1v1 & 1v1 Duel Modes + Procedural Random Arenas:** Switch anytime between `1v1v1` and `DUEL`, play all 6 handcrafted arenas (**Classic Triad**, **Prism Nexus**, **Chromatic Maze**, **Citadel Crossfire**, **Solar Orbital**, **Primal Chaos**) or generate infinite NavGraph-verified symmetric **Random Arenas**.
-- **Mobile-First Controls & Rigid Screen Rotation:** Designed for effortless phone play (generous touch hitboxes, tap-to-select & chain-drag, one-tap `✕` on-canvas rally cancel chips + contextual `✕ STOP` dock button) and PC play (mouse drag, wheel scroll, click-drag carousel, hotkeys). Rotating your phone performs a pure rigid `90°` camera turn so tower positions and travel distances never shift mid-match.
-- **Installable Mobile App (PWA) & Update Banner:** Includes Web App Manifest (`manifest.webmanifest`), PNG/maskable launcher icons (`icons/`), rich Open Graph social preview banner (`icons/og-banner.png`), offline-ready Service Worker (`sw.js`), and a non-intrusive **Update Ready** refresh banner.
-- **In-Game Bug & Feature Feedback:** Accessible directly from Settings (`SEND FEEDBACK`). Submits Bug Reports, Feature Ideas, and Balance Notes with automatic device/mode diagnostics via the Cloudflare Worker (`worker/index.js`) straight to GitHub Issues, with a 1-tap Copy Report / Open on GitHub fallback on static hosts.
-- **Interactive 6-Step Bootcamp Tutorial & Visual `?` Field Guide:** Automatically adapts instructions live between **Mouse** and **Touch**, with animated arrows, checklists, and graduation tracking.
-- **Three Geometric Tower Archetypes & Tier I–III Evolution:**
-  - **Forge (Circle):** `BALANCED` troop generator and versatile anchor.
-  - **Prism (Triangle):** `LASER · +18% SPD` rapid spawner with a chromatic laser turret.
-  - **Bastion (Chamfered Square):** `ARMOR · HIGH CAP` fortified citadel with reinforced defense shields.
-  - Upgrade eligible towers via the bouncing **`▲ cost`** pill to **Tier II** and **Tier III ★ MAX**.
-- **Secondary-Color Chromatic Resonance Zones & Prism Overdrive:**
-  - **Orange — Solar Surge (Red + Yellow):** `+45% SPEED` troop velocity boost.
-  - **Green — Verdant Ward (Yellow + Blue):** `SHIELD 1/3 · +25% SPAWN`.
-  - **Purple — Void Vortex (Blue + Red):** `-22% SLOW · +1 SIPHON` bonus troops to the dominant faction.
-  - Captures, upgrades, and clashes fill Momentum toward a `6.5s` **Prism Overdrive** (`+28% SPAWN · +22% SPEED · SHIELD+`).
-- **Accessibility & Visual Calm:** Persisted **Background Style (`Vibrant` | `Minimal`)**, **Colorblind Marks (`╱`, `••`, `✚`)**, **Haptics**, and independent **SFX / Ambient Volume** sliders.
+- **Three Arena Chapters (`I · II · III`) & 18 Handcrafted Arenas:** Progress from **Chapter I · Initiate** (Fixed starts), to **Chapter II · Tactician** (Tagged starts + **Mortar `⬠`** over-the-wall siege landmark), to **Chapter III · Crucible** (Random well-spaced starts), plus **3 chapter-tuned procedural Random generators**, best-time tracking, 1–3 star ratings, and a one-time **Chapter Briefing** modal (`i`).
+- **Cut Paper Visuals, Light & Dark Modes, and 4 Backgrounds:** Crisp printed tower patterns, 6-cell slanted Tape production timers, Twist responsive title orbit, toggleable **Dark / Light** themes, **4 Background Styles** (`Blank`, `Minimal`, `Normal`, `Vibrant`), **Colorblind Marks (`╱`, `••`, `✚`)**, **Haptics**, and independent **SFX / Ambient** sliders.
+- **Online Multiplayer (`ONLINE`):** Play live against friends directly on GitHub Pages with **4-letter Room Codes** and `?join=CODE` invite links via zero-cost WebRTC P2P (`PeerJsTransport` behind a swappable `MultiplayerTransport` adapter). Supports **1v1 Duel** (with `180°` Guest camera flip) and **1v1v1** (with CPU fill), all 18 arenas + 3 Random generators grouped by chapter, 20 Hz Host-authoritative sync, and automatic AI takeover on disconnect.
+- **Daily Prism Challenge (`DAILY #N`):** Shared deterministic daily match worldwide across all three chapters with win-streak tracking and spoiler-free share cards.
+- **Three Core Tower Archetypes + Chapter II Mortar Landmark:**
+  - **Forge (Circle):** Balanced troop generator and versatile anchor (Tiers I–III).
+  - **Prism (Triangle):** `+18%` launch speed + automatic chromatic laser turret.
+  - **Bastion (Square):** Heavy armor shields + high MAX troop capacity.
+  - **Mortar (Pentagon · Chapter II+ Landmark):** Lobs arcing shells over barrier walls to chip and rotate across strongest enemy towers in range (never solo-captures).
+- **Secondary-Color Chromatic Zones & Prism Overdrive:** Combat clashes and captures spawn **Orange (Solar Surge)**, **Green (Verdant Ward)**, and **Purple (Void Vortex)** tactical zones; captures and upgrades charge a `6.5s` **Prism Overdrive**.
+- **Cut Paper Arena Builder (Dev Tools):** Unlockable via 5 taps on the Settings title or `?dev=1` (`Dev: Arena Builder` + `Dev: Unlock All Chapters`) with core towers + Mortar, walls, symmetry mirroring, Fixed/Tagged/Random spawns, `215u`/`88u` orbit-safe validation, local saves, JSON export, and 1-tap Playtest.
+- **Mobile-First Controls, Bootcamp & Feedback:** Generous touch hitboxes, chain-drag, rigid `90°` screen rotation, interactive 6-step Mouse/Touch **Bootcamp**, visual `?` **Field Guide**, atomic-cache offline PWA (`sw.js`), and in-game **Send Feedback** routed through Cloudflare Workers to GitHub Issues.
 
 ## Architecture
 
-Simulation logic in `src/sim/` runs at a pure 60 Hz fixed timestep with zero Canvas or DOM dependencies:
+Simulation logic in `src/sim/` runs at a pure 60 Hz fixed timestep with zero Canvas or DOM dependencies. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full module ownership (`src/sim/`, `src/render/`, `src/input/`, `src/ui/`, `src/net/`, `src/audio/`, `worker/index.js`, `sw.js`, and `tests/`).
 
-- `src/config.js` — Strict primary RYB palette, archetype/tier tables, resonance tuning, and equal-economy AI presets
-- `src/sim/` — `gameSim.js`, `steering.js`, `combat.js`, `ai.js`, `maps.js`, `tutorial.js`, `progress.js`
-- `src/net/` — Swappable `transport.js` interface, `peerTransport.js` (WebRTC PeerJS), `localTransport.js` (`?mp=local` multi-tab BroadcastChannel), and `mpSession.js` (Lobby & 20 Hz Host-Authoritative sync)
-- `src/input/pointerController.js` — Unified Mouse + Touch drag, tap-select, `▲` upgrade pills, `✕` rally cancel, and live input-mode detection
-- `src/render/` — `canvasRenderer.js`, `particles.js`
-- `src/audio/synthAudio.js` — Spatial pentatonic Web Audio synth & reactive ambient pulse
-- `worker/index.js` & `wrangler.jsonc` — Cloudflare Worker serving static assets + `/api/feedback` (creates labeled GitHub Issues when `GITHUB_FEEDBACK_TOKEN` is configured) & `/api/health`
-- `manifest.webmanifest`, `sw.js`, `icons/` — Installable PWA, offline caching & social preview assets
-
-## Run Locally
+## Run Locally & Test
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000` in a desktop or mobile browser. To test two-player multiplayer locally across two tabs on the same machine without external signaling, open `http://localhost:8000/?mp=local` and host a room.
+Open `http://localhost:8000` (or `http://localhost:8000/?mp=local` across two tabs for local multiplayer, `?dev=1` for Dev Tools). Run fast automated checks with:
+
+```bash
+npm run test:spawns && npm run test:builder && npm run test:mortar && npm run test:resilience
+```

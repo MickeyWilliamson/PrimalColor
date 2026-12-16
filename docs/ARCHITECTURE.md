@@ -1,8 +1,9 @@
-# Following a move
-src/main.js connects menus, match state and the frame loop. src/input/pointerController.js interprets gestures. CanvasRenderer.screenToArena reverses the same camera transform used by worldToScreen. Keep these transforms paired when changing layout.
+# Architecture & module ownership
 
-GameSim.step advances rules at SIM_CONFIG.fixedDt. Use aiControlsPlayer for simulations. Keep presentation out of those trials. src/net separates session handling from transport. Check a guest view before changing coordinate handling.
-
-src/render/titleOrbit.js draws the menu independently of the match. src/render/towerArt.js supplies the tower faces and production timer to CanvasRenderer and the guide. src/render/paperUI.js sets up the guide illustrations and scrollbars.
-
-index.html, styles.css and paper.css position overlays separately from the canvas. sw.js lists offline assets. Cache identifiers and APP_VERSION serve different purposes.
+- **App loop & state (`src/main.js`):** Connects menus, chapter/arena selection, match lifecycle, self-healing `requestAnimationFrame` loop (`ensureAnimationLoop`), and overlays.
+- **Simulation (`src/sim/`):** Pure 60 Hz deterministic rules (`SIM_CONFIG.fixedDt`, zero Canvas/DOM): `gameSim.js`, `combat.js`, `steering.js`, `ai.js`, `maps.js` (Chapters I–III, 18 arenas, 3 Random generators, Fixed/Tagged/Random spawns), `progress.js` (stars, best times, chapter unlocks, isolated dev override), `tutorial.js`, and `customMaps.js` (Arena Builder validation, `215u`/`88u` spacing, NavGraph reachability, local slots, JSON export). Use `aiControlsPlayer` for headless balance trials.
+- **Rendering (`src/render/`):** `canvasRenderer.js` (`worldToScreen`/`screenToArena` paired rigid `-90°` camera, `ctx.save`/`clip` unwinding, `maxClipDepth <= 1`, `2.6M` desktop backing-pixel cap, `contextlost` recovery), `towerArt.js` (printed Forge/Prism/Bastion/Mortar faces + 6-cell Tape timer), `titleOrbit.js` (independent menu orbit), `paperUI.js` (Field Guide illustrations, `paperRail` scrollbars), `particles.js`, and `builderRenderer.js` (grid, symmetry guides, spacing rings).
+- **Input & Builder UI (`src/input/`, `src/ui/`):** `pointerController.js` (unified Mouse/Touch gestures, upgrade pills, rally cancel), `builderController.js` (builder placement/drag/wall tools), and `arenaBuilderUI.js` (Dev Tools Cut Paper editor shell + 1-tap playtest).
+- **Audio & Networking (`src/audio/`, `src/net/`):** `synthAudio.js` (procedural WebAudio + optional custom asset drop-in, ended-node cleanup, 24-voice cap, burst rate-limiting); `transport.js`, `peerTransport.js` (PeerJS WebRTC), `localTransport.js` (`?mp=local`), and `mpSession.js` (20 Hz Host-authoritative sync including Mortar shells `snap.mt` and Prism beams).
+- **Shell, PWA & Worker:** `index.html`, `styles.css`, `paper.css`, `worker/index.js` (`/api/feedback` → GitHub Issues), and `sw.js` (atomic cache-first serving from active `CACHE_NAME`; `CACHE_NAME` and `APP_VERSION` serve separate purposes).
+- **Dev tests (`tests/`):** Fast Node suites (`chapters-spawns.mjs`, `arena-builder.mjs`, `mortar-landmark.mjs`, `render-resilience.mjs`), headless `balance.mjs`, and Playwright specs (`npm test`).

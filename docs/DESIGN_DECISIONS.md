@@ -1,11 +1,24 @@
 # Design decisions
+
 ## Tutorial layout
 Keep all six towers and lessons. Chain attacks need several targets. Preserve match zoom. Center the lesson between the coaching prompt and controls. Choose home-base spacing at entry and keep coordinates stable during rotation so waves stay on course. Verify visibility after rotation and changing steps.
 
 ## Testing
-Keep browser automation outside the deployed game. Compare seeded duels with observed play before adjusting balance. A high timeout count can hide a starting-position advantage.
+Keep browser automation and Node tests outside the deployed game. Run fast deterministic Node suites before Playwright. Compare seeded duels with observed play before adjusting balance; a high timeout count can hide a starting-position advantage.
 
 ## Title and gameplay readability
-Use one responsive title layout with decorative motion independent of GameSim. Keep the patterned and plain Twist SVGs in assets/brand. The orbit scales with depth and splits trails at the lettering plane. Leave clearance for each silhouette as it passes the sides. Never change match geometry to fit the artwork.
+Use one responsive title layout with decorative motion independent of `GameSim`. Keep the patterned and plain Twist SVGs in `assets/brand`. The orbit scales with depth and splits trails at the lettering plane. Leave clearance for each silhouette as it passes the sides. Never change match geometry to fit the artwork. Never use the word "Memphis" in player-facing UI copy.
 
-Keep unit dots and glow. Distinguish the three tower types with dots, diagonal lines and a grid. Draw the Tape production timer in front of each spawning tower, hiding it on neutral or capped towers. Keep text level on offset guide panels. Show a solid handle only when content overflows.
+Keep unit dots and glow. Distinguish the three player tower types with dots (Forge), diagonal lines (Prism), and a grid (Bastion), plus a Pentagon bullseye for Mortar. Draw the 6-cell Tape production timer in front of each spawning tower, hiding it on neutral or capped towers. Keep text level on offset guide panels and show a solid yellow `paperRail` handle only when content overflows.
+
+## Chapters, cards and spawns
+Use **`Tagged`** as the player-facing label for Chapter II spawn slots (internal `spawnMode: 'pool'`). Keep unbeaten arena card footers blank; show best time and high-contrast hollow/filled SVG stars once completed. Explain chapter twists (Tagged Starts, Random Starts, landmarks) through the one-time Chapter Briefing modal and compact `i` button rather than extra menu rows. Keep the Dev unlock override stored separately from earned progress.
+
+## Chapter II Mortar landmark (`⬠`)
+Mortar is a neutral Pentagon objective that trades slower troop growth for long-range shells lobbed straight over barrier walls. Shells chip `2–3` garrison troops and never solo-capture (clamping enemy garrisons to `>= 1`). Targeting prioritizes the strongest enemy tower in range while rotating targets (`lastMortarTargetId`) so a Mortar never camps a single tower when multiple enemies are in range.
+
+## Arena Builder v1
+Keep the Builder behind Settings Dev Tools until Remix, Submit, and share links mature. Lock the bottom toolbar height so switching between Select, Tower, and Wall never jumps the canvas. Keep `Undo` and 2-tap `Clear` in the top bar away from thumb collisions. Enforce `215u` tower spacing, `88u` wall clearance, and NavGraph reachability so orbiting troops never clash inadvertently.
+
+## Runtime resilience & PWA caching
+Keep `requestAnimationFrame` self-healing with `try/catch/finally`, unwind Canvas2D `save`/`clip` depth on errors, keep `maxClipDepth <= 1` via analytical territory arcs, and cap desktop backing-canvas resolution to `2.6M` pixels to prevent GPU resets. Disconnect ended WebAudio nodes and cap active voices (24). Serve precached modules atomically from the active `CACHE_NAME` in `sw.js` so tabs never mix mismatched JS versions across updates.

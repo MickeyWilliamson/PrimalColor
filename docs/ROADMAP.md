@@ -1,33 +1,41 @@
 # Gameplay roadmap
 
-Based on gameplay_depth_plan.md v2 and the [GDD](GAME_DESIGN.md). Wave numbers describe order. GitHub assigns PR numbers when changes are opened. See [current status](PROJECT_STATUS.md) for what has shipped.
+Aligned with [Game design](GAME_DESIGN.md) and the GDD `Gameplay Depth & Builder Plan`. See [Project status](PROJECT_STATUS.md) for shipped PRs and [Implementation plan](DEVELOPMENT_PLAN.md) for PR slices.
 
-## Wave 1 · Chapters and Master
+## Shipped foundation
 
-[Wave 1A](DEVELOPMENT_PLAN.md#wave-1a-mobile-menu-review) selects the responsive title orbit and quieter static backgrounds. For chapter selection, plan the compact I / II / III selector above the arena carousel. Plan for at least 18 handcrafted arenas overall, subject to confirming how the six current arenas count, and one tuned random generator per chapter.
+- **Wave 1A (Shipped · PR #35):** Cut Paper UI, responsive Twist title orbit, calm static backgrounds (`Blank`/`Minimal`/`Normal`/`Vibrant`), Light/Dark themes, printed tower patterns, and 6-cell Tape production timer.
+- **Wave 1B–1D (Shipped · PR #36):** Compact `I · II · III` chapter switcher, 18 handcrafted arenas + 3 chapter Random generators, 4/6 chapter unlock thresholds, isolated Settings Dev Tools unlock, and Chapter Briefing modal (`i`).
 
-| Chapter | Start rule | Progression | Map character |
-| --- | --- | --- | --- |
-| I · Initiate | fixed | Available immediately | Predictable, balanced starts |
-| II · Tactician | pool | Stars or wins, threshold open | Shuffle tagged starts among seats, asymmetric layouts and varied walls |
-| III · Crucible | random | Stars or wins, threshold open | Choose valid well-spaced starts, open and maze extremes |
+| Chapter | Start rule | Progression | Map character | Landmark |
+| --- | --- | --- | --- | --- |
+| I · Initiate | Fixed | Unlocked Day 1 | Predictable, balanced starts | Core Rule of 3s |
+| II · Tactician | Tagged (`pool`) | 4 Chapter I wins | Shuffled tagged starts, asymmetric layouts & walls | **Mortar (`⬠`)** *(Shipped)* |
+| III · Crucible | Random | 4 Chapter II wins | Well-spaced random starts, open & maze extremes | **Diamond Catalyst (`◆`)** *(Planned)* |
 
-Add a developer unlock for testing chapters and available landmarks. Master coordinates attacks, chains supply lines, pressures the leader in three-way play and raids depleted towers without extra resources.
+- **Wave 2A · Mortar (`⬠`) + Arena Builder v1 (Shipped · PR #39–#41):** Chapter II Mortar Pentagon landmark (lobs over walls, rotates strongest enemy targets, never solo-captures), Cut Paper Arena Builder behind Dev Tools (`215u`/`88u` spacing guardrails, symmetry, local saves, JSON export, 1-tap playtest), and runtime crash/GPU resilience hardening.
 
-## Wave 2 · Landmarks and Overgrowth
+## Planned sequence
 
-- II introduces the hexagonal Relay Hub. Forward incoming troops immediately along its rally line with a proposed 40% speed boost.
-- III adds the diamond Overdrive Catalyst. Low production trades off against passive charge. The suggested 6% per second needs simulation before adoption.
-- Retain unlocked landmarks in later chapters and the builder. Overgrowth periodically creates larger, overlapping orange, green and purple zones. Decide stacking rules before tuning.
+### 1. Arena Builder v2 · Remix & Submit *(Next)*
+Load any of the 18 official arenas directly into the Builder to remix, plus a developer-facing **Submit Arena** button using the existing Cloudflare Worker → GitHub Issue pipeline.
 
-## Wave 3 · Arena Builder
+### 2. Wave 2B · Chapter III Landmark & Overgrowth
+- **Diamond Overdrive Catalyst (`◆`):** Neutral landmark in Chapter III with slower troop generation that passively charges its owner's Overdrive meter while held (simulate exact charge rate before tuning).
+- **Overgrowth mutator:** Periodically spawns larger, overlapping Orange, Green, and Purple zones; define stacking rules before tuning.
 
-Support touch and mouse placement, unlocked towers and landmarks, starting tier and garrison, oversized Bastions, walls, timed or permanent zones and all three spawn rules. Validate spacing, orbital clearance, walls and seat counts before play or share. Provide instant playtest and a reproducible `?custom=...` link. A developer-only Submit Arena action can extend the existing Cloudflare feedback route to GitHub Issues. Community rotation is future work.
+### 3. Wave 1E · Fair `Master` AI
+Unlocked **Day 1** alongside Easy, Normal, and Hard under identical economy rules (no production or cap cheats). Coordinates multi-tower attacks, chains supply lines, pressures the leader in 1v1v1, counter-raids depleted senders, and accounts for Mortar/Catalyst landmarks.
 
-## Wave 4 · Prism Gauntlet
+### 4. Wave 4 · Prism Gauntlet
+Five escalating seeded stages. Pick one of three tactical boons between victories without leaking modifiers into standard matches. Online tournaments remain separate from the solo run.
 
-Five increasingly difficult seeded stages. Choose one of three tactical boons between victories. Keep tournaments separate from the first solo run.
+### 5. Pre-v1.0 Public Launch Prep
+Promote the Arena Builder out of Dev Tools for all players with reproducible `?map=` shareable links and Online Room custom map support, plus drop-in handmade audio and title assets.
 
 ## Parked ideas
 
-Fog Garrisons could hide enemy counts until adjacency. Decide separately whether it belongs to Master or a mutator. Revisit Unfair only after Master playtests, using disclosed starting advantages rather than faster production. Vault, Blitz, Sudden Death, asymmetric siege, community maps and ranked tournaments have no assigned delivery wave.
+- **Hexagonal Relay Hub:** Replaced by Mortar (`⬠`) for Chapter II; kept as a future custom/landmark candidate.
+- **Fog Garrisons:** Hide enemy troop counts until adjacency (candidate mutator or optional challenge).
+- **Unfair difficulty:** Revisit only if Master playtests feel too easy — use disclosed structural handicaps (e.g., Tier 2 capital or 2 starting towers), never boosted spawn rates.
+- **Later modes:** Vault landmark, Blitz, Sudden Death, asymmetric siege starts, Brawl Stars–style Daily Community Map rotation, and ranked online tournaments.
