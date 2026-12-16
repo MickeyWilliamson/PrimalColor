@@ -31,13 +31,17 @@ export function paintTower(renderer, ctx, kind, r, ramp) {
   ctx.globalAlpha = .72;
   ctx.lineWidth = 2.8;
   if (kind === 'forge') {
+    const dotR = 2.4;
+    const maxDistSq = (r + dotR) * (r + dotR);
+    ctx.beginPath();
     for (let y = -r; y < r; y += 10) {
       for (let x = -r; x < r; x += 10) {
-        ctx.beginPath();
-        ctx.arc(x, y, 2.4, 0, Math.PI * 2);
-        ctx.fill();
+        if (x * x + y * y > maxDistSq) continue;
+        ctx.moveTo(x + dotR, y);
+        ctx.arc(x, y, dotR, 0, Math.PI * 2);
       }
     }
+    ctx.fill();
   } else if (kind === 'mortar') {
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);

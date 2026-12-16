@@ -400,6 +400,7 @@ function formatTime(seconds) {
 }
 
 function showToast(text, accentColor = COLORS.white) {
+  if (!eventToastEl) return;
   eventToastEl.textContent = text;
   eventToastEl.style.borderColor = accentColor;
   eventToastEl.classList.remove('hidden');
@@ -1025,6 +1026,8 @@ function startTutorial() {
   renderer.resize();
   audio.setAmbientActive(true, 0.12);
   syncHud();
+  consecutiveFrameErrors = 0;
+  ensureAnimationLoop();
 }
 
 function startDailyChallenge() {
@@ -1141,6 +1144,8 @@ function startMatch(opts = {}) {
   renderer.resize();
   audio.setAmbientActive(true, 0.15);
   syncHud();
+  consecutiveFrameErrors = 0;
+  ensureAnimationLoop();
 }
 
 function updateOnlineHudPill() {
@@ -1245,6 +1250,8 @@ function startOnlineMatch(config, { isHost, myFaction }) {
   if (isHost) {
     mpSession.tickHostSync(0, state.sim, true);
   }
+  consecutiveFrameErrors = 0;
+  ensureAnimationLoop();
 }
 
 function openStartScreen() {
@@ -1296,6 +1303,8 @@ function openStartScreen() {
   buildMapPicker();
   resetMenuScene();
   renderer.resize();
+  consecutiveFrameErrors = 0;
+  ensureAnimationLoop();
 }
 
 function openArenaBuilder({ preserveCurrent = true } = {}) {
@@ -1308,6 +1317,8 @@ function openArenaBuilder({ preserveCurrent = true } = {}) {
   state.isDailyMatch = false;
   state.screen = 'builder';
   pointer.reset();
+  particles.clear();
+  renderer.clearTransientVisuals();
   audio.setAmbientActive(false, 0);
   hudEl.classList.add('hidden');
   if (introBannerEl) introBannerEl.classList.add('hidden');
@@ -1318,6 +1329,8 @@ function openArenaBuilder({ preserveCurrent = true } = {}) {
   screenGuideEl.classList.add('hidden');
   screenGameoverEl.classList.add('hidden');
   arenaBuilder?.open({ preserveCurrent, theme: state.theme });
+  consecutiveFrameErrors = 0;
+  ensureAnimationLoop();
 }
 
 function openSettings(from) {
@@ -2415,8 +2428,8 @@ if (btnDevOpenBuilder) {
 }
 
 function toggleMute() {
-  audio.unlock();
   audio.setMuted(!audio.muted);
+  if (!audio.muted) audio.unlock();
   updateMuteUI();
   saveSettings({ muted: audio.muted });
   if (!audio.muted) audio.playUiClick();
@@ -2474,7 +2487,6 @@ if (btnColorblindToggle) {
 
 if (sliderVolume) {
   sliderVolume.addEventListener('input', () => {
-    audio.unlock();
     const pct = Number(sliderVolume.value);
     sliderVolume.style.setProperty('--slider-pct', `${pct}%`);
     if (labelVolume) labelVolume.textContent = `${pct}%`;
@@ -2483,13 +2495,13 @@ if (sliderVolume) {
       audio.setMuted(false);
       updateMuteUI();
     }
+    if (!audio.muted && pct > 0) audio.unlock();
     saveSettings({ sfxVolume: pct / 100, muted: audio.muted });
   });
 }
 
 if (sliderAmbient) {
   sliderAmbient.addEventListener('input', () => {
-    audio.unlock();
     const pct = Number(sliderAmbient.value);
     sliderAmbient.style.setProperty('--slider-pct', `${pct}%`);
     if (labelAmbient) labelAmbient.textContent = `${pct}%`;
@@ -2498,6 +2510,7 @@ if (sliderAmbient) {
       audio.setMuted(false);
       updateMuteUI();
     }
+    if (!audio.muted && pct > 0) audio.unlock();
     saveSettings({ ambientVolume: pct / 100, muted: audio.muted });
   });
 }
@@ -2700,107 +2713,142 @@ setInterval(() => {
 }, 50);
 
 // =========================================================================
-// MAIN 60Hz FIXED-TIMESTEP LOOP
+// MAIN 60Hz FIXED-TIMESTEP LOOP (RESILIENT / SELF-HEALING RAF)
 // =========================================================================
+let rafId = 0;
+let consecutiveFrameErrors = 0;
+let lastFrameErrorToastMs = 0;
+const FRAME_ERROR_TOAST_COOLDOWN_MS = 15000;
+
+function ensureAnimationLoop() {
+  if (!rafId) {
+    rafId = requestAnimationFrame(frame);
+  }
+}
+
 function frame(now) {
-  if (!state.lastFrameTime) state.lastFrameTime = now;
-  const rawDt = Math.min(0.05, Math.max(0, (now - state.lastFrameTime) / 1000));
-  state.lastFrameTime = now;
+  rafId = 0;
+  try {
+    if (!state.lastFrameTime) state.lastFrameTime = now;
+    const rawDt = Math.min(0.05, Math.max(0, (now - state.lastFrameTime) / 1000));
+    state.lastFrameTime = now;
 
-  if (state.screen === 'playing' && state.sim) {
-    if (state.isOnline && state.onlineRole === 'host') {
-      lastHostTickMs = now;
-      stepHostOnlineSimulation(rawDt);
-    } else {
-      let simActive = true;
-      if (state.introCountdown > 0) {
-        state.introCountdown = Math.max(0, state.introCountdown - rawDt);
-        if (state.introCountdown > 0.35) {
-          simActive = false;
-        } else {
-          if (!state.introFightAnnounced) {
-            state.introFightAnnounced = true;
-            if (introBannerEl && introBannerTextEl && introBannerSubEl) {
-              introBannerEl.classList.add('fight-pop');
-              introBannerTextEl.textContent = 'FIGHT!';
-              introBannerSubEl.textContent = 'Capture the arena';
+    if (state.screen === 'playing' && state.sim) {
+      if (state.isOnline && state.onlineRole === 'host') {
+        lastHostTickMs = now;
+        stepHostOnlineSimulation(rawDt);
+      } else {
+        let simActive = true;
+        if (state.introCountdown > 0) {
+          state.introCountdown = Math.max(0, state.introCountdown - rawDt);
+          if (state.introCountdown > 0.35) {
+            simActive = false;
+          } else {
+            if (!state.introFightAnnounced) {
+              state.introFightAnnounced = true;
+              if (introBannerEl && introBannerTextEl && introBannerSubEl) {
+                introBannerEl.classList.add('fight-pop');
+                introBannerTextEl.textContent = 'FIGHT!';
+                introBannerSubEl.textContent = 'Capture the arena';
+              }
+              audio.playTutorialStepComplete?.();
             }
-            audio.playTutorialStepComplete?.();
+            if (state.introCountdown <= 0.001 && introBannerEl) {
+              introBannerEl.classList.add('hidden');
+            }
           }
-          if (state.introCountdown <= 0.001 && introBannerEl) {
-            introBannerEl.classList.add('hidden');
-          }
+        } else if (introBannerEl && !introBannerEl.classList.contains('hidden')) {
+          introBannerEl.classList.add('hidden');
         }
-      } else if (introBannerEl && !introBannerEl.classList.contains('hidden')) {
-        introBannerEl.classList.add('hidden');
-      }
 
-      if (simActive) {
-        if (state.isOnline && state.onlineRole === 'guest') {
-          // Guest smoothly interpolates 20 Hz authoritative snapshots at 60fps
-          state.sim.stepGuestVisuals(rawDt);
-          state.combatHeat = Math.max(0, state.combatHeat - rawDt * 0.22);
-          audio.setAmbientActive(state.screen === 'playing', state.combatHeat);
-          particles.step(rawDt);
-        } else {
-          state.accumulator += rawDt;
-          const fixedDt = SIM_CONFIG.fixedDt || 1 / 60;
+        if (simActive) {
+          if (state.isOnline && state.onlineRole === 'guest') {
+            // Guest smoothly interpolates 20 Hz authoritative snapshots at 60fps
+            state.sim.stepGuestVisuals(rawDt);
+            state.combatHeat = Math.max(0, state.combatHeat - rawDt * 0.22);
+            audio.setAmbientActive(state.screen === 'playing', state.combatHeat);
+            particles.step(rawDt);
+          } else {
+            state.accumulator += rawDt;
+            const fixedDt = SIM_CONFIG.fixedDt || 1 / 60;
 
-          let substeps = 0;
-          while (state.accumulator >= fixedDt && substeps < 6) {
-            state.sim.step(fixedDt);
-            state.accumulator -= fixedDt;
-            substeps++;
+            let substeps = 0;
+            while (state.accumulator >= fixedDt && substeps < 6) {
+              state.sim.step(fixedDt);
+              state.accumulator -= fixedDt;
+              substeps++;
 
-            const events = state.sim.drainEvents();
-            if (events.length > 0) {
-              handleMatchEvents(events);
+              const events = state.sim.drainEvents();
+              if (events.length > 0) {
+                handleMatchEvents(events);
+              }
+
+              if (state.isTutorial && state.tutorial && state.screen === 'playing') {
+                state.tutorialState = state.tutorial.step(fixedDt, events);
+              }
             }
 
             if (state.isTutorial && state.tutorial && state.screen === 'playing') {
-              state.tutorialState = state.tutorial.step(fixedDt, events);
+              syncTutorialHud();
             }
-          }
 
-          if (state.isTutorial && state.tutorial && state.screen === 'playing') {
-            syncTutorialHud();
+            state.combatHeat = Math.max(0, state.combatHeat - rawDt * 0.22);
+            audio.setAmbientActive(state.screen === 'playing', state.combatHeat);
+            particles.step(rawDt);
           }
-
-          state.combatHeat = Math.max(0, state.combatHeat - rawDt * 0.22);
-          audio.setAmbientActive(state.screen === 'playing', state.combatHeat);
-          particles.step(rawDt);
+        }
+        syncHud();
+      }
+    } else if (state.screen === 'gameover' || state.screen === 'tutorial_done') {
+      particles.step(rawDt);
+      if (state.screen === 'tutorial_done' || state.sim?.status === 'victory') {
+        state.fireworkTimer += rawDt;
+        if (state.fireworkTimer >= 0.78) {
+          state.fireworkTimer = 0;
+          particles.spawnVictoryFireworks(
+            state.sim?.arenaWidth || 1600,
+            state.sim?.arenaHeight || 960,
+            COLORS[state.playerFaction]
+          );
         }
       }
-      syncHud();
     }
-  } else if (state.screen === 'gameover' || state.screen === 'tutorial_done') {
-    particles.step(rawDt);
-    if (state.screen === 'tutorial_done' || state.sim?.status === 'victory') {
-      state.fireworkTimer += rawDt;
-      if (state.fireworkTimer >= 0.78) {
-        state.fireworkTimer = 0;
-        particles.spawnVictoryFireworks(
-          state.sim?.arenaWidth || 1600,
-          state.sim?.arenaHeight || 960,
-          COLORS[state.playerFaction]
-        );
-      }
+
+    const inputState =
+      state.screen === 'playing' && state.introCountdown <= 0.35 && !state.onlineSpectating
+        ? typeof pointer.getInputVisualState === 'function'
+          ? pointer.getInputVisualState()
+          : pointer.getDragVisualState()
+        : null;
+
+    renderer.render(state.sim, inputState, rawDt, {
+      tutorialState: state.isTutorial && state.screen === 'playing' ? state.tutorialState : null,
+      introCountdown: state.screen === 'playing' ? state.introCountdown : 0,
+    });
+    if (state.screen === 'start') drawTitle(renderer);
+    consecutiveFrameErrors = 0;
+  } catch (err) {
+    consecutiveFrameErrors++;
+    if (consecutiveFrameErrors === 1) {
+      console.error('[PrimalColor] Recovered from frame error:', err);
     }
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (
+      consecutiveFrameErrors === 1 &&
+      nowMs - lastFrameErrorToastMs >= FRAME_ERROR_TOAST_COOLDOWN_MS
+    ) {
+      lastFrameErrorToastMs = nowMs;
+      try {
+        showToast('Display hiccup recovered', COLORS.yellow);
+      } catch (_) {}
+    }
+    state.accumulator = 0;
+    try {
+      renderer.resetContextState?.();
+    } catch (_) {}
+  } finally {
+    ensureAnimationLoop();
   }
-
-  const inputState =
-    state.screen === 'playing' && state.introCountdown <= 0.35 && !state.onlineSpectating
-      ? typeof pointer.getInputVisualState === 'function'
-        ? pointer.getInputVisualState()
-        : pointer.getDragVisualState()
-      : null;
-
-  renderer.render(state.sim, inputState, rawDt, {
-    tutorialState: state.isTutorial && state.screen === 'playing' ? state.tutorialState : null,
-    introCountdown: state.screen === 'playing' ? state.introCountdown : 0,
-  });
-  if (state.screen === 'start') drawTitle(renderer);
-  requestAnimationFrame(frame);
 }
 
 function applyUrlChallengeParams() {
@@ -3420,6 +3468,10 @@ function initPwa() {
   const handleWaitingWorker = (worker) => {
     if (!worker || !updateBannerEl || worker === waitingWorker) return;
     waitingWorker = worker;
+    if (btnPwaUpdate) {
+      btnPwaUpdate.disabled = false;
+      btnPwaUpdate.textContent = 'UPDATE';
+    }
     updateBannerEl.classList.remove('hidden');
   };
 
@@ -3428,11 +3480,18 @@ function initPwa() {
       audio.unlock();
       audio.playUiClick();
       userRequestedReload = true;
-      if (waitingWorker) {
+      if (waitingWorker && waitingWorker.state === 'installed') {
         btnPwaUpdate.disabled = true;
         btnPwaUpdate.textContent = 'UPDATING...';
         waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        setTimeout(() => {
+          if (!reloadingForUpdate) {
+            reloadingForUpdate = true;
+            window.location.reload();
+          }
+        }, 1500);
       } else {
+        reloadingForUpdate = true;
         window.location.reload();
       }
     });
@@ -3476,7 +3535,7 @@ function initPwa() {
           reg.addEventListener('updatefound', watchInstall);
           watchInstall();
           const check = () => {
-            if (!reg.installing && !reg.waiting) reg.update().catch(() => {});
+            if (!reg.installing) reg.update().catch(() => {});
           };
           check();
           window.addEventListener('online', check);
@@ -3750,7 +3809,7 @@ updateRallyUI();
 resetMenuScene();
 audio.setMenuAmbientActive(true);
 renderer.resize();
-requestAnimationFrame(frame);
+ensureAnimationLoop();
 
 // Auto-open & join room when visiting a ?join=CODE invite link
 if (state.pendingJoinCode) {

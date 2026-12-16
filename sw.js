@@ -1,10 +1,11 @@
 /**
  * Primal Color — Offline-Ready Progressive Web App Service Worker
- * Uses network-first for fresh GitHub Pages updates with seamless cache fallback
- * so the game installs cleanly on mobile and plays offline.
+ * Serves precached core app modules atomically from the active CACHE_NAME (so an
+ * open tab never mixes module versions across deploys) and uses CACHE_NAME-scoped
+ * network-first fallback for non-core assets so the game plays seamlessly offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-36';
+const CACHE_NAME = 'primal-color-v3-37';
 
 const CORE_ASSETS = [
   './',
@@ -46,9 +47,24 @@ const CORE_ASSETS = [
   './src/ui/arenaBuilderUI.js',
 ];
 
+const CORE_ASSET_URLS = new Set(
+  CORE_ASSETS.map((path) => {
+    const u = new URL(path, self.location.href);
+    return u.origin + u.pathname;
+  })
+);
+
+function matchCurrentCache(req) {
+  return caches.open(CACHE_NAME).then((cache) => cache.match(req));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS.map(path => new Request(path, {cache: 'reload'}))))
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache.addAll(CORE_ASSETS.map((path) => new Request(path, { cache: 'reload' })))
+      )
   );
 });
 
@@ -83,7 +99,7 @@ self.addEventListener('fetch', (event) => {
     if (url.hostname.includes('peerjs.com') || url.pathname.includes('/peerjs')) {
       return;
     }
-    // Allow Google Fonts or CDN library assets to pass through with cache fallback
+    // Allow Google Fonts or CDN library assets to pass through with scoped cache fallback
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -93,7 +109,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => matchCurrentCache(req))
     );
     return;
   }
@@ -103,7 +119,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app shell & JS modules: network-first, fallback to cache for offline play
+  // Precached core app shell & ES modules: serve atomically from this worker's own
+  // CACHE_NAME so an open tab never mixes half-old / half-new JS modules across deploys.
+  const normalizedUrl = url.origin + url.pathname;
+  if (CORE_ASSET_URLS.has(normalizedUrl)) {
+    const cacheKey = req.mode === 'navigate' ? new Request(normalizedUrl) : req;
+    event.respondWith(
+      matchCurrentCache(cacheKey).then((cached) => {
+        if (cached) return cached;
+        return fetch(req, { cache: 'no-cache' })
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() =>
+            req.mode === 'navigate'
+              ? matchCurrentCache('./index.html').then((fallback) => fallback || Response.error())
+              : Response.error()
+          );
+      })
+    );
+    return;
+  }
+
+  // Other same-origin assets: network-first with CACHE_NAME-scoped offline fallback
   event.respondWith(
     fetch(req, { cache: 'no-cache' })
       .then((res) => {
@@ -114,10 +156,10 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() =>
-        caches.match(req).then((cached) => {
+        matchCurrentCache(req).then((cached) => {
           if (cached) return cached;
           if (req.mode === 'navigate') {
-            return caches.match('./index.html');
+            return matchCurrentCache('./index.html').then((fallback) => fallback || Response.error());
           }
           return Response.error();
         })

@@ -144,6 +144,8 @@ function getRamp(key) {
   return (FACTION_COLORS && FACTION_COLORS[key]) || FALLBACK_RAMPS[key] || FALLBACK_RAMPS.neutral;
 }
 
+const MAX_BACKING_PIXELS = 2_600_000;
+
 export class CanvasRenderer {
   constructor(canvas, particles) {
     this.canvas = canvas;
@@ -171,6 +173,13 @@ export class CanvasRenderer {
     this.smoothCursorX = 0;
     this.smoothCursorY = 0;
 
+    // Context stability & GPU recovery state
+    this.contextLost = false;
+    this._ctxSaveDepth = 0;
+    this.tutorialTowers = null;
+    this.tutorialLayoutDirty = false;
+    this._attachContextTracking();
+
     // Lightweight per-entity render state
     this.troopTrails = new Map(); // troopId -> { pts: Float32Array(10), count: number, frame: number }
     this.towerSprings = new Map(); // towerId -> { sx, sy, vx, vy, lastFlash }
@@ -187,8 +196,72 @@ export class CanvasRenderer {
     // Procedurally varied asymmetric backdrop (refreshes per match / arena)
     this.backdrop = buildBackdropComposition(Math.floor(Math.random() * 99991) + 1);
 
+    this._onContextLost = (e) => {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      this.contextLost = true;
+    };
+    this._onContextRestored = () => {
+      this.contextLost = false;
+      const nextCtx = this.canvas?.getContext?.('2d', { alpha: false });
+      if (nextCtx) this.ctx = nextCtx;
+      this._ctxSaveDepth = 0;
+      this._attachContextTracking();
+      this.glowSprites = this._buildGlowSprites();
+      this.resetContextState();
+      this.resize(true);
+    };
+    if (typeof this.canvas?.addEventListener === 'function') {
+      this.canvas.addEventListener('contextlost', this._onContextLost);
+      this.canvas.addEventListener('contextrestored', this._onContextRestored);
+    }
+
     this.glowSprites = this._buildGlowSprites();
     this.resize();
+  }
+
+  _attachContextTracking() {
+    const ctx = this.ctx;
+    if (!ctx || ctx.__pcTracked) return;
+    if (typeof ctx.save === 'function' && typeof ctx.restore === 'function') {
+      const rawSave = ctx.save.bind(ctx);
+      const rawRestore = ctx.restore.bind(ctx);
+      ctx.save = () => {
+        this._ctxSaveDepth++;
+        return rawSave();
+      };
+      ctx.restore = () => {
+        if (this._ctxSaveDepth > 0) this._ctxSaveDepth--;
+        return rawRestore();
+      };
+      ctx.__pcTracked = true;
+    }
+  }
+
+  resetContextState() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    while (this._ctxSaveDepth > 0) {
+      ctx.restore();
+    }
+    if (typeof ctx.setTransform === 'function') {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    if (typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash([]);
+    }
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+  }
+
+  destroy() {
+    if (typeof this.canvas?.removeEventListener === 'function') {
+      if (this._onContextLost) this.canvas.removeEventListener('contextlost', this._onContextLost);
+      if (this._onContextRestored) {
+        this.canvas.removeEventListener('contextrestored', this._onContextRestored);
+      }
+    }
   }
 
   setTheme(theme) {
@@ -273,19 +346,32 @@ export class CanvasRenderer {
     this.troopTrails.clear();
     this.towerSprings.clear();
     this.shakeTrauma = 0;
+    this.tutorialTowers = null;
+    this.tutorialLayoutDirty = false;
+    this.resetContextState();
   }
 
-  resize() {
+  resize(force = false) {
     const rect = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.width = Math.max(1, rect.width || window.innerWidth);
-    this.height = Math.max(1, rect.height || window.innerHeight);
+    const rawDpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+    this.width = Math.max(
+      1,
+      rect.width || (typeof window !== 'undefined' ? window.innerWidth : 1) || 1
+    );
+    this.height = Math.max(
+      1,
+      rect.height || (typeof window !== 'undefined' ? window.innerHeight : 1) || 1
+    );
+    // Cap total backing pixels so high-DPI desktop displays stay crisp without
+    // allocating 4K+ 2D backing buffers that strain Windows/ANGLE GPU drivers.
+    const budgetDpr = Math.sqrt(MAX_BACKING_PIXELS / Math.max(1, this.width * this.height));
+    this.dpr = Math.max(0.75, Math.min(rawDpr, budgetDpr));
 
     // Even assigning the same bitmap size clears the entire canvas.
-    const pixelsWide = Math.round(this.width * this.dpr);
-    const pixelsHigh = Math.round(this.height * this.dpr);
-    if (this.canvas.width !== pixelsWide) this.canvas.width = pixelsWide;
-    if (this.canvas.height !== pixelsHigh) this.canvas.height = pixelsHigh;
+    const pixelsWide = Math.max(1, Math.round(this.width * this.dpr));
+    const pixelsHigh = Math.max(1, Math.round(this.height * this.dpr));
+    if (force || this.canvas.width !== pixelsWide) this.canvas.width = pixelsWide;
+    if (force || this.canvas.height !== pixelsHigh) this.canvas.height = pixelsHigh;
     this._updateCamera();
   }
 
@@ -417,6 +503,14 @@ export class CanvasRenderer {
   }
 
   render(sim, inputState, dt, opts = null) {
+    if (
+      this.contextLost ||
+      !this.ctx ||
+      (typeof this.ctx.isContextLost === 'function' && this.ctx.isContextLost())
+    ) {
+      return;
+    }
+
     const safeDt = Math.min(0.05, Math.max(0, dt || 0.016));
     const tutorialState = opts?.tutorialState || null;
     this.time += safeDt;
@@ -464,61 +558,80 @@ export class CanvasRenderer {
     }
 
     const ctx = this.ctx;
-    ctx.save();
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const depthBefore = this._ctxSaveDepth;
+    let renderThrew = false;
+    try {
+      ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // LAYER 0 — Full-Bleed Atmospheric Obsidian Field + Ambient Faction Nebulas + Dot Matrix
-    this._drawLayer0Backdrop(ctx, sim);
+      // LAYER 0 — Full-Bleed Atmospheric Obsidian Field + Ambient Faction Nebulas + Dot Matrix
+      this._drawLayer0Backdrop(ctx, sim);
 
-    // LAYER 1 — Parallax Kinetic Memphis Geometric Motifs (Full-Viewport Bleed)
-    this._drawLayer1MemphisParallax(ctx);
+      // LAYER 1 — Parallax Kinetic Memphis Geometric Motifs (Full-Viewport Bleed)
+      this._drawLayer1MemphisParallax(ctx);
 
-    // Enter World Coordinate Space (Adaptive Widescreen / 90-deg Portrait + Shake)
-    ctx.save();
-    ctx.translate(this.camScreenX + shakeX, this.camScreenY + shakeY);
-    if (this.cameraRot) ctx.rotate(this.cameraRot);
-    ctx.scale(this.scale, this.scale);
-    ctx.translate(-this.arenaWidth * 0.5, -this.arenaHeight * 0.5);
+      // Enter World Coordinate Space (Adaptive Widescreen / 90-deg Portrait + Shake)
+      ctx.save();
+      ctx.translate(this.camScreenX + shakeX, this.camScreenY + shakeY);
+      if (this.cameraRot) ctx.rotate(this.cameraRot);
+      ctx.scale(this.scale, this.scale);
+      ctx.translate(-this.arenaWidth * 0.5, -this.arenaHeight * 0.5);
 
-    if (sim) {
-      // LAYER 2 — Soft Territory Light Fields, Floor Paint Splashes & Active Resonance Zones
-      this._drawLayer2TerritoryAndZones(ctx, sim);
+      if (sim) {
+        // LAYER 2 — Soft Territory Light Fields, Floor Paint Splashes & Active Resonance Zones
+        this._drawLayer2TerritoryAndZones(ctx, sim);
 
-      // LAYER 3 — Sculpted Monolith Obstacles
-      this._drawLayer3Obstacles(ctx, sim.obstacles);
+        // LAYER 3 — Sculpted Monolith Obstacles
+        this._drawLayer3Obstacles(ctx, sim.obstacles);
 
-      // LAYER 4 — Persistent Supply/Rally Lines & Interactive Command Vectors
-      this._drawLayer4RoutesAndVectors(ctx, sim, inputState);
+        // LAYER 4 — Persistent Supply/Rally Lines & Interactive Command Vectors
+        this._drawLayer4RoutesAndVectors(ctx, sim, inputState);
 
-      // LAYER 4.5 — Interactive Tutorial Memphis Highlight Rings (under tower silhouettes)
-      if (tutorialState && !tutorialState.completed) {
-        this._drawTutorialHighlights(ctx, sim, tutorialState);
+        // LAYER 4.5 — Interactive Tutorial Memphis Highlight Rings (under tower silhouettes)
+        if (tutorialState && !tutorialState.completed) {
+          this._drawTutorialHighlights(ctx, sim, tutorialState);
+        }
+
+        // LAYER 5 — Sculpted Multi-Layered Geometric Towers (Archetypes + Bold Memphis Tier II/III)
+        this._drawLayer5Towers(ctx, sim, inputState, safeDt);
+
+        // LAYER 6 — Expressive Troops with Tapered Comet Trails & Prism Laser Beams
+        this._drawLayer6TroopsAndBeams(ctx, sim);
+
+        // LAYER 7 — Particles, Velocity Sparks & Shockwaves
+        this.particles.render(ctx);
+
+        // LAYER 8 — Upright Battle Callouts, Archetype Micro-Tag, Launch Preview & Upgrade Pills
+        this._drawLayer8WorldUI(ctx, sim, inputState, tutorialState, opts?.introCountdown || 0);
       }
 
-      // LAYER 5 — Sculpted Multi-Layered Geometric Towers (Archetypes + Bold Memphis Tier II/III)
-      this._drawLayer5Towers(ctx, sim, inputState, safeDt);
+      ctx.restore();
 
-      // LAYER 6 — Expressive Troops with Tapered Comet Trails & Prism Laser Beams
-      this._drawLayer6TroopsAndBeams(ctx, sim);
+      // Subtle full-screen Overdrive chromatic edge pulse when player is in Overdrive
+      if (sim && sim.momentum && sim.playerFaction) {
+        const pm = sim.momentum[sim.playerFaction];
+        if (pm && pm.overdriveLeft > 0) {
+          this._drawOverdriveVignette(ctx, sim.playerFaction, pm.overdriveLeft);
+        }
+      }
 
-      // LAYER 7 — Particles, Velocity Sparks & Shockwaves
-      this.particles.render(ctx);
-
-      // LAYER 8 — Upright Battle Callouts, Archetype Micro-Tag, Launch Preview & Upgrade Pills
-      this._drawLayer8WorldUI(ctx, sim, inputState, tutorialState, opts?.introCountdown || 0);
-    }
-
-    ctx.restore();
-
-    // Subtle full-screen Overdrive chromatic edge pulse when player is in Overdrive
-    if (sim && sim.momentum && sim.playerFaction) {
-      const pm = sim.momentum[sim.playerFaction];
-      if (pm && pm.overdriveLeft > 0) {
-        this._drawOverdriveVignette(ctx, sim.playerFaction, pm.overdriveLeft);
+      ctx.restore();
+    } catch (err) {
+      renderThrew = true;
+      throw err;
+    } finally {
+      while (this._ctxSaveDepth > depthBefore) {
+        ctx.restore();
+      }
+      if (renderThrew) {
+        if (typeof ctx.reset === 'function') {
+          ctx.reset();
+          this._ctxSaveDepth = 0;
+        } else {
+          this.resetContextState();
+        }
       }
     }
-
-    ctx.restore();
   }
 
   /* =========================================================================
@@ -675,6 +788,8 @@ export class CanvasRenderer {
     ctx.stroke();
 
     // Living Territory Grid Tint: illuminate nearby grid segments & + intersections in owning primary color!
+    // Analytically clamp grid chords to each tower's circle instead of pushing a nested ctx.clip()
+    // inside the diagonal-cut clip (keeps max clip depth <= 1 for PC GPU/Skia stability).
     if (sim && sim.towers && sim.towers.length > 0) {
       const gridAlpha = isMinimal ? 0.13 : isVibrant ? 0.34 : 0.24;
       const crossAlpha = isMinimal ? 0.2 : isVibrant ? 0.56 : 0.42;
@@ -683,13 +798,9 @@ export class CanvasRenderer {
         if (t.owner === 'neutral') continue;
         const scr = this.worldToScreen(t.x, t.y);
         const radiusPx = Math.max(95, (t.radius || 38) * this.scale * (3.6 + (t.tier || 1) * 0.45));
+        const radiusSq = radiusPx * radiusPx;
         const ramp = getRamp(t.owner);
         const lineColor = isLight && t.owner === 'yellow' ? '#C79600' : ramp.core;
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(scr.x, scr.y, radiusPx, 0, Math.PI * 2);
-        ctx.clip();
 
         ctx.strokeStyle = lineColor;
         ctx.globalAlpha = gridAlpha;
@@ -699,13 +810,21 @@ export class CanvasRenderer {
         const startY = Math.floor((scr.y - radiusPx - offY) / gridStep) * gridStep + offY;
         for (let x = startX; x <= scr.x + radiusPx; x += gridStep) {
           const gx = Math.round(x) + 0.5;
-          ctx.moveTo(gx, scr.y - radiusPx);
-          ctx.lineTo(gx, scr.y + radiusPx);
+          const dx = gx - scr.x;
+          const rem = radiusSq - dx * dx;
+          if (rem <= 0) continue;
+          const spanY = Math.sqrt(rem);
+          ctx.moveTo(gx, scr.y - spanY);
+          ctx.lineTo(gx, scr.y + spanY);
         }
         for (let y = startY; y <= scr.y + radiusPx; y += gridStep) {
           const gy = Math.round(y) + 0.5;
-          ctx.moveTo(scr.x - radiusPx, gy);
-          ctx.lineTo(scr.x + radiusPx, gy);
+          const dy = gy - scr.y;
+          const rem = radiusSq - dy * dy;
+          if (rem <= 0) continue;
+          const spanX = Math.sqrt(rem);
+          ctx.moveTo(scr.x - spanX, gy);
+          ctx.lineTo(scr.x + spanX, gy);
         }
         ctx.stroke();
 
@@ -715,7 +834,7 @@ export class CanvasRenderer {
         ctx.beginPath();
         for (let x = startX; x <= scr.x + radiusPx; x += gridStep) {
           for (let y = startY; y <= scr.y + radiusPx; y += gridStep) {
-            if ((x - scr.x) * (x - scr.x) + (y - scr.y) * (y - scr.y) > radiusPx * radiusPx) continue;
+            if ((x - scr.x) * (x - scr.x) + (y - scr.y) * (y - scr.y) > radiusSq) continue;
             ctx.moveTo(x - 3, y);
             ctx.lineTo(x + 3, y);
             ctx.moveTo(x, y - 3);
@@ -723,7 +842,6 @@ export class CanvasRenderer {
           }
         }
         ctx.stroke();
-        ctx.restore();
       }
     }
     ctx.restore(); // end diagonal grid clip
@@ -1189,12 +1307,12 @@ export class CanvasRenderer {
       ctx.clip();
       ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.22)';
       ctx.lineWidth = 4.5;
+      ctx.beginPath();
       for (let sx = -half - r - 24; sx < half + r + 24; sx += 15) {
-        ctx.beginPath();
         ctx.moveTo(sx, -r - 6);
         ctx.lineTo(sx + 16, r + 6);
-        ctx.stroke();
       }
+      ctx.stroke();
       ctx.restore();
 
       // Crisp graphic outline
@@ -1913,12 +2031,12 @@ export class CanvasRenderer {
       }
 
       // 5H. Visible MAX pill at lower rim when tower reaches its auto-spawn troop cap
+      // (Already inside the tower's camera-upright coordinate frame.)
       if (t.owner !== 'neutral' && t.garrison >= softCap) {
-        const upVec = this.getScreenUpVector();
         const capDist = baseR * tierScale + 9;
         ctx.save();
-        ctx.translate(-upVec.x * capDist, -upVec.y * capDist);
-        if (this.cameraRot) ctx.rotate(-this.cameraRot);
+        ctx.globalAlpha = 1;
+        ctx.translate(0, capDist);
         const pw = 34;
         const ph = 15;
         ctx.fillStyle = '#070912';
@@ -2048,6 +2166,7 @@ export class CanvasRenderer {
           const p = tr.age / 0.22;
           trR = r * (p < 0.65 ? 0.25 + (p / 0.65) * 0.95 : 1.2 - ((p - 0.65) / 0.35) * 0.2);
         }
+        trR = Math.max(0.1, trR);
         ctx.moveTo(tr.x + trR, tr.y);
         ctx.arc(tr.x, tr.y, trR, 0, Math.PI * 2);
       }

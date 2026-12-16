@@ -1682,10 +1682,10 @@ export class GameSim {
       bm.push([
         b.id,
         fCode(b.owner),
-        r1(b.x1),
-        r1(b.y1),
-        r1(b.x2),
-        r1(b.y2),
+        r1(b.fromX),
+        r1(b.fromY),
+        r1(b.toX),
+        r1(b.toY),
         r2(b.life),
         r2(b.maxLife),
       ]);
@@ -1857,16 +1857,20 @@ export class GameSim {
     }
 
     if (Array.isArray(snap.bm)) {
-      this.beams = snap.bm.map((row) => ({
-        id: row[0],
-        owner: decodeFac(row[1]),
-        x1: row[2],
-        y1: row[3],
-        x2: row[4],
-        y2: row[5],
-        life: row[6],
-        maxLife: row[7],
-      }));
+      this.beams = snap.bm.map((row) => {
+        const owner = decodeFac(row[1]);
+        return {
+          id: row[0],
+          owner,
+          fromX: row[2],
+          fromY: row[3],
+          toX: row[4],
+          toY: row[5],
+          color: COLORS[owner] || COLORS.white,
+          life: row[6],
+          maxLife: row[7],
+        };
+      });
     }
 
     if (Array.isArray(snap.mt)) {
