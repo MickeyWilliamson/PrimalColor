@@ -46,9 +46,12 @@ export class BuilderRenderer {
       this.canvas.height = targetH;
     }
 
-    const padX = Math.max(12, Math.min(24, rect.width * 0.025));
-    const topPad = rect.height < 320 ? 30 : 38;
-    const bottomPad = Math.max(12, Math.min(20, rect.height * 0.025));
+    // In landscape Pocket the status lives in the rail, outside the canvas.
+    // Only leave room for the ink border and its offset paper shadow.
+    const rail = this.draft === 'c' && window.matchMedia('(orientation:landscape) and (max-height:540px)').matches;
+    const padX = rail ? 8 : Math.max(12, Math.min(24, rect.width * 0.025));
+    const topPad = rail ? 6 : rect.height < 320 ? 30 : 38;
+    const bottomPad = rail ? 9 : Math.max(12, Math.min(20, rect.height * 0.025));
     const availW = Math.max(40, rect.width - padX * 2);
     const availH = Math.max(40, rect.height - topPad - bottomPad);
     this.upright = Boolean(this.draft && rect.height > rect.width);

@@ -226,3 +226,30 @@ test('paper menus fit, dismiss safely, and support keyboard navigation',async({p
   await expect(menu).toBeHidden();
   await expect(page.locator('#builder-status-pill')).toContainText(/7 towers/i);
 });
+
+
+test('Pocket keeps the landscape board large with a single command row',async({page})=>{
+  await page.goto('/?studio=c&view=builder');
+  const board=page.locator('#builder-canvas');
+  const bar=page.locator('.study-strip');
+  const name=page.locator('#builder-name-input');
+  for(const [width,height] of [[852,411],[740,360],[667,375],[568,320]]) {
+    await page.setViewportSize({width,height});
+    await expect(board).toBeInViewport({ratio:.99});
+    await expect(page.locator('#btn-builder-playtest')).toBeInViewport({ratio:.99});
+    await expect(page.locator('#builder-status-pill')).toBeInViewport({ratio:.99});
+    await expect(page.getByRole('button',{name:'Erase'})).toBeInViewport({ratio:.99});
+    const strip=await bar.boundingBox(),field=await name.boundingBox();
+    expect(field.x).toBeGreaterThanOrEqual(strip.x+strip.width);
+    const size=await board.evaluate(async el=>{
+      const {BuilderRenderer}=await import('/src/render/builderRenderer.js');
+      const view=new BuilderRenderer(el);
+      view.draft='c';
+      view.resize();
+      return [view.scale*1600,view.scale*960];
+    });
+    expect(size[0]).toBeGreaterThanOrEqual(Math.min(width-235,(height-62)*5/3));
+    if(width===852) expect(size[1]).toBeGreaterThanOrEqual(345);
+    await page.getByRole('button',{name:'Theme'}).tap();
+  }
+});

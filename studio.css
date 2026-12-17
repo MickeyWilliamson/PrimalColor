@@ -322,3 +322,54 @@ body[data-study=c] .quick-rules {position:relative;z-index:42;}
     max-height:calc(100% - 12px);
   }
 }
+
+/* Landscape Pocket. Give the board the full height below the commands.
+   The review tabs share that row and never reserve a second one. */
+@media (orientation:landscape) and (max-height:540px) {
+  body[data-study=c]:has(#screen-builder:not(.hidden)) .study-strip {
+    top:calc(env(safe-area-inset-top) + 4px);
+    left:calc(env(safe-area-inset-left) + 6px);
+    transform:none;gap:2px;
+  }
+  body[data-study=c]:has(#screen-builder:not(.hidden)) .study-strip b {display:none;}
+  body[data-study=c]:has(#screen-builder:not(.hidden)) .study-strip button {padding-inline:5px;}
+  body[data-study=c] #screen-builder {
+    padding-top:env(safe-area-inset-top);
+    grid-template-areas:"bar bar bar" "rules sheet pieces" "checks sheet note";
+    grid-template-columns:104px minmax(0,1fr) 108px;
+    grid-template-rows:45px minmax(0,1fr) 67px;
+  }
+  body[data-study=c] #screen-builder .bench-top {
+    padding:4px 10px 4px 216px;gap:6px;justify-content:flex-end;
+  }
+  body[data-study=c] #screen-builder .bench-top input {
+    max-width:unset;font-size:14px;min-width:0;text-align:left;text-overflow:ellipsis;
+  }
+  body[data-study=c] #screen-builder .bench-top button {padding-inline:7px;min-height:34px;}
+  body[data-study=c] #screen-builder .builder-stage {display:contents;}
+  body[data-study=c] #builder-canvas {grid-area:sheet;min-height:0;min-width:0;}
+  body[data-study=c] #screen-builder .builder-status-pill {
+    grid-area:checks;position:static;transform:none;align-self:center;justify-self:center;
+    white-space:normal;letter-spacing:0;text-align:center;width:90px;line-height:14px;
+    font-size:10px;padding:4px;max-height:54px;overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  }
+  body[data-study=c] #screen-builder .properties {
+    height:100%;gap:3px;padding:2px 4px 5px;flex-direction:column;line-height:1.18;
+    text-wrap:balance;font-size:11px;
+  }
+  body[data-study=c] #screen-builder .properties button {font-size:11px;min-height:31px;padding:3px 7px;}
+  body[data-study=c] #screen-builder .pieces {align-self:center;height:min(100%,296px);}
+  body[data-study=c] #screen-builder .quick-rules {align-content:center;gap:8px;}
+}
+@media (orientation:landscape) and (max-height:370px) {
+  body[data-study=c] #screen-builder .quick-rules {gap:5px;}
+  body[data-study=c] #screen-builder .quick-rules .rule-trigger {height:37px;}
+  body[data-study=c] #screen-builder .pieces {padding-block:8px;}
+  body[data-study=c] #screen-builder .rule-option {min-height:39px;}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:720px) {
+  body[data-study=c] #screen-builder .bench-top {padding-left:207px;gap:4px;}
+  body[data-study=c] #screen-builder .bench-top button {padding-inline:4px;font-size:10px;}
+  body[data-study=c] #screen-builder .bench-top #btn-builder-playtest {padding-inline:7px;}
+}
