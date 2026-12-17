@@ -5,13 +5,14 @@
  * network-first fallback for non-core assets so the game plays seamlessly offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-39-studio';
+const CACHE_NAME = 'primal-color-v3-40-pocket';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './paper.css',
+  './studio.css',
   './src/render/paperUI.js',
   './src/render/titleOrbit.js',
   './src/render/towerArt.js',
@@ -45,6 +46,9 @@ const CORE_ASSETS = [
   './src/sim/steering.js',
   './src/sim/tutorial.js',
   './src/ui/arenaBuilderUI.js',
+  './src/ui/builderWorkspace.js',
+  './src/input/wallHandles.js',
+  './src/sim/remix.js',
 ];
 
 const CORE_ASSET_URLS = new Set(

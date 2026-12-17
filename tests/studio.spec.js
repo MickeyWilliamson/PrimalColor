@@ -1,41 +1,45 @@
 import {test,expect} from '@playwright/test';
 
-test('review stays opt-in and keeps an editable map between treatments', async ({page},info) => {
+async function openBuilder(page,theme='dark') {
+  await page.goto('/');
+  await page.locator('#btn-start-settings').tap();
+  await page.locator('#theme-picker [data-theme="'+theme+'"]').tap();
+  for(let i=0;i<5;i++) await page.locator('#settings-title').tap();
+  await page.locator('#btn-dev-open-builder').tap();
+  await expect(page.locator('#builder-canvas')).toBeVisible();
+}
+
+test('Ink menu and Pocket workspace work from the standard game entry', async ({page},info) => {
   test.setTimeout(90000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/');
-  await expect(page.locator('.study-strip')).toHaveCount(0);
-  await page.setViewportSize({width:411,height:852});
-  await page.goto('/?studio=a');
   const id=name=>page.locator('#'+name);
-  const look=key=>page.locator('[data-look="'+key+'"]').tap();
   const status=id('builder-status-pill');
   const snap=name=>page.screenshot({path:info.outputPath(name+'.png')});
-  for (const [width,height,key] of [[411,852,'a'],[852,411,'b'],[1280,800,'c']]) {
-    await page.setViewportSize({width,height});
-    await look(key);
-    await expect(page.locator('.sample-install')).toBeInViewport();
-    await id('btn-title-mute').tap();
-    await expect(id('btn-title-mute')).toHaveAttribute('aria-pressed','true');
-    await snap('menu-'+key);
-    await id('btn-title-mute').tap();
-    await id('light-switch').tap();
-  }
-  await id('switch-screen').tap();
-  await expect(status).toContainText(/7 towers/i);
-  for(const [width,height] of [[411,852],[852,411],[1280,800]]) {
-    await page.setViewportSize({width,height});
-    for(const key of ['a','b','c']) {
-      await look(key);
+  await page.goto('/?studio=a&view=builder');
+  await expect(page.locator('.study-strip,.sample-install')).toHaveCount(0);
+  await expect(id('screen-builder')).toBeHidden();
+  await id('btn-title-mute').tap();
+  await expect(id('btn-title-mute')).toHaveAttribute('aria-pressed','true');
+  await id('btn-title-mute').tap();
+  for(const theme of ['dark','light']){
+    await page.setViewportSize({width:390,height:844});
+    await openBuilder(page,theme);
+    await expect(status).toContainText(/7 towers/i);
+    for(const [width,height] of [[360,740],[411,852],[852,411],[1280,800]]) {
+      await page.setViewportSize({width,height});
       for(const piece of ['select','mortar','erase']) {
         await expect(page.locator('[data-piece="'+piece+'"]')).toBeInViewport({ratio:.98});
       }
+      await expect(id('btn-builder-close')).toBeInViewport({ratio:.98});
       await expect(id('btn-builder-playtest')).toBeInViewport({ratio:.98});
-      await snap('desk-'+width+key);
-      await id('light-switch').tap();
+      await snap('builder-'+width+'-'+theme);
     }
+    await id('btn-builder-close').tap();
+    await expect(id('screen-start')).toBeVisible();
+    await snap('menu-'+theme);
   }
+  await openBuilder(page);
   await id('draft-remix').tap();
   await expect(page.locator('.draft-sheet .drawer:visible > button')).toHaveCount(18);
   await page.getByRole('button',{name:/Split Ridge/i}).tap();
@@ -60,7 +64,7 @@ test('review stays opt-in and keeps an editable map between treatments', async (
 
 test('drag and tap place pieces, rotate, and reshape a wall',async({page})=>{
   await page.setViewportSize({width:411,height:852});
-  await page.goto('/?studio=a&view=builder');
+  await openBuilder(page);
   const btn=name=>page.getByRole('button',{name,exact:true});
   const status=page.locator('#builder-status-pill');
   await expect(btn('Delete Wall')).toBeHidden();
@@ -74,7 +78,6 @@ test('drag and tap place pieces, rotate, and reshape a wall',async({page})=>{
   const at=async (x,y)=>canvas.evaluate(async (el,coords)=>{
     const {BuilderRenderer}=await import('/src/render/builderRenderer.js');
     const r=new BuilderRenderer(el);
-    r.draft='a';
     r.resize();
     const p=r.worldToScreen(...coords),rect=el.getBoundingClientRect();
     return [p.x+rect.left,p.y+rect.top];
@@ -106,7 +109,7 @@ test('drag and tap place pieces, rotate, and reshape a wall',async({page})=>{
 
 
 test('all official remixes fit the grid, keep starts and remain playable',async({page})=>{
-  await page.goto('/?studio=c&view=builder');
+  await openBuilder(page);
   const results=await page.evaluate(async()=>{
     const {MAPS}=await import('/src/sim/maps.js');
     const {alignRemixToGrid}=await import('/src/sim/remix.js');
@@ -139,7 +142,7 @@ test('all official remixes fit the grid, keep starts and remain playable',async(
 
 test('Pocket rules and one-end wall stretching survive rotation, undo and JSON export',async({page})=>{
   await page.setViewportSize({width:411,height:852});
-  await page.goto('/?studio=c&view=builder');
+  await openBuilder(page);
   const btn=name=>page.getByRole('button',{name,exact:true});
   const field=name=>page.getByRole('button',{name:new RegExp('^'+name,'i')});
   const pick=async(name,option)=>{
@@ -167,7 +170,6 @@ test('Pocket rules and one-end wall stretching survive rotation, undo and JSON e
   const [from,to]=await canvas.evaluate(async el=>{
     const {BuilderRenderer}=await import('/src/render/builderRenderer.js');
     const r=new BuilderRenderer(el);
-    r.draft='c';
     r.resize();
     const rect=el.getBoundingClientRect();
     return [420,360].map(y=>{
@@ -198,7 +200,7 @@ test('Pocket rules and one-end wall stretching survive rotation, undo and JSON e
 
 
 test('paper menus fit, dismiss safely, and support keyboard navigation',async({page})=>{
-  await page.goto('/?studio=c&view=builder');
+  await openBuilder(page);
   const bar=page.getByRole('region',{name:'Quick rules'});
   const field=name=>bar.getByRole('button',{name:new RegExp('^'+name,'i')});
   const menu=bar.getByRole('menu');
@@ -213,7 +215,6 @@ test('paper menus fit, dismiss safely, and support keyboard navigation',async({p
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(field('Difficulty')).toBeFocused();
-    await page.getByRole('button',{name:'Theme'}).tap();
   }
   await field('Starts').focus();
   await page.keyboard.press('ArrowDown');
@@ -229,9 +230,9 @@ test('paper menus fit, dismiss safely, and support keyboard navigation',async({p
 
 
 test('Pocket keeps the landscape board large with a single command row',async({page})=>{
-  await page.goto('/?studio=c&view=builder');
+  await openBuilder(page);
   const board=page.locator('#builder-canvas');
-  const bar=page.locator('.study-strip');
+  const bar=page.locator('#btn-builder-close');
   const name=page.locator('#builder-name-input');
   for(const [width,height] of [[852,411],[740,360],[667,375],[568,320]]) {
     await page.setViewportSize({width,height});
@@ -244,12 +245,10 @@ test('Pocket keeps the landscape board large with a single command row',async({p
     const size=await board.evaluate(async el=>{
       const {BuilderRenderer}=await import('/src/render/builderRenderer.js');
       const view=new BuilderRenderer(el);
-      view.draft='c';
       view.resize();
       return [view.scale*1600,view.scale*960];
     });
     expect(size[0]).toBeGreaterThanOrEqual(Math.min(width-235,(height-62)*5/3));
     if(width===852) expect(size[1]).toBeGreaterThanOrEqual(345);
-    await page.getByRole('button',{name:'Theme'}).tap();
   }
 });

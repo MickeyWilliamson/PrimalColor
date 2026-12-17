@@ -26,6 +26,6 @@ For UI, canvas, or layout changes, run Playwright (`npm install`, `npx playwrigh
 
 For balance or AI changes, run `npm run balance -- 30` (30 seeded Normal AI duels per map on the first three maps). Wins follow spawn slot order; mean seconds excludes draws and 240s timeouts. Reuse seeds across revisions and swap sides before tuning.
 
-## Arena Builder design preview (PR #45)
+## Arena Builder workspace
 
-Open `?studio=c&view=builder` on the PR deployment. In landscape, check the single command row, board edges, and controls with phone safe areas. Remix Citadel Crossfire, select Move, stretch one wall end and rotate. The guide should stay straight. Tap the status for full checks, then try Undo, Redo, Test and Back to Builder. Check that a tap dismissing a rule menu leaves the draft unchanged. Compare both themes and confirm portrait still puts the rules below the board.
+Open Settings, tap the heading five times, then choose Arena Builder. Confirm the back button returns to the title and the real install prompt is the only source of an install button. In landscape, check the single command row, board edges, and controls with phone safe areas. Remix Citadel Crossfire, select Move, stretch one wall end and rotate. The guide should stay straight. Tap the status for full checks, then try Undo, Redo, Test and Back to Builder. Check that a tap dismissing a rule menu leaves the draft unchanged. Compare both themes and confirm portrait still puts the rules below the board.
