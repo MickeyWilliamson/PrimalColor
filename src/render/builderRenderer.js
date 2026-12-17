@@ -48,13 +48,13 @@ export class BuilderRenderer {
 
     // In landscape Pocket the status lives in the rail, outside the canvas.
     // Only leave room for the ink border and its offset paper shadow.
-    const rail = this.draft === 'c' && window.matchMedia('(orientation:landscape) and (max-height:540px)').matches;
+    const rail = window.matchMedia('(orientation:landscape) and (max-height:540px)').matches;
     const padX = rail ? 8 : Math.max(12, Math.min(24, rect.width * 0.025));
     const topPad = rail ? 6 : rect.height < 320 ? 30 : 38;
     const bottomPad = rail ? 9 : Math.max(12, Math.min(20, rect.height * 0.025));
     const availW = Math.max(40, rect.width - padX * 2);
     const availH = Math.max(40, rect.height - topPad - bottomPad);
-    this.upright = Boolean(this.draft && rect.height > rect.width);
+    this.upright = rect.height > rect.width;
     if (this.upright) {
       this.scale = Math.min(availW / BUILDER_LIMITS.arenaHeight, availH / BUILDER_LIMITS.arenaWidth);
       this.offsetX = (rect.width - BUILDER_LIMITS.arenaHeight * this.scale) / 2;
@@ -97,11 +97,10 @@ export class BuilderRenderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     // Outer drafting table backdrop
-    ctx.fillStyle = isLight ? '#E7E3D5' : '#080C17';
-    if (this.draft) ctx.fillStyle = isLight ? '#f3eddb' : '#11182d';
+    ctx.fillStyle = isLight ? '#f3eddb' : '#11182d';
     ctx.fillRect(0, 0, this.cssWidth, this.cssHeight);
 
-    if (this.draft) {
+    {
       ctx.fillStyle = isLight ? '#1f427331' : '#abc3ff30';
       for (let x=6; x<this.cssWidth; x+=14)
         for (let y=6; y<this.cssHeight; y+=14) ctx.fillRect(x,y,1.4,1.4);
@@ -113,8 +112,7 @@ export class BuilderRenderer {
     ctx.scale(this.scale, this.scale);
 
     // Cut Paper offset sheet shadow
-    ctx.fillStyle = isLight ? '#080F22' : '#03050B';
-    if (this.draft) ctx.fillStyle = {a:'#ffcb19',b:'#418fff',c:'#ff5364'}[this.draft];
+    ctx.fillStyle = '#ff5364';
     ctx.fillRect(this.upright ? -14 : 14, 14, W, H);
 
     // Arena playfield paper surface
@@ -335,7 +333,7 @@ export class BuilderRenderer {
 
     // A level wall gets a fine registration line along its actual axis.
     // The canvas rotation keeps this guide correct in either orientation.
-    if (this.draft && (isSelected || isPreview) &&
+    if ((isSelected || isPreview) &&
         (wall.ax === wall.bx || wall.ay === wall.by)) {
       ctx.save();
       ctx.strokeStyle = isLight ? '#1656ac' : '#62c9ff';
@@ -401,7 +399,7 @@ export class BuilderRenderer {
         [wall.bx, wall.by],
       ]) {
         ctx.beginPath();
-        ctx.arc(px, py, this.draft ? 20 : 10, 0, Math.PI * 2);
+        ctx.arc(px, py, 20, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -525,7 +523,7 @@ export class BuilderRenderer {
     ctx.lineWidth = 4.5;
     ctx.stroke();
 
-    if (this.draft) {
+    {
       ctx.save();
       traceShape(0,0);
       ctx.clip();
@@ -558,10 +556,7 @@ export class BuilderRenderer {
     }
 
     // Crisp center label (P1/P2/P3 for Fixed starts, else starting troops)
-    const darkText =
-      (hasFixedSlot && t.slot === 2) ||
-      (!hasFixedSlot && !isPreview && (isPool || isLight));
-    ctx.fillStyle = !this.draft && darkText ? '#080F22' : '#FFFBED';
+    ctx.fillStyle = '#FFFBED';
     ctx.font = '900 24px "Space Grotesk", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

@@ -1,6 +1,6 @@
 # Primal Color · Start here
 
-Snapshot on 16 December 2026, through [PR #44](https://github.com/MickeyWilliamson/PrimalColor/pull/44) (`55ebdd8`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
+Snapshot on 16 December 2026, through [PR #45](https://github.com/MickeyWilliamson/PrimalColor/pull/45) (`8ceed4f`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
 ## Shipped milestones
 
@@ -17,6 +17,10 @@ Snapshot on 16 December 2026, through [PR #44](https://github.com/MickeyWilliams
 3. **Wave 1E · Fair `Master` AI:** Day-1 unlock alongside Easy/Normal/Hard (zero economy cheats).
 4. **Wave 4 · Prism Gauntlet:** 5-stage seeded roguelite run with between-match boons.
 5. **Pre-v1.0 Launch Prep:** Promote Arena Builder out of Dev Tools (`?map=` links + Online custom maps) and integrate handmade audio/title assets.
+
+## Arena Builder workspace
+
+The Ink icons and Pocket layout were selected from [the #45 design review](https://github.com/MickeyWilliamson/PrimalColor/pull/45). Open Settings, tap the Settings heading five times, then open Arena Builder. Use Files to transfer JSON, Remix for a grid-aligned copy of any official arena, and Test for a local playtest. The builder remains under Dev Tools. Changes to drafts do not publish arenas.
 
 ## Watch list
 

@@ -52,6 +52,7 @@ import { CanvasRenderer } from './render/canvasRenderer.js';
 import { SynthAudio } from './audio/synthAudio.js';
 import { MultiplayerSession } from './net/mpSession.js';
 import { normalizeRoomCode } from './net/transport.js';
+import { mountWorkspace, updateSoundIcons } from './ui/builderWorkspace.js';
 import { ArenaBuilderUI } from './ui/arenaBuilderUI.js';
 
 
@@ -799,6 +800,7 @@ function updateRallyUI() {
 function updateMuteUI() {
   btnMute.classList.toggle('muted', audio.muted);
   btnTitleMute.classList.toggle('muted', audio.muted);
+  updateSoundIcons(audio.muted);
 }
 
 // A menu needs only the backdrop and the title canvas, never a match.
@@ -2933,6 +2935,7 @@ const arenaBuilder = new ArenaBuilderUI({
   showToast: (text, color) => showToast(text, color),
   playClick: () => audio.playUiClick(),
 });
+mountWorkspace(arenaBuilder);
 
 // =========================================================================
 // ONLINE MULTIPLAYER SESSION & LOBBY CONTROLLER (Primal Color 3.1)
@@ -3824,10 +3827,4 @@ if (state.pendingJoinCode) {
   state.pendingJoinCode = null;
   openOnlineModal(code);
   handleJoinRoomClick(code);
-}
-
-// Isolated visual study. No controls or review assets on ordinary visits.
-if (/^[abc]$/.test(new URLSearchParams(location.search).get('studio') || '')) {
-  import('./ui/designReview.js').then(({mountReview}) =>
-    mountReview({builder:arenaBuilder,openArenaBuilder,openStartScreen,updateThemeUI}));
 }
