@@ -417,6 +417,20 @@ function setupTable(b) {
   const validation=make('p','validation','');
   Rules.prepend(validation);
   const pill=$('builder-status-pill');
+  // Let the side rail stack whole counts, even when the phone rotates
+  // between renders. Keep error text intact for the placement checks.
+  const updateStatus=b._syncStatusOnly.bind(b);
+  b._syncStatusOnly=()=>{
+    updateStatus();
+    if(!b.validation.ok) return;
+    const rows=pill.textContent.split(' · ');
+    if(rows.length<3) return;
+    pill.replaceChildren(...rows.map(text=>{
+      const line=document.createElement('span');
+      line.textContent=text+' ';
+      return line;
+    }));
+  };
   pill.tabIndex=0;
   pill.title='View placement checks';
   pill.onclick=$('draft-rules').onclick=showChecks;

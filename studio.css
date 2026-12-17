@@ -346,10 +346,12 @@ body[data-study=c] .quick-rules {position:relative;z-index:42;}
     max-width:unset;font-size:14px;min-width:0;text-align:left;text-overflow:ellipsis;
   }
   body[data-study=c] #screen-builder .bench-top button {padding-inline:7px;min-height:34px;}
-  body[data-study=c] #screen-builder .builder-stage {display:contents;}
-  body[data-study=c] #builder-canvas {grid-area:sheet;min-height:0;min-width:0;}
+  /* Keep the stage as the canvas sizing container. WebKit resolves the
+     height against the full screen when the stage uses display:contents. */
+  body[data-study=c] #screen-builder .builder-stage {overflow:visible;}
+  body[data-study=c] #builder-canvas {position:absolute;inset:0;min-height:0;min-width:0;}
   body[data-study=c] #screen-builder .builder-status-pill {
-    grid-area:checks;position:static;transform:none;align-self:center;justify-self:center;
+    position:absolute;top:auto;bottom:8px;left:-98px;transform:none;
     white-space:normal;letter-spacing:0;text-align:center;width:90px;line-height:14px;
     font-size:10px;padding:4px;max-height:54px;overflow:hidden;
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
@@ -372,4 +374,15 @@ body[data-study=c] .quick-rules {position:relative;z-index:42;}
   body[data-study=c] #screen-builder .bench-top {padding-left:207px;gap:4px;}
   body[data-study=c] #screen-builder .bench-top button {padding-inline:4px;font-size:10px;}
   body[data-study=c] #screen-builder .bench-top #btn-builder-playtest {padding-inline:7px;}
+}
+
+#screen-builder .builder-status-pill span + span::before {content:" · ";}
+@media (orientation:landscape) and (max-height:540px) {
+  body[data-study=c] #screen-builder .builder-status-pill.is-valid {
+    display:grid;gap:1px;line-height:13px;padding:5px 2px;
+  }
+  body[data-study=c] #screen-builder .builder-status-pill span:first-child {font-size:11px;}
+  body[data-study=c] #screen-builder .builder-status-pill span + span::before {content:none;}
+  body[data-study=c] #screen-builder .builder-status-pill span:nth-child(n+4) {display:none;}
+  body[data-study=c] #screen-builder .builder-status-pill:has(span:nth-child(4)) span:first-child::after {content:" !";}
 }
