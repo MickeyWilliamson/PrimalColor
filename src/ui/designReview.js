@@ -98,36 +98,109 @@ export function mountReview({builder:b,openArenaBuilder,openStartScreen,updateTh
   new ResizeObserver(()=>b.render()).observe(b.canvasEl);
 }
 
-// Pocket exposes the four current choices beside the tools. Reuse the
-// original commands so the sheet, undo history and playtest stay in sync.
+// Keep Pocket's shortcuts in sync with the full Rules panel and undo stack.
+// The original buttons remain the single source of truth for each command.
 function addPocketRules(screen) {
   const bar=make('section','quick-rules','');
   bar.setAttribute('aria-label','Quick rules');
-  const pairs=[];
+  const shield=make('div','rule-shield','');
+  shield.hidden=true;
+  screen.append(shield,bar);
+  const rules=[];
+  let current=null;
+
+  function close(restore=false) {
+    if(!current) return;
+    const {menu,trigger}=current;
+    current=null;
+    menu.hidden=shield.hidden=true;
+    trigger.setAttribute('aria-expanded','false');
+    if(restore) trigger.focus({preventScroll:true});
+  }
+  function open(rule) {
+    close();
+    current=rule;
+    rule.trigger.setAttribute('aria-expanded','true');
+    rule.menu.hidden=shield.hidden=false;
+    const checked=rule.items.find(item=>item.getAttribute('aria-checked')==='true');
+    (checked||rule.items[0]).focus({preventScroll:true});
+  }
+  // Consume the whole tap outside the cards so closing never places a tower.
+  shield.onclick=()=>close(true);
+  document.addEventListener('focusin',e=>{
+    if(current && !bar.contains(e.target)) close();
+  });
+  bar.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(!current) return;
+    if(e.key==='Escape') {
+      e.preventDefault();
+      close(true);
+    } else if(e.key==='Tab') {
+      close(true);
+    }
+  });
   for(const [name,id,attr] of [
     ['Starts','builder-spawn-mode','bspawn'],
     ['Symmetry','builder-symmetry','bsym'],
     ['Mode','builder-play-mode','bmode'],
     ['Difficulty','builder-play-diff','bdiff'],
   ]) {
-    const label=make('label','','<span>'+name+'</span>');
-    const select=make('select','','');
-    select.setAttribute('aria-label',name);
-    const buttons=[...$(id).querySelectorAll('button[data-'+attr+']')];
-    for(const btn of buttons) {
-      const value=btn.dataset[attr];
-      select.add(new Option(value==='normal'?'Normal':btn.textContent.trim(),value));
-    }
-    select.onchange=()=>buttons[select.selectedIndex].click();
-    select.addEventListener('keydown',e=>e.stopPropagation());
-    label.append(select);
-    bar.append(label);
-    pairs.push({select,buttons});
+    const wrap=make('div','rule-choice','');
+    const trigger=make('button','rule-trigger','<span>'+name+'</span><b></b>');
+    const menu=make('div','rule-menu','<strong aria-hidden="true">'+name+'</strong>');
+    menu.hidden=true;
+    menu.id='quick-'+attr;
+    menu.setAttribute('role','menu');
+    menu.setAttribute('aria-label',name);
+    trigger.setAttribute('aria-haspopup','menu');
+    trigger.setAttribute('aria-controls',menu.id);
+    trigger.setAttribute('aria-expanded','false');
+    const commands=[...$(id).querySelectorAll('button[data-'+attr+']')];
+    const items=commands.map(command=>{
+      const item=make('button','rule-option','');
+      item.textContent=command.dataset[attr]==='normal'?'Normal':command.textContent.trim();
+      item.setAttribute('role','menuitemradio');
+      item.tabIndex=-1;
+      item.onclick=()=>{
+        close(true);
+        if(command.getAttribute('aria-pressed')!=='true') command.click();
+      };
+      menu.append(item);
+      return item;
+    });
+    const rule={trigger,menu,items,commands,attr};
+    rules.push(rule);
+    trigger.onclick=()=>current===rule ? close(true) : open(rule);
+    trigger.onkeydown=e=>{
+      if(e.key==='ArrowDown'||e.key==='ArrowUp') {
+        e.preventDefault();
+        open(rule);
+      }
+    };
+    menu.onkeydown=e=>{
+      const i=items.indexOf(e.target), n=items.length;
+      const index={ArrowDown:(i+1)%n,ArrowUp:(i+n-1)%n,Home:0,End:n-1}[e.key];
+      if(Number.isInteger(index)) {
+        e.preventDefault();
+        items[index].focus();
+      }
+    };
+    wrap.append(trigger,menu);
+    bar.append(wrap);
   }
-  screen.append(bar);
+  // Review controls can also change the layout without moving focus on touch.
+  document.querySelector('.study-strip').addEventListener('click',()=>close());
   return ()=>{
-    for(const {select,buttons} of pairs) {
-      select.selectedIndex=buttons.findIndex(btn=>btn.getAttribute('aria-pressed')==='true');
+    for(const {trigger,items,commands,attr} of rules) {
+      commands.forEach((command,i)=>{
+        const checked=command.getAttribute('aria-pressed')==='true';
+        items[i].setAttribute('aria-checked',String(checked));
+        if(checked) {
+          trigger.lastElementChild.textContent=items[i].textContent;
+          trigger.dataset.value=command.dataset[attr];
+        }
+      });
     }
   };
 }

@@ -141,22 +141,27 @@ test('Pocket rules and one-end wall stretching survive rotation, undo and JSON e
   await page.setViewportSize({width:411,height:852});
   await page.goto('/?studio=c&view=builder');
   const btn=name=>page.getByRole('button',{name,exact:true});
-  const field=name=>page.getByRole('combobox',{name,exact:true});
+  const field=name=>page.getByRole('button',{name:new RegExp('^'+name,'i')});
+  const pick=async(name,option)=>{
+    await field(name).tap();
+    await page.getByRole('menuitemradio',{name:option,exact:true}).tap();
+    await expect(field(name)).toHaveAttribute('aria-expanded','false');
+  };
   for(const [width,height] of [[411,852],[1280,800],[852,411]]){
     await page.setViewportSize({width,height});
     for(const name of ['Starts','Symmetry','Mode','Difficulty']) await expect(field(name)).toBeInViewport({ratio:.98});
   }
-  await field('Starts').selectOption('pool');
-  await field('Symmetry').selectOption('horizontal');
-  await field('Mode').selectOption('1v1');
-  await field('Difficulty').selectOption('hard');
+  await pick('Starts','Tagged');
+  await pick('Symmetry','Mirror H');
+  await pick('Mode','Duel');
+  await pick('Difficulty','Hard');
   await btn('Rules').tap();
   for(const command of ['bspawn=pool','bsym=horizontal','bmode="1v1"','bdiff=hard'])
     await expect(page.locator('[data-'+command+']')).toHaveAttribute('aria-pressed','true');
   await btn('Close panel').tap();
   await btn('Remix').tap();
   await page.getByRole('button',{name:/Citadel Crossfire/}).tap();
-  await expect(field('Starts')).toHaveValue('fixed');
+  await expect(field('Starts')).toHaveAttribute('data-value','fixed');
   await btn('Move').tap();
   const canvas=page.locator('#builder-canvas');
   const [from,to]=await canvas.evaluate(async el=>{
@@ -188,5 +193,36 @@ test('Pocket rules and one-end wall stretching survive rotation, undo and JSON e
   await btn('Undo').tap();
   await expect(await readWall()).toMatchObject({ax:600,ay:420,bx:600,by:540});
   await btn('Undo').tap();
-  await expect(field('Starts')).toHaveValue('pool');
+  await expect(field('Starts')).toHaveAttribute('data-value','pool');
+});
+
+
+test('paper menus fit, dismiss safely, and support keyboard navigation',async({page})=>{
+  await page.goto('/?studio=c&view=builder');
+  const bar=page.getByRole('region',{name:'Quick rules'});
+  const field=name=>bar.getByRole('button',{name:new RegExp('^'+name,'i')});
+  const menu=bar.getByRole('menu');
+  for(const [width,height] of [[360,740],[852,411],[1280,800]]) {
+    await page.setViewportSize({width,height});
+    for(const name of ['Starts','Symmetry','Mode','Difficulty']) {
+      await field(name).tap();
+      await expect(menu).toBeInViewport({ratio:.99});
+      await expect(menu.getByRole('menuitemradio',{checked:true})).toHaveCount(1);
+      await expect(menu.getByRole('menuitemradio').last()).toBeInViewport({ratio:.99});
+    }
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(field('Difficulty')).toBeFocused();
+    await page.getByRole('button',{name:'Theme'}).tap();
+  }
+  await field('Starts').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(field('Starts')).toHaveAttribute('data-value','random');
+  await field('Symmetry').tap();
+  const board=await page.locator('#builder-canvas').boundingBox();
+  await page.touchscreen.tap(board.x+board.width/2,board.y+board.height/4);
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#builder-status-pill')).toContainText(/7 towers/i);
 });
