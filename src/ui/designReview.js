@@ -94,7 +94,7 @@ export function mountReview({builder:b,openArenaBuilder,openStartScreen,updateTh
   setupTable(b);
   if (params.get('view')==='builder') openArenaBuilder();
   refresh();
-  new ResizeObserver(()=>b.render()).observe(b.canvas || $('builder-canvas'));
+  new ResizeObserver(()=>b.render()).observe(b.canvasEl);
 }
 
 function setupTable(b) {
@@ -123,6 +123,7 @@ function setupTable(b) {
     for (const [name,el] of Object.entries(folders)) el.hidden=name!==key;
     sheet.querySelector('strong').textContent=key;
     sheet.showModal();
+    sheet.scrollTop=0;
   }
   sheet.querySelector('button').onclick=()=>sheet.close();
   sheet.addEventListener('keydown',e=>e.stopPropagation());
@@ -229,6 +230,7 @@ function setupTable(b) {
     back(); b._refreshSavedDropdown();
     redo.disabled=!history.length;
   };
+  attachWallHandles(b);
   const tools=['select','forge','prism','bastion','mortar','wall','erase'];
   const pieces=['forge','prism','bastion','mortar'];
   const note=make('span','bench-note','');
@@ -252,8 +254,9 @@ function setupTable(b) {
     const kind=active();
     for(const el of tray.children) el.setAttribute('aria-pressed',String(el.dataset.piece===kind));
     edit.hidden=!sel;
+    $('btn-builder-del-wall').hidden=b.selectedType!=='wall';
     note.textContent=sel ? sel.archetype+'  /  '+(sel.slot!=null && b.map.spawnMode==='fixed'?'P'+(sel.slot+1):sel.startTroops+' troops') :
-      b.selectedType==='wall'?'Wall selected':
+      b.selectedType==='wall'?'Drag either end to resize':
       ({select:'Select a piece or drag a tower',wall:'Drag across the board to draw a wall',erase:'Tap a tower or wall to erase'})[kind] ||
       'Tap to place '+kind+' or drag it from the tray';
     $('draft-rules').title=b.map.spawnMode+' / '+b.symmetry;
@@ -294,6 +297,11 @@ function setupTable(b) {
     el.onpointercancel=()=>{start=null;drag=false;b._handleTowerHover(null);};
     el.onclick=e=>{if(!drag || !e.detail)choose(key);drag=false;};
   }
+  $('btn-builder-pool-toggle').addEventListener('click',()=>b.render());
+  const showChecks=()=>{
+    validation.textContent=[...b.validation.errors,...b.validation.warnings].join(' • ')||'All placement checks passed.';
+    show('Rules');
+  };
   // Keep the toolbar out of the artboard. Long validation messages expand
   // into the Rules panel instead of getting truncated under a finger.
   const validation=make('p','validation','');
@@ -301,11 +309,65 @@ function setupTable(b) {
   const pill=$('builder-status-pill');
   pill.tabIndex=0;
   pill.title='View placement checks';
-  pill.onclick=()=>{
-    validation.textContent=[...b.validation.errors,...b.validation.warnings].join(' • ')||'All placement checks passed.';
-    show('Rules');
-  };
+  pill.onclick=$('draft-rules').onclick=showChecks;
   pill.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')pill.click();};
   screen.append(top,stage,tray,inspect,sheet);
   b._syncUI();
+}
+
+// Use the renderer's inverse transform so an endpoint tracks the pointer
+// equally well on a rotated phone. Commit a drag as one undo operation.
+function attachWallHandles(b) {
+  const canvas=b.canvasEl;
+  let handle;
+  canvas.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0 || b.tool!=='select') return;
+    const {x,y}=b.renderer.screenToWorld(e.clientX,e.clientY);
+    let best=Math.min(63,Math.max(32,16/b.renderer.scale)),hit=null;
+    b.map.obstacles.forEach((wall,i)=>{
+      for (const end of ['a','b']) {
+        const dist=Math.hypot(wall[end+'x']-x,wall[end+'y']-y);
+        if(dist<best) {best=dist;hit={i,end};}
+      }
+    });
+    if(!hit) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    canvas.setPointerCapture(e.pointerId);
+    b._handleSelect('wall',hit.i);
+    handle={...hit,id:e.pointerId,x:e.clientX,y:e.clientY,changed:false,
+      before:{...b.map.obstacles[hit.i]}};
+  },true);
+  canvas.addEventListener('pointermove',e=>{
+    if(handle?.id!==e.pointerId)return;
+    e.stopImmediatePropagation();
+    if(!handle.changed && Math.hypot(handle.x-e.clientX,handle.y-e.clientY)<4)return;
+    const point=b.renderer.screenToWorld(e.clientX,e.clientY);
+    const wall=b.map.obstacles[handle.i];
+    handle.changed=true;
+    const step=b.snapGrid?BUILDER_LIMITS.gridStep:1;
+    const margin=BUILDER_LIMITS.wallMargin;
+    for(const axis of ['x','y']) {
+      const size=axis==='x'?BUILDER_LIMITS.arenaWidth:BUILDER_LIMITS.arenaHeight;
+      wall[handle.end+axis]=Math.max(margin,Math.min(size-margin,Math.round(point[axis]/step)*step));
+    }
+    b._revalidate();
+    b._syncStatusOnly();
+    b.render();
+  },true);
+  function finish(e) {
+    if(handle?.id!==e.pointerId)return;
+    e.stopImmediatePropagation();
+    const {i,changed,before}=handle;
+    handle=null;
+    if(!changed)return;
+    const after=b.map.obstacles[i];
+    b.map.obstacles[i]=before;
+    if(e.type==='pointerup') {
+      b._pushUndo();
+      b.map.obstacles[i]=after;
+    }
+    b._revalidate(); b._syncUI(); b.render();
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,finish,true);
 }

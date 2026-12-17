@@ -185,3 +185,27 @@ body[data-study=c] #screen-builder .pieces button:last-child {margin-left:auto;}
 .draft-sheet :is(textarea,select) {min-width:0;max-width:100%;background:white;color:#08112b;border:2px solid;font:600 14px var(--font-main);padding:5px;}
 .draft-sheet textarea {width:100%;height:65px;}
 #screen-builder [hidden] {display:none!important;}
+
+/* Avoid truncated tool names on small phones. */
+@media (max-width:420px) and (orientation:portrait) {
+  body[data-study=a] #screen-builder .pieces button {font-size:9px;letter-spacing:-.03em;}
+  body[data-study=b] #screen-builder .pieces button {font-size:9px;}
+}
+@media (max-width:360px) and (orientation:portrait) {
+  body[data-study=a] #screen-builder .pieces span {display:none;}
+  body[data-study=a] #screen-builder .pieces button {height:46px;}
+}
+@media (orientation:landscape) and (max-height:540px) {
+  .properties {padding-bottom:4px;}
+  #screen-builder .properties button {min-height:28px;}
+  body[data-study=b] #screen-builder .pieces button {font-size:11px;}
+  body[data-study=a] #screen-builder .pieces button {height:95%;}
+  body[data-study=a] #screen-builder .pieces button[aria-pressed=true] {transform:none;}
+}
+#screen-builder .draft-sheet .drawer .builder-seg {min-width:0;max-width:100%;display:flex;}
+#screen-builder .draft-sheet .drawer .builder-seg.hidden {display:none!important;}
+.draft-sheet p:empty {display:none;}
+#screen-builder .draft-sheet :is(.builder-stepper,.builder-step-val,.builder-mini-label,.builder-tip-inline) {color:var(--black);background:transparent;}
+#screen-builder .draft-sheet :is(.builder-btn,.builder-step-btn,.builder-seg-btn) {text-shadow:none;}
+body[data-study=c] #screen-start.title-screen .title-top-bar .icon-glass-btn::after {background:radial-gradient(var(--face) 1px,transparent 1.4px) 0 0/5px 5px!important;}
+body[data-study=b] #screen-start.title-screen .title-top-bar #btn-title-mute::before {border-radius:0;}

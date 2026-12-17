@@ -57,3 +57,49 @@ test('review stays opt-in and keeps an editable map between treatments', async (
   await expect(status).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('drag and tap place pieces, rotate, and reshape a wall',async({page})=>{
+  await page.setViewportSize({width:411,height:852});
+  await page.goto('/?studio=a&view=builder');
+  const btn=name=>page.getByRole('button',{name,exact:true});
+  const status=page.locator('#builder-status-pill');
+  await expect(btn('Delete Wall')).toBeHidden();
+  await expect(btn('Mortar')).toBeVisible();
+  const canvas=page.locator('#builder-canvas');
+  const from=async(locator)=>{
+    const box=await locator.boundingBox();
+    return [box.x+box.width/2,box.y+box.height/2];
+  };
+  // Use the actual renderer projection on the live canvas at both sizes.
+  const at=async (x,y)=>canvas.evaluate(async (el,coords)=>{
+    const {BuilderRenderer}=await import('/src/render/builderRenderer.js');
+    const r=new BuilderRenderer(el);
+    r.draft='a';
+    r.resize();
+    const p=r.worldToScreen(...coords),rect=el.getBoundingClientRect();
+    return [p.x+rect.left,p.y+rect.top];
+  },[x,y]);
+  const drag=async(a,b)=>{
+    await page.mouse.move(...a);
+    await page.mouse.down();
+    await page.mouse.move(...b,{steps:8});
+    await page.mouse.up();
+  };
+  await drag(await from(btn('Mortar')),await at(300,200));
+  await expect(status).toContainText(/8 towers/i);
+  await expect(btn('Edit tower')).toBeVisible();
+  await btn('Prism').tap();
+  await page.touchscreen.tap(...await at(300,760));
+  await expect(status).toContainText(/9 towers/i);
+  await page.setViewportSize({width:852,height:411});
+  await btn('Move').tap();
+  await expect(canvas).toHaveJSProperty('tagName','CANVAS');
+  await page.touchscreen.tap(...await at(300,200));
+  await expect(page.locator('.bench-note')).toContainText('mortar');
+  await drag(await at(700,180),await at(925,250));
+  await expect(btn('Delete Wall')).toBeVisible();
+  await expect(status).toContainText(/too short/i);
+  await btn('Undo').tap();
+  await expect(status).toContainText(/ready/i);
+  await expect(btn('Delete Wall')).toBeHidden();
+});

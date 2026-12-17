@@ -378,7 +378,7 @@ export class BuilderRenderer {
         [wall.bx, wall.by],
       ]) {
         ctx.beginPath();
-        ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.arc(px, py, this.draft ? 20 : 10, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
