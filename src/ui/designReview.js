@@ -1,3 +1,4 @@
+import { alignRemixToGrid } from '../sim/remix.js';
 import { MAPS } from '../sim/maps.js';
 import { BUILDER_LIMITS, normalizeCustomMap, serializeCustomMap, makeCustomMapId } from '../sim/customMaps.js';
 
@@ -95,6 +96,40 @@ export function mountReview({builder:b,openArenaBuilder,openStartScreen,updateTh
   if (params.get('view')==='builder') openArenaBuilder();
   refresh();
   new ResizeObserver(()=>b.render()).observe(b.canvasEl);
+}
+
+// Pocket exposes the four current choices beside the tools. Reuse the
+// original commands so the sheet, undo history and playtest stay in sync.
+function addPocketRules(screen) {
+  const bar=make('section','quick-rules','');
+  bar.setAttribute('aria-label','Quick rules');
+  const pairs=[];
+  for(const [name,id,attr] of [
+    ['Starts','builder-spawn-mode','bspawn'],
+    ['Symmetry','builder-symmetry','bsym'],
+    ['Mode','builder-play-mode','bmode'],
+    ['Difficulty','builder-play-diff','bdiff'],
+  ]) {
+    const label=make('label','','<span>'+name+'</span>');
+    const select=make('select','','');
+    select.setAttribute('aria-label',name);
+    const buttons=[...$(id).querySelectorAll('button[data-'+attr+']')];
+    for(const btn of buttons) {
+      const value=btn.dataset[attr];
+      select.add(new Option(value==='normal'?'Normal':btn.textContent.trim(),value));
+    }
+    select.onchange=()=>buttons[select.selectedIndex].click();
+    select.addEventListener('keydown',e=>e.stopPropagation());
+    label.append(select);
+    bar.append(label);
+    pairs.push({select,buttons});
+  }
+  screen.append(bar);
+  return ()=>{
+    for(const {select,buttons} of pairs) {
+      select.selectedIndex=buttons.findIndex(btn=>btn.getAttribute('aria-pressed')==='true');
+    }
+  };
 }
 
 function setupTable(b) {
@@ -205,9 +240,9 @@ function setupTable(b) {
     }
     input.value='';
   };
-  Remix.append(make('p','','Choose an arena to edit a fresh copy. Undo returns to your previous draft. Custom spacing rules apply.'));
+  Remix.append(make('p','','Remix places a copy on the '+BUILDER_LIMITS.gridStep+'-unit grid. Undo returns to your previous draft.'));
   for(const map of MAPS){
-    const item=action('',()=>loadDraft(map,map.name+' remix'));
+    const item=action('',()=>loadDraft(alignRemixToGrid(map),map.name+' remix'));
     item.textContent=map.name;
     item.append(make('small','',({fixed:'Fixed',pool:'Tagged',random:'Random'})[map.spawnMode]));
     Remix.append(item);
@@ -247,9 +282,11 @@ function setupTable(b) {
     b.render();
   };
   const active=()=>b.tool==='tower'?b.placeArchetype:b.tool;
+  const syncRules=addPocketRules(screen);
   const sync=b._syncUI.bind(b);
   b._syncUI=()=>{
     sync();
+    syncRules();
     const sel=b._getSelectedTower();
     const kind=active();
     for(const el of tray.children) el.setAttribute('aria-pressed',String(el.dataset.piece===kind));
@@ -336,7 +373,7 @@ function attachWallHandles(b) {
     canvas.setPointerCapture(e.pointerId);
     b._handleSelect('wall',hit.i);
     handle={...hit,id:e.pointerId,x:e.clientX,y:e.clientY,changed:false,
-      before:{...b.map.obstacles[hit.i]}};
+      grab:{x,y},before:{...b.map.obstacles[hit.i]}};
   },true);
   canvas.addEventListener('pointermove',e=>{
     if(handle?.id!==e.pointerId)return;
@@ -349,7 +386,10 @@ function attachWallHandles(b) {
     const margin=BUILDER_LIMITS.wallMargin;
     for(const axis of ['x','y']) {
       const size=axis==='x'?BUILDER_LIMITS.arenaWidth:BUILDER_LIMITS.arenaHeight;
-      wall[handle.end+axis]=Math.max(margin,Math.min(size-margin,Math.round(point[axis]/step)*step));
+      // Keep the original grab offset, particularly for large touch targets.
+      const key=handle.end+axis;
+      const target=handle.before[key]+point[axis]-handle.grab[axis];
+      wall[key]=Math.max(margin,Math.min(size-margin,Math.round(target/step)*step));
     }
     b._revalidate();
     b._syncStatusOnly();

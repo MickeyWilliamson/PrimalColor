@@ -330,6 +330,26 @@ export class BuilderRenderer {
 
     if (isPreview) ctx.globalAlpha = 0.72;
 
+    // A level wall gets a fine registration line along its actual axis.
+    // The canvas rotation keeps this guide correct in either orientation.
+    if (this.draft && (isSelected || isPreview) &&
+        (wall.ax === wall.bx || wall.ay === wall.by)) {
+      ctx.save();
+      ctx.strokeStyle = isLight ? '#1656ac' : '#62c9ff';
+      ctx.lineWidth = 1.3 / this.scale;
+      ctx.setLineDash([5 / this.scale, 4 / this.scale]);
+      ctx.beginPath();
+      if (wall.ax === wall.bx) {
+        ctx.moveTo(wall.ax, 0);
+        ctx.lineTo(wall.ax, BUILDER_LIMITS.arenaHeight);
+      } else {
+        ctx.moveTo(0, wall.ay);
+        ctx.lineTo(BUILDER_LIMITS.arenaWidth, wall.ay);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Cut Paper offset shadow
     if (!isPreview) {
       ctx.strokeStyle = isLight ? 'rgba(8, 15, 34, 0.35)' : 'rgba(0, 0, 0, 0.55)';

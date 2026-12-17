@@ -103,3 +103,90 @@ test('drag and tap place pieces, rotate, and reshape a wall',async({page})=>{
   await expect(status).toContainText(/ready/i);
   await expect(btn('Delete Wall')).toBeHidden();
 });
+
+
+test('all official remixes fit the grid, keep starts and remain playable',async({page})=>{
+  await page.goto('/?studio=c&view=builder');
+  const results=await page.evaluate(async()=>{
+    const {MAPS}=await import('/src/sim/maps.js');
+    const {alignRemixToGrid}=await import('/src/sim/remix.js');
+    const {validateCustomMap,BUILDER_LIMITS}=await import('/src/sim/customMaps.js');
+    const before=JSON.stringify(MAPS);
+    const problems=[];
+    for(const original of MAPS) {
+      const copy=alignRemixToGrid(original);
+      const {errors}=validateCustomMap(copy);
+      const check=(pieces,old,axes)=>{
+        if(pieces.length!==old.length) problems.push(original.id+' count');
+        pieces.forEach((p,i)=>{
+          const expected={...old[i]};
+          for(const axis of axes) {
+            if(p[axis]%BUILDER_LIMITS.gridStep || Math.abs(p[axis]-expected[axis])>BUILDER_LIMITS.gridStep/2)
+              problems.push(original.id+' grid '+i+' '+axis);
+            expected[axis]=p[axis];
+          }
+          if(p===old[i]||JSON.stringify(expected)!==JSON.stringify(p)) problems.push(original.id+' piece '+i);
+        });
+      };
+      check(copy.towers,original.towers,['x','y']);
+      check(copy.obstacles,original.obstacles,['ax','ay','bx','by']);
+      if(copy.spawnMode!==original.spawnMode||errors.length)problems.push([original.id,errors]);
+    }
+    return {count:MAPS.length,unchanged:before===JSON.stringify(MAPS),problems};
+  });
+  expect(results).toEqual({count:18,unchanged:true,problems:[]});
+});
+
+test('Pocket rules and one-end wall stretching survive rotation, undo and JSON export',async({page})=>{
+  await page.setViewportSize({width:411,height:852});
+  await page.goto('/?studio=c&view=builder');
+  const btn=name=>page.getByRole('button',{name,exact:true});
+  const field=name=>page.getByRole('combobox',{name,exact:true});
+  for(const [width,height] of [[411,852],[1280,800],[852,411]]){
+    await page.setViewportSize({width,height});
+    for(const name of ['Starts','Symmetry','Mode','Difficulty']) await expect(field(name)).toBeInViewport({ratio:.98});
+  }
+  await field('Starts').selectOption('pool');
+  await field('Symmetry').selectOption('horizontal');
+  await field('Mode').selectOption('1v1');
+  await field('Difficulty').selectOption('hard');
+  await btn('Rules').tap();
+  for(const command of ['bspawn=pool','bsym=horizontal','bmode="1v1"','bdiff=hard'])
+    await expect(page.locator('[data-'+command+']')).toHaveAttribute('aria-pressed','true');
+  await btn('Close panel').tap();
+  await btn('Remix').tap();
+  await page.getByRole('button',{name:/Citadel Crossfire/}).tap();
+  await expect(field('Starts')).toHaveValue('fixed');
+  await btn('Move').tap();
+  const canvas=page.locator('#builder-canvas');
+  const [from,to]=await canvas.evaluate(async el=>{
+    const {BuilderRenderer}=await import('/src/render/builderRenderer.js');
+    const r=new BuilderRenderer(el);
+    r.draft='c';
+    r.resize();
+    const rect=el.getBoundingClientRect();
+    return [420,360].map(y=>{
+      const p=r.worldToScreen(616,y);
+      return [rect.left+p.x,rect.top+p.y];
+    });
+  });
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(...to,{steps:5});
+  await page.mouse.up();
+  await expect(btn('Delete Wall')).toBeVisible();
+  await page.setViewportSize({width:411,height:852});
+  const readWall=async()=>{
+    await btn('Files').tap();
+    const [download]=await Promise.all([page.waitForEvent('download'),btn('Download JSON').click()]);
+    const {readFile}=await import('node:fs/promises');
+    const data=JSON.parse(await readFile(await download.path(),'utf8'));
+    await btn('Close panel').tap();
+    return data.obstacles[0];
+  };
+  await expect(await readWall()).toMatchObject({ax:600,ay:360,bx:600,by:540});
+  await btn('Undo').tap();
+  await expect(await readWall()).toMatchObject({ax:600,ay:420,bx:600,by:540});
+  await btn('Undo').tap();
+  await expect(field('Starts')).toHaveValue('pool');
+});
