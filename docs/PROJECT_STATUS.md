@@ -1,6 +1,6 @@
 # Primal Color · Start here
 
-Snapshot on 16 December 2026, through [PR #41](https://github.com/MickeyWilliamson/PrimalColor/pull/41) (`20d35eb`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
+Snapshot on 16 December 2026, through [PR #44](https://github.com/MickeyWilliamson/PrimalColor/pull/44) (`55ebdd8`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
 ## Shipped milestones
 
@@ -8,6 +8,7 @@ Snapshot on 16 December 2026, through [PR #41](https://github.com/MickeyWilliams
 - **Wave 1B–1D ([PR #36](https://github.com/MickeyWilliamson/PrimalColor/pull/36)):** Three Chapters (`I · Initiate`, `II · Tactician`, `III · Crucible`), 18 handcrafted arenas (6 original Chapter I IDs/saves preserved), 3 chapter-tuned Random generators, deterministic `Fixed` / `Tagged` (`pool`) / `Random` starts, 4/6 chapter unlock thresholds, isolated Dev unlock override (`5×` Settings title tap or `?dev=1`), grouped Online picker, and lifted `#event-toast`.
 - **Arena Builder v1 + Wave 2A Mortar ([PR #39](https://github.com/MickeyWilliamson/PrimalColor/pull/39), [PR #40](https://github.com/MickeyWilliamson/PrimalColor/pull/40)):** Cut Paper Arena Builder behind Settings Dev Tools (`Forge`/`Prism`/`Bastion`/`Mortar`, walls, symmetry, `215u`/`88u` orbit-safe validation, local saves, JSON export, 1-tap playtest); Chapter II **Mortar (`⬠`)** over-the-wall landmark with rotating strongest-enemy targeting, range ring, MP sync, Field Guide entry, and Chapter Briefing modal (`i`).
 - **Crash resilience & PC GPU stability ([PR #41](https://github.com/MickeyWilliamson/PrimalColor/pull/41)):** Self-healing RAF loop, Canvas2D `save`/`clip` unwinding + `contextlost` recovery, batched Forge dots/wall stripes, `maxClipDepth <= 1`, `2.6M` desktop backing-pixel cap, `SynthAudio` node cleanup + 24-voice cap, atomic active-cache `sw.js` (`primal-color-v3-37`), and Guest Prism beam fix.
+- **Arena records ([PR #44](https://github.com/MickeyWilliamson/PrimalColor/pull/44))** — The selected arena shows which difficulties have been cleared. Stars, times and new bests use the chosen difficulty. Existing wins still count toward unlocks.
 
 ## Next up
 
