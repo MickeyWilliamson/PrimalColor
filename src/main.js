@@ -3818,3 +3818,9 @@ if (state.pendingJoinCode) {
   openOnlineModal(code);
   handleJoinRoomClick(code);
 }
+
+// Isolated visual study. No controls or review assets on ordinary visits.
+if (/^[abc]$/.test(new URLSearchParams(location.search).get('studio') || '')) {
+  import('./ui/designReview.js').then(({mountReview}) =>
+    mountReview({builder:arenaBuilder,openArenaBuilder,openStartScreen,updateThemeUI}));
+}

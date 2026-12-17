@@ -51,6 +51,13 @@ export class BuilderRenderer {
     const bottomPad = Math.max(12, Math.min(20, rect.height * 0.025));
     const availW = Math.max(40, rect.width - padX * 2);
     const availH = Math.max(40, rect.height - topPad - bottomPad);
+    this.upright = Boolean(this.draft && rect.height > rect.width);
+    if (this.upright) {
+      this.scale = Math.min(availW / BUILDER_LIMITS.arenaHeight, availH / BUILDER_LIMITS.arenaWidth);
+      this.offsetX = (rect.width - BUILDER_LIMITS.arenaHeight * this.scale) / 2;
+      this.offsetY = topPad + (availH + BUILDER_LIMITS.arenaWidth * this.scale) / 2;
+      return;
+    }
     this.scale = Math.min(availW / BUILDER_LIMITS.arenaWidth, availH / BUILDER_LIMITS.arenaHeight);
     this.offsetX = (rect.width - BUILDER_LIMITS.arenaWidth * this.scale) * 0.5;
     this.offsetY = topPad + (availH - BUILDER_LIMITS.arenaHeight * this.scale) * 0.5;
@@ -60,6 +67,7 @@ export class BuilderRenderer {
     const rect = this.canvas.getBoundingClientRect();
     const sx = clientX - rect.left;
     const sy = clientY - rect.top;
+    if (this.upright) return { x:(this.offsetY-sy)/this.scale, y:(sx-this.offsetX)/this.scale };
     return {
       x: (sx - this.offsetX) / (this.scale || 1),
       y: (sy - this.offsetY) / (this.scale || 1),
@@ -67,6 +75,7 @@ export class BuilderRenderer {
   }
 
   worldToScreen(wx, wy) {
+    if (this.upright) return { x:this.offsetX+wy*this.scale, y:this.offsetY-wx*this.scale };
     return {
       x: this.offsetX + wx * this.scale,
       y: this.offsetY + wy * this.scale,
@@ -86,15 +95,24 @@ export class BuilderRenderer {
 
     // Outer drafting table backdrop
     ctx.fillStyle = isLight ? '#E7E3D5' : '#080C17';
+    if (this.draft) ctx.fillStyle = isLight ? '#f3eddb' : '#11182d';
     ctx.fillRect(0, 0, this.cssWidth, this.cssHeight);
+
+    if (this.draft) {
+      ctx.fillStyle = isLight ? '#1f427331' : '#abc3ff30';
+      for (let x=6; x<this.cssWidth; x+=14)
+        for (let y=6; y<this.cssHeight; y+=14) ctx.fillRect(x,y,1.4,1.4);
+    }
 
     // Enter canonical 1600×960 world coordinates
     ctx.translate(this.offsetX, this.offsetY);
+    if (this.upright) ctx.rotate(-Math.PI/2);
     ctx.scale(this.scale, this.scale);
 
     // Cut Paper offset sheet shadow
     ctx.fillStyle = isLight ? '#080F22' : '#03050B';
-    ctx.fillRect(14, 14, W, H);
+    if (this.draft) ctx.fillStyle = {a:'#ffcb19',b:'#418fff',c:'#ff5364'}[this.draft];
+    ctx.fillRect(this.upright ? -14 : 14, 14, W, H);
 
     // Arena playfield paper surface
     ctx.fillStyle = isLight ? '#FBF8EE' : '#0F1526';
@@ -442,6 +460,7 @@ export class BuilderRenderer {
     // Cut Paper drop shadow + shape silhouette
     ctx.save();
     ctx.translate(t.x, t.y);
+    if (this.upright) ctx.rotate(Math.PI/2);
 
     const traceShape = (ox = 0, oy = 0) => {
       ctx.beginPath();
@@ -483,11 +502,43 @@ export class BuilderRenderer {
     ctx.lineWidth = 4.5;
     ctx.stroke();
 
+    if (this.draft) {
+      ctx.save();
+      traceShape(0,0);
+      ctx.clip();
+      ctx.strokeStyle = ctx.fillStyle = '#071328';
+      ctx.globalAlpha *= .68;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (arch === 'forge') {
+        for(let x=-r;x<=r;x+=10) for(let y=-r;y<=r;y+=10) ctx.rect(x,y,4,4);
+        ctx.fill();
+      } else if (arch === 'mortar') {
+        ctx.arc(0,0,r*.76,0,Math.PI*2); ctx.stroke();
+      } else {
+        if(arch==='prism') ctx.rotate(.65);
+        for(let x=-2*r;x<2*r;x+=11) {
+          ctx.moveTo(x,-2*r); ctx.lineTo(x,2*r);
+          if(arch==='bastion'){ctx.moveTo(-r,x);ctx.lineTo(r,x);}
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      traceShape(-4,-4);
+      ctx.strokeStyle = isLight ? '#08112b' : '#fffbed';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = '#08112b';
+      ctx.beginPath();
+      ctx.arc(0,arch==='prism'?8:0,21,0,Math.PI*2);
+      ctx.fill();
+    }
+
     // Crisp center label (P1/P2/P3 for Fixed starts, else starting troops)
     const darkText =
       (hasFixedSlot && t.slot === 2) ||
       (!hasFixedSlot && !isPreview && (isPool || isLight));
-    ctx.fillStyle = darkText ? '#080F22' : '#FFFBED';
+    ctx.fillStyle = !this.draft && darkText ? '#080F22' : '#FFFBED';
     ctx.font = '900 24px "Space Grotesk", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
