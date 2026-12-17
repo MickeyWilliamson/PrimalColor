@@ -241,6 +241,7 @@ export function recordMatchResult({
       };
     }
     const diffRec = mapRec.difficulties[difficulty];
+    // Lifetime aggregates still drive unlocks. Personal bests belong to a difficulty.
 
     if (victory) {
       progress.totals.wins += 1;
@@ -249,22 +250,22 @@ export function recordMatchResult({
 
       if (safeStars > (Number(mapRec.bestStars) || 0)) {
         mapRec.bestStars = safeStars;
-        isNewBest = true;
       }
       if (safeStars > (Number(diffRec.stars) || 0)) {
         diffRec.stars = safeStars;
+        isNewBest = true;
       }
 
       if (mapRec.bestTimeSec === null || safeElapsed < mapRec.bestTimeSec) {
         mapRec.bestTimeSec = Number(safeElapsed.toFixed(1));
-        isNewBest = true;
       }
-      if (diffRec.bestTimeSec === null || safeElapsed < diffRec.bestTimeSec) {
+      if (diffRec.bestTimeSec == null || Number(safeElapsed.toFixed(1)) < diffRec.bestTimeSec) {
+        isNewBest = true;
         diffRec.bestTimeSec = Number(safeElapsed.toFixed(1));
       }
     }
 
-    bestTime = mapRec.bestTimeSec;
+    bestTime = diffRec.bestTimeSec ?? null;
   } else if (victory) {
     progress.totals.wins += 1;
   }

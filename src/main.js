@@ -420,12 +420,6 @@ function getSavedMapStats(progress, mapId, difficulty) {
       bestTime: typeof byDiff.bestTimeSec === 'number' ? byDiff.bestTimeSec : null,
     };
   }
-  if (mapRec && (mapRec.bestStars || mapRec.bestTimeSec != null)) {
-    return {
-      stars: Number(mapRec.bestStars) || 0,
-      bestTime: typeof mapRec.bestTimeSec === 'number' ? mapRec.bestTimeSec : null,
-    };
-  }
   return { stars: 0, bestTime: null };
 }
 
@@ -717,9 +711,22 @@ function buildMapPicker() {
     activeCard?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
   mapPickerEl.appendChild(rndBtn);
+  updateDifficultyMarks(progress);
+}
+
+// A win in either solo mode clears this arena on that difficulty.
+function updateDifficultyMarks(progress) {
+  for (const chip of difficultyPickerEl.querySelectorAll('.diff-chip')) {
+    const record = progress.maps?.[state.mapId]?.difficulties?.[chip.dataset.difficulty];
+    const cleared = Boolean(record && (record.wins > 0 || record.stars > 0));
+    chip.classList.toggle('cleared', cleared);
+    if (cleared) chip.setAttribute('aria-description', 'Cleared on this arena');
+    else chip.removeAttribute('aria-description');
+  }
 }
 
 function updateMapSelectionUI() {
+  updateDifficultyMarks(loadProgress());
   mapPickerEl.querySelectorAll('.arena-card').forEach((card) => {
     const active = card.dataset.mapId === state.mapId;
     card.classList.toggle('active', active);

@@ -5,7 +5,7 @@
  * network-first fallback for non-core assets so the game plays seamlessly offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-38-studio';
+const CACHE_NAME = 'primal-color-v3-39-studio';
 
 const CORE_ASSETS = [
   './',

@@ -1,22 +1,29 @@
 # Primal Color · Start here
 
-Snapshot on 16 December 2026, through [PR #36](https://github.com/MickeyWilliamson/PrimalColor/pull/36) (Wave 1B–1D Chapters I–III and Spawn Rules). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
+Snapshot on 16 December 2026, through [PR #44](https://github.com/MickeyWilliamson/PrimalColor/pull/44) (`55ebdd8`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
-**Wave 2A · Mortar Landmark + Arena Builder v1** (branch `feat/mortar-landmark`) delivers the Chapter II **Mortar (`⬠`)** over-the-wall siege landmark (plus Cut Paper Chapter Briefing popup & Field Guide Landmarks section) together with the Cut Paper Arena Builder v1 (whose stacked PR #38 merged into `feat/chapters-and-spawns` rather than `main`). Next up: Builder Remix & Cloudflare Submit, Diamond Overdrive Catalyst (Ch. III), and Wave 1E Master AI. Physical-device checks and post-merge verification remain separate. See [remaining proposals](DEVELOPMENT_PLAN.md#remaining-wave-1-proposals).
+## Shipped milestones
 
-## Current build
+- **Wave 1A ([PR #35](https://github.com/MickeyWilliamson/PrimalColor/pull/35)):** Cut Paper UI across menus, Settings, Field Guide, Bootcamp, and HUD; Twist title orbit; printed tower patterns; 6-cell Tape production timer; calm Start Screen.
+- **Wave 1B–1D ([PR #36](https://github.com/MickeyWilliamson/PrimalColor/pull/36)):** Three Chapters (`I · Initiate`, `II · Tactician`, `III · Crucible`), 18 handcrafted arenas (6 original Chapter I IDs/saves preserved), 3 chapter-tuned Random generators, deterministic `Fixed` / `Tagged` (`pool`) / `Random` starts, 4/6 chapter unlock thresholds, isolated Dev unlock override (`5×` Settings title tap or `?dev=1`), grouped Online picker, and lifted `#event-toast`.
+- **Arena Builder v1 + Wave 2A Mortar ([PR #39](https://github.com/MickeyWilliamson/PrimalColor/pull/39), [PR #40](https://github.com/MickeyWilliamson/PrimalColor/pull/40)):** Cut Paper Arena Builder behind Settings Dev Tools (`Forge`/`Prism`/`Bastion`/`Mortar`, walls, symmetry, `215u`/`88u` orbit-safe validation, local saves, JSON export, 1-tap playtest); Chapter II **Mortar (`⬠`)** over-the-wall landmark with rotating strongest-enemy targeting, range ring, MP sync, Field Guide entry, and Chapter Briefing modal (`i`).
+- **Crash resilience & PC GPU stability ([PR #41](https://github.com/MickeyWilliamson/PrimalColor/pull/41)):** Self-healing RAF loop, Canvas2D `save`/`clip` unwinding + `contextlost` recovery, batched Forge dots/wall stripes, `maxClipDepth <= 1`, `2.6M` desktop backing-pixel cap, `SynthAudio` node cleanup + 24-voice cap, atomic active-cache `sw.js` (`primal-color-v3-37`), and Guest Prism beam fix.
+- **Arena records ([PR #44](https://github.com/MickeyWilliamson/PrimalColor/pull/44))** — The selected arena shows which difficulties have been cleared. Stars, times and new bests use the chosen difficulty. Existing wins still count toward unlocks.
 
-- Three chapters of handcrafted arenas (18 total: 6 Fixed in Chapter I, 6 Tagged-Start in Chapter II, 6 Random-Start in Chapter III), three chapter-tuned random generators, daily challenges across all chapters, duels, 1v1v1 play and online rooms (all 18 arenas + 3 random generators grouped by chapter). Players use the same normal match speed. Overdrive and zone bonuses still affect troops.
-- Bootcamp has six contextual lessons. Match the coaching prompt to the input device, keep towers steady through captures and leave room for orbiting troops. Preserve landscape Settings scrolling and visible rally paths in light mode.
-- The installed app checks for updates and lets the player refresh. A merge alone does not confirm a particular device has the new build.
-- GitHub Actions runs Playwright, seeded duels, and deterministic chapter/spawn checks. Cloudflare posts previews on PRs when deployment succeeds. Use the preview tied to the latest commit. The [live game](https://mickeywilliamson.github.io/PrimalColor/) is for post-merge checks.
+## Next up
+
+1. **Arena Builder v2 · Remix & Submit:** Load any of the 18 official arenas to remix + opt-in Cloudflare `Submit Arena` → GitHub Issue.
+2. **Wave 2B · Chapter III Landmark:** Diamond Overdrive Catalyst (`◆`).
+3. **Wave 1E · Fair `Master` AI:** Day-1 unlock alongside Easy/Normal/Hard (zero economy cheats).
+4. **Wave 4 · Prism Gauntlet:** 5-stage seeded roguelite run with between-match boons.
+5. **Pre-v1.0 Launch Prep:** Promote Arena Builder out of Dev Tools (`?map=` links + Online custom maps) and integrate handmade audio/title assets.
 
 ## Watch list
 
-- [iOS touch report #24](https://github.com/MickeyWilliamson/PrimalColor/issues/24) was not reproduced on follow-up. Revisit if it recurs. Ordinary playtest notes are enough.
-- [Seeded duel baseline](https://github.com/MickeyWilliamson/PrimalColor/actions/runs/49453965367) saw first-slot wins of 7/12 on Classic Triad, 6/12 on Prism Nexus and 10/12 on Chromatic Maze. Repeat runs of the same seeds are not independent evidence. Expand the sample and swap sides before tuning.
-- Existing 6 arenas are preserved as Chapter I (`chapter_1`) with original IDs and progression intact, bringing the total to 18 handcrafted arenas across Chapters I–III.
+- [iOS touch report #24](https://github.com/MickeyWilliamson/PrimalColor/issues/24) was not reproduced on follow-up. Revisit if it recurs.
+- [Seeded duel baseline](https://github.com/MickeyWilliamson/PrimalColor/actions/runs/49453965367) saw first-slot wins of 7/12 on Classic Triad, 6/12 on Prism Nexus, and 10/12 on Chromatic Maze. Expand sample and swap sides before tuning.
+- Physical-device verification and live [GitHub Pages](https://mickeywilliamson.github.io/PrimalColor/) checks remain separate from PR merges; installed PWAs update only after accepting the refresh prompt.
 
 ## Handoff
 
-After a milestone merges, update this snapshot and link the PR. Record durable decisions in [Design decisions](DESIGN_DECISIONS.md), player-facing changes in the [changelog](../CHANGELOG.md) and test evidence on the PR. Keep future work in the [roadmap](ROADMAP.md).
+After a milestone merges, update this snapshot and link the PR. Record durable choices in [Design decisions](DESIGN_DECISIONS.md), player-facing changes in [CHANGELOG.md](../CHANGELOG.md), and test evidence on the PR. Keep future work in [Roadmap](ROADMAP.md).
