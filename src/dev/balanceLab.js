@@ -2,6 +2,9 @@ import { MAPS, CHAPTERS } from '../sim/maps.js';
 import { loadCustomMaps, validateCustomMap, buildPlayableCustomMap } from '../sim/customMaps.js';
 import { DIFFICULTY_PRESETS } from '../config.js';
 import { schedule, summarize } from './balanceEngine.js';
+import { selection, preset, alternate } from './towerProfiles.js';
+import { loadLabStyle, openWorkshop } from './workshop.js';
+import { measures } from './balanceMetrics.js';
 import { watchMatch } from './spectator.js';
 
 const el=(tag,text,cls)=>{
@@ -16,14 +19,8 @@ const button=(label,click)=>{
   return node;
 };
 
-export function openLab() {
-  if (!document.getElementById('lab-css')) {
-    const link=el('link');
-    link.id='lab-css';
-    link.rel='stylesheet';
-    link.href=new URL('./balanceLab.css',import.meta.url).href;
-    document.head.append(link);
-  }
+export function openLab(onApply) {
+  loadLabStyle();
   const dialog=el('dialog',null,'balance-lab');
   dialog.setAttribute('aria-label','Balance Lab');
   dialog.innerHTML=`
@@ -34,6 +31,9 @@ export function openLab() {
       <div class="lab-pair"><label>Seed <input maxlength="24" value="primal" aria-label="Seed"></label>
         <label>Seeds per arena <input type="number" min="1" max="30" value="3" aria-label="Seeds per arena"></label>
       </div>
+      <button class="lab-tune"></button>
+      <label class="lab-test-line">Compare against Original<input type="checkbox" class="lab-compare"></label>
+      <label class="lab-test-line lab-shift-row">Shift western Prisms · Maze / Solar<input type="checkbox" class="lab-shift"></label>
       <p class="lab-plan"></p>
       <div class="lab-actions"><button>Watch first</button><button class="lab-go">Run batch</button></div>
     </div>
@@ -61,17 +61,24 @@ export function openLab() {
     $('.lab-error').textContent='';
     dialog.scrollTop=0;
   }
+  const compare=$('.lab-compare'), shift=$('.lab-shift');
+  $('.lab-tune').onclick=()=>openWorkshop(profile=>{onApply?.(profile); update();});
+  shift.onchange=compare.onchange=()=>update();
   function options() {
-    return {maps,seed:seed.value.trim()||'primal',seeds:count.valueAsNumber,
+    const profiles=compare.checked?[preset(),selection()]:[selection()];
+    return {maps,profiles,shift:shift.checked && !$('.lab-shift-row').hidden,seed:seed.value.trim()||'primal',seeds:count.valueAsNumber,
       bots:[choices.A,choices.B,choices.C].slice(0,choices.Mode),mixed:choices.Personalities};
   }
   function update() {
-    const {bots,seeds}=options();
+    $('.lab-shift-row').hidden=!maps.some(m=>alternate(m)!==m);
+    const {bots,seeds,profiles}=options();
+    $('.lab-tune').textContent='Workshop · '+profiles.at(-1).name;
+    watch.textContent=compare.checked?'Watch test':'Watch first';
     $('.lab-c').hidden=bots.length===2;
     run.disabled=watch.disabled=!count.checkValidity()||!Number.isInteger(seeds);
     $('summary').textContent='Arena  /  '+label;
     $('.lab-plan').textContent=run.disabled ? 'Enter 1–30 seeds.' :
-      (maps.length*seeds*bots.length)+' matches · Each bot plays every start per seed. 4 min limit per match. No progress saved.';
+      (profiles.length*maps.length*seeds*bots.length)+' matches · Each bot plays every start per seed. 4 min limit per match. No progress saved.';
   }
   function addChoices(name,items) {
     const row=el('div',null,'lab-choice lab-'+name.toLowerCase());
@@ -131,10 +138,15 @@ export function openLab() {
     try { stopWatch=watchMatch(viewer,job,back); }
     catch(error) { back();$('.lab-error').textContent=error.message; }
   }
-  watch.onclick=()=>play(schedule(options())[0]);
+  watch.onclick=()=>{
+    const opt=options();
+    play(schedule(opt).find(j=>j.arm===opt.profiles.length-1));
+  };
 
   function paint() {
-    const {wins,slots,mean}=summarize(results);
+    const groups=config.profiles.map((_,i)=>results.filter(r=>r.arm===i));
+    const current=groups.at(-1);
+    const {wins,slots,mean}=summarize(current);
     const ids='ABC'.slice(0,config.bots.length).split('');
     $('progress').value=results.length;
     $('[role=status]').textContent=results.length+' / '+jobs.length+' matches · '+label+
@@ -144,12 +156,29 @@ export function openLab() {
     for(const id of ids) {
       const card=el('div',null,'lab-'+id.toLowerCase());
       card.append(el('strong',id+' · '+DIFFICULTY_PRESETS[config.bots[ids.indexOf(id)]].label),
-        el('b',results.length?Math.round(wins[id]*100/results.length)+'%':'—'),el('span',wins[id]+' wins'));
+        el('b',current.length?Math.round(wins[id]*100/current.length)+'%':'—'),el('span',wins[id]+' wins'));
       stats.append(card);
     }
     const panel=$('.lab-breakdown');
     panel.replaceChildren(el('p','Draws '+wins.draw+' · Timeouts '+wins.timeout+' · Mean win '+(mean===null?'—':mean+'s')));
+    const testName=config.profiles.at(-1).name+(config.shift?' · Shift':'');
+    panel.prepend(el('strong','Test · '+testName));
     if(results.length) {
+      const summary=el('table',null,'lab-comparison');
+      const add=(tag,label,...values)=>{
+        const tr=el('tr');
+        for(const v of [label,...values]) tr.append(el(tag,v));
+        summary.append(tr);
+      };
+      add('th','Per group',...groups.map((_,i)=>i===groups.length-1?testName:'Original'));
+      const reports=groups.map(g=>({...summarize(g),stats:measures(g)}));
+      for(const id of ids) add('td',id+' wins',...reports.map(r=>r.wins[id]));
+      add('td','P1 / P2'+(ids.length===3?' / P3':''),...reports.map(r=>r.slots.slice(0,ids.length).join(' / ')));
+      add('td','Mean win',...reports.map(r=>r.mean==null?'—':r.mean+'s'));
+      add('td','Timeouts',...reports.map(r=>r.wins.timeout));
+      for(const key of Object.keys(reports[0].stats)) add('td',key,...reports.map(r=>r.stats[key]));
+      panel.append(summary,el('p','First Prism and first pair show wins by the first bot to own one or two Prisms, out of games reaching that milestone. Sender loss and third-party captures use 10s from the first attack on a rival. Cap time counts owned tower-seconds.'));
+      if(groups.length===2) panel.append(el('strong','Test arenas'));
       panel.append(el('p','Wins by start   '+ids.map((_,i)=>'P'+(i+1)+' · '+slots[i]).join('   /   ')));
       const table=el('table');
       const row=(tag,values)=>{
@@ -159,7 +188,7 @@ export function openLab() {
       };
       row('th',['Arena',...ids,'Draw','Limit']);
       for(const m of maps) {
-        const group=results.filter(r=>r.mapId===m.id);
+        const group=current.filter(r=>r.mapId===m.id);
         if(!group.length) continue;
         const w=summarize(group).wins;
         row('td',[m.name,...ids.map(id=>w[id]),w.draw,w.timeout]);
@@ -182,7 +211,7 @@ export function openLab() {
       const end=Math.min(results.length,next+20);
       for(;next<end;next++) {
         const i=next,r=results[i];
-        log.append(button(jobs[i].map.name+' · '+r.seed+' · '+r.seats.map(b=>b.id).join('/')+
+        log.append(button((config.profiles.length===2?(r.arm?'Test · ':'Original · '):'')+jobs[i].map.name+' · '+r.seed+' · '+r.seats.map(b=>b.id).join('/')+
           ' · '+r.winner+' · '+r.seconds+'s  ▶',()=>play(jobs[i])));
       }
       if(next<results.length) {
@@ -210,8 +239,8 @@ export function openLab() {
       worker.onmessage=({data})=>{
         if(data.error) return finish(data.error);
         for(const result of data.results) {
-          const {map,seats,seed,turn}=jobs[results.length];
-          results.push({mapId:map.id,seats,seed,turn,...result});
+          const {map,seats,seed,turn,arm}=jobs[results.length];
+          results.push({mapId:map.id,seats,seed,turn,arm,...result});
         }
         if(results.length===jobs.length) finish();
         else paint();
@@ -221,7 +250,13 @@ export function openLab() {
   };
   save.onclick=()=>{
     const link=el('a');
-    const file={version:1,limitSeconds:240,config,scheduled:jobs.length,summary:summarize(results),results};
+    const arms=config.profiles.map((profile,i)=>{
+      const rows=results.filter(r=>r.arm===i);
+      return {name:profile.name,summary:summarize(rows),measures:measures(rows)};
+    });
+    const file={version:arms.length===1?1:2,limitSeconds:240,config,scheduled:jobs.length,
+      ...(config.shift?{testMaps:maps.map(alternate)}:{}),arms,
+      summary:arms.length===1?arms[0].summary:undefined,results};
     link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
     link.download='primal-balance.json';
     link.click();
