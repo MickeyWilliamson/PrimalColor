@@ -224,6 +224,9 @@ function setupTable(b) {
   for(const id of ['btn-builder-new','btn-builder-save']) $(id).addEventListener('click',()=>sheet.close());
   group(Rules,'Starting positions',$('builder-spawn-mode'));
   group(Rules,'Symmetry',$('builder-symmetry'));
+  const workshop=action('Original',null);
+  workshop.id='draft-workshop';
+  group(Rules,'Tower Workshop',workshop);
   group(Rules,'Playtest',$('builder-play-mode'),$('builder-play-diff'));
   group(Details,'Change selected piece',$('builder-arch-picker'));
   group(Details,'Garrison',screen.querySelector('.builder-stepper'));
@@ -268,6 +271,13 @@ function setupTable(b) {
     item.append(make('small','',({fixed:'Fixed',pool:'Tagged',random:'Random'})[map.spawnMode]));
     Remix.append(item);
   }
+
+  const variant=(id)=>action(MAPS.find(m=>m.id===id).name+' · Shift',async()=>{
+    const {alternate}=await import('../dev/towerProfiles.js');
+    const map=alternate(MAPS.find(m=>m.id===id));
+    loadDraft(alignRemixToGrid(map),map.name);
+  });
+  group(Remix,'Test layouts',variant('memphis_labyrinth'),variant('solar_orbital'));
 
   const history=[],redo=$('draft-redo');
   const push=b._pushUndo.bind(b),back=b._undo.bind(b);

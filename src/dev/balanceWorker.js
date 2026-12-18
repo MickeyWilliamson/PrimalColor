@@ -5,7 +5,7 @@ import { createMatch, schedule } from './balanceEngine.js';
 self.onmessage=({data})=>{
   try {
     const jobs=schedule(data);
-    const n=data.bots.length;
+    const n=data.bots.length*(data.profiles?.length||1);
     for(let i=0;i<jobs.length;i+=n) {
       const results=jobs.slice(i,i+n).map(job=>createMatch(job).advance(Infinity));
       self.postMessage({results});

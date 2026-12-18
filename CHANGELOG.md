@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Experiment in Dev Tools with Tower Workshop presets, shifted Prism layouts and paired Balance Lab reports. Standard match rules and official maps are unchanged.
 - Drag from an upgrade badge without spending troops. Improve muted HUD contrast and explain Mortar caps and Purple Siphon. Test chapter progression in an isolated temporary profile.
 - Add Balance Lab to title-screen Dev Tools. Watch AI play, compare opponents across swapped starts, replay a result and export a JSON report. Match difficulty and saved records are unchanged.
 - Refresh the menu icons and the Arena Builder in Dev Tools. Tap or drag pieces, edit wall ends, change rules beside the tools, undo or redo, test a draft, and transfer JSON through Files. Remix aligns editable copies of all 18 arenas to the grid. Official arenas and existing saves are unchanged.

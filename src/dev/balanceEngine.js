@@ -5,12 +5,15 @@ import { GameSim } from '../sim/gameSim.js';
 import { createSeededRng } from '../sim/maps.js';
 import { AI_PERSONALITIES, DIFFICULTY_PRESETS, SIM_CONFIG } from '../config.js';
 
+import { observe } from './balanceMetrics.js';
+import { alternate } from './towerProfiles.js';
+
 export const DT = SIM_CONFIG.fixedDt;
 const CAP = Math.round(240 / DT);
 
 // Rotate the entire bot, including its personality and random stream.
 // Within each group the arena, spawn roll, faction slots and seed stay fixed.
-export function schedule({ maps, bots, seeds, seed, mixed }) {
+export function schedule({ maps, bots, seeds, seed, mixed, profiles=[null], shift=false }) {
   if (![2,3].includes(bots.length) || bots.some(d=>!Object.hasOwn(DIFFICULTY_PRESETS,d)))
     throw Error('Choose two or three supported difficulties.');
   if (!Number.isInteger(seeds) || seeds<1 || seeds>30 || !maps.length)
@@ -21,9 +24,10 @@ export function schedule({ maps, bots, seeds, seed, mixed }) {
     const roster=bots.map((level,k)=>({
       id:'ABC'[k], level, style:mixed ? styles[(i+k)%styles.length] : 'balanced'
     }));
-    for (const map of maps) {
+    for (const original of maps) for (const [arm,tuning] of profiles.entries()) {
+      const map = shift && arm===profiles.length-1 ? alternate(original) : original;
       for (let turn=0;turn<roster.length;turn++) {
-        jobs.push({map,seed:seed+'-'+(i+1),turn,
+        jobs.push({map,arm,tuning,seed:seed+'-'+(i+1),turn,
           seats:roster.map((_,s)=>roster[(s+turn)%roster.length])});
       }
     }
@@ -32,7 +36,7 @@ export function schedule({ maps, bots, seeds, seed, mixed }) {
 }
 
 export function createMatch(job) {
-  const sim=new GameSim({mapDef:job.map,seed:job.seed,mode:job.seats.length===2?'1v1':'3way',
+  const sim=new GameSim({mapDef:job.map,tuning:job.tuning,seed:job.seed,mode:job.seats.length===2?'1v1':'3way',
     slotFactions:['red','yellow','blue'],aiControlsPlayer:true});
   const agents=job.seats.map(({id,level,style},i)=>{
     const faction=sim.activeFactions[i];
@@ -43,18 +47,19 @@ export function createMatch(job) {
     return ai;
   });
   sim.ai={step(game,dt){for(const ai of agents) ai.step(game,dt);}};
+  const metrics=observe(sim,job.seats);
   let ticks=0;
   return {
     sim,
     advance(count) {
       while(count-- > 0 && sim.status==='playing' && ticks<CAP) {
         sim.step(DT);
-        sim.drainEvents();
+        metrics.sample(sim.drainEvents(),ticks);
         ticks++;
       }
       if(sim.status==='playing' && ticks<CAP) return null;
       const seat=sim.activeFactions.indexOf(sim.winnerFaction);
-      return {seconds:Math.round(ticks*DT*10)/10,seat,
+      return {metrics:metrics.stats,seconds:Math.round(ticks*DT*10)/10,seat,
         winner:sim.status==='playing'?'timeout':job.seats[seat]?.id || 'draw'};
     }
   };

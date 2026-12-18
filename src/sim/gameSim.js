@@ -35,6 +35,8 @@ import { AIController, assignCpuPersonalities } from './ai.js';
 
 export class GameSim {
   constructor(options = {}) {
+    // Only dev playtests pass a per-match profile. Never apply it to network play.
+    this.tuning = options.isMultiplayer || options.remoteCommandHandler ? null : options.tuning ?? null;
     this.seed = options.seed ? String(options.seed) : null;
     this.rng = options.rng || (this.seed ? createSeededRng(`sim-${this.seed}`) : Math.random);
     this.mode = options.mode === '1v1' ? '1v1' : '3way';
@@ -197,7 +199,7 @@ export class GameSim {
 
   _applyTowerTierStats(tower) {
     const arch = TOWER_ARCHETYPES[tower.archetype] || TOWER_ARCHETYPES.forge;
-    const tierCfg = getTowerTierConfig(tower.archetype, tower.tier);
+    const tierCfg = this.tuning?.tiers[tower.archetype]?.[tower.tier-1] ?? getTowerTierConfig(tower.archetype, tower.tier);
     tower.radius = arch.radius;
     tower.spawnInterval = tierCfg.spawnInterval;
     tower.softCap = tierCfg.softCap;
@@ -626,6 +628,14 @@ export class GameSim {
     const minReserve = Math.max(0, Number(options.minReserve) || 0);
     const isRally = Boolean(options.isRally);
 
+    let room = Infinity;
+    if (this.tuning?.limitTransfers && target.owner === faction) {
+      room = target.softCap - target.garrison;
+      for (const tr of this.troops) {
+        if (tr.alive && tr.owner === faction && tr.state === 'transit' && tr.targetTowerId === target.id) room--;
+      }
+      if (room <= 0) return 0;
+    }
     let totalLaunched = 0;
     const uniqueSources = [...new Set(sourceTowerIds)];
 
@@ -671,7 +681,7 @@ export class GameSim {
       const rawCount =
         frac >= 0.999 ? garrisonTroops.length : Math.max(1, Math.floor(garrisonTroops.length * frac));
       const maxAllowed = garrisonTroops.length - minReserve;
-      const sendCount = Math.min(rawCount, maxAllowed);
+      const sendCount = Math.min(rawCount, maxAllowed, room - totalLaunched);
       if (sendCount <= 0) continue;
 
       // Launch troops closest to the target first for snappy feel
@@ -688,7 +698,7 @@ export class GameSim {
       const perpY = dx / dist;
 
       const launchSpeedMult =
-        source.archetype === 'prism' ? TOWER_ARCHETYPES.prism.launchSpeedMult : 1.0;
+        source.archetype === 'prism' ? (this.tuning?.speed ?? TOWER_ARCHETYPES.prism.launchSpeedMult) : 1.0;
 
       for (let i = 0; i < sendCount; i++) {
         const tr = garrisonTroops[i];
@@ -767,6 +777,7 @@ export class GameSim {
     resolveTroopCombat(this, this.spatialHash);
 
     // 7. Prism Chromatic Beam turrets
+    if (this.tuning?.beamMinimum) this._recountGarrisons();
     this._stepPrismBeams(dt);
     this._stepMortars(dt);
 
@@ -861,7 +872,8 @@ export class GameSim {
       }
       if (tower.beamCooldownTimer > 0) continue;
 
-      const tierCfg = getTowerTierConfig('prism', tower.tier);
+      if (this.tuning && tower.garrison < this.tuning.beamMinimum) continue;
+      const tierCfg = this.tuning?.tiers.prism[tower.tier-1] ?? getTowerTierConfig('prism', tower.tier);
       const rangeSq = tierCfg.beamRange * tierCfg.beamRange;
 
       let victim = null;
@@ -986,7 +998,7 @@ export class GameSim {
       const tower = this.towers[i];
       if (tower.archetype !== 'mortar' || tower.owner === 'neutral') continue;
 
-      const tierCfg = getTowerTierConfig('mortar', tower.tier);
+      const tierCfg = this.tuning?.tiers.mortar[tower.tier-1] ?? getTowerTierConfig('mortar', tower.tier);
       if (tower.mortarCooldownTimer > 0) {
         tower.mortarCooldownTimer = Math.max(0, tower.mortarCooldownTimer - dt);
       }
@@ -1259,7 +1271,7 @@ export class GameSim {
             } else {
               defender.alive = false;
               if (defender.owner !== 'neutral' && tr.owner !== 'neutral') {
-                this.addMomentum(tr.owner, SIM_CONFIG.momentumClashKill);
+                this.addMomentum(tr.owner, SIM_CONFIG.momentumClashKill * (this.tuning?.attack ?? 1));
               }
             }
 

@@ -67,3 +67,30 @@
   .lab-scores div {padding:2px;}
   .lab-scores small {display:inline;}
 }
+
+.balance-lab {overflow:auto; color-scheme:light}
+.balance-lab * {box-sizing:border-box}
+.balance-lab .wk-presets {display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.wk-presets button {flex:1;min-width:74px}
+.wk-presets button[aria-pressed=true] {background:var(--sun)}
+.workshop summary {text-transform:uppercase;letter-spacing:.03em}
+.workshop details details summary {background:var(--stock)}
+.workshop label,.workshop footer,.lab-test-line {
+  display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 2px;
+}
+.workshop label {display:grid;grid-template-columns:1fr minmax(76px,26%);gap:2px 8px}
+.workshop label small {grid-column:1;font-weight:600}
+.workshop label input {grid-area:1/2/3/3;min-width:0;width:100%;font-size:16px;cursor:text}
+.workshop input:invalid {outline:3px solid #c01d45}
+.workshop footer {position:sticky;bottom:-16px;background:var(--stock);padding:12px 3px}
+.workshop footer button {flex:none}
+.balance-lab input[type=checkbox] {width:24px;height:24px;min-height:0;accent-color:#17438f;flex:none;justify-self:end}
+.balance-lab .lab-test-line {min-height:42px;cursor:pointer}
+.balance-lab .lab-tune {width:100%;background:var(--sun)}
+.balance-lab .lab-comparison {margin:10px 0;table-layout:fixed}
+.balance-lab .lab-comparison :is(th,td) {overflow-wrap:anywhere}
+.balance-lab .lab-comparison th {background:var(--sky)}
+.balance-lab .lab-comparison th:first-child {width:44%}
+body[data-theme=dark] .balance-lab {background:#191e32;color:#fffbed;border-color:#fffbed}
+body[data-theme=dark] .balance-lab :is(header, footer, button, summary, input, h2, .lab-stats, .lab-scores,.lab-comparison th) {color:var(--ink)}
+@media(max-width:390px){.workshop h2{font-size:17px}.workshop .wk-presets button{font-size:12px}}
