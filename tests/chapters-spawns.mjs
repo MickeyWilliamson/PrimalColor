@@ -23,6 +23,7 @@ import {
   PROGRESS_STORAGE_KEY,
   getChapterUnlockState,
   isChapterUnlocked,
+  isArenaUnlocked,
   loadDevUnlockChapters,
   loadProgress,
   recordMatchResult,
@@ -163,7 +164,32 @@ assert.equal(isChapterUnlocked(p0, 'chapter_2', { devOverride: false }), false);
 
 recordMatchResult({ mapId: 'citadel_crossfire', victory: true, stars: 2, elapsedSec: 120 });
 const p1 = loadProgress();
-assert.equal(isChapterUnlocked(p1, 'chapter_2'), true);
+assert.equal(isChapterUnlocked(p1, 'chapter_2'), false);
+assert.equal(isArenaUnlocked(p1,'solar_orbital'),true);
+assert.equal(isArenaUnlocked(p1,'primal_chaos'),false);
+recordMatchResult({mapId:'solar_orbital',victory:true});
+recordMatchResult({mapId:'primal_chaos',victory:true});
+assert.equal(isChapterUnlocked(loadProgress(),'chapter_2'),true);
+assert.equal(isArenaUnlocked(loadProgress(),'split_ridge'),true);
+assert.equal(isArenaUnlocked(loadProgress(),'amber_crossroads'),false);
+
+// Old four-clear milestones carry forward even before the first new win.
+store.set(PROGRESS_STORAGE_KEY,JSON.stringify({version:2,maps:p1.maps}));
+assert.equal(isChapterUnlocked(loadProgress(),'chapter_2'),true);
+store.clear();
+assert.equal(isArenaUnlocked(loadProgress(),'classic_triad'),true);
+assert.equal(isArenaUnlocked(loadProgress(),'random'),true);
+assert.equal(isArenaUnlocked(loadProgress(),'random_chapter_2'),false);
+recordMatchResult({mapId:'prism_nexus',victory:true});
+recordMatchResult({mapId:'classic_triad',victory:false});
+assert.equal(isArenaUnlocked(loadProgress(),'prism_nexus'),false);
+for (const [i,m] of MAPS.entries()) {
+  assert.equal(isArenaUnlocked(loadProgress(),m.id),true);
+  if(MAPS[i+1]) assert.equal(isArenaUnlocked(loadProgress(),MAPS[i+1].id),false);
+  recordMatchResult({mapId:m.id,victory:true,difficulty:'easy'});
+  recordMatchResult({mapId:m.id,victory:true,difficulty:'hard'});
+}
+assert.equal(isChapterUnlocked(loadProgress(),'chapter_3'),true);
 assert.equal(isChapterUnlocked(p1, 'chapter_3'), false);
 
 console.log('chapters-spawns.mjs: ALL CHECKS PASSED');

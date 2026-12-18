@@ -41,3 +41,18 @@ For the planned Chapter I demo, omit the dev entry, worker, assets and cache ent
 ## Temporary progress and gestures
 
 From title Settings, reveal Dev Tools and choose Test progress. Chapter unlocks and first-visit briefings start fresh. The Daily streak is copied into memory. All wins during testing are temporary. Exit from Settings or the yellow title button, or reload to discard the profile. Verify earned chapters, Daily, records and Dev unlock return. Drag from an upgrade badge to another tower and verify a wave launches without upgrading. Cancel a touch, then tap the badge to upgrade. Check mute in both themes.
+
+## Tower Workshop
+
+Open title Settings, tap the heading five times, then use Tower Workshop. Builder → Rules and Balance Lab open the same editor. Original resets the draft. Apply to tests shares a snapshot with the next Lab run and Builder playtest. Closing without applying discards edits. Reload restores Original. Regular matches, Daily, online play, map files and saves never receive these rules.
+
+- Tighter caps changes only production caps. Tower identity adds a five-defender laser minimum and swaps Forge and Prism production intervals. Upgrade cost must leave two troops. A custom profile can change cooldowns, range, block frequency and launch speed.
+- Offensive Momentum scales kills of rival orbiting defenders in direct combat. A 2× setting awards 1 instead of 0.5. Neutral, transit, beam and Mortar kills and Overdrive rules stay unchanged. The optional transfer limit reserves room for friendly waves in flight at dispatch. Production or later captures can still cause overflow.
+- With Compare against Original, each map and seed uses the same bots, starts and random streams in both groups. Stop retains complete paired rotations. Select Chromatic Maze or Solar Orbital to test Shift alone with the Original profile. Shift moves the western Prism pair to x=720 or x=615 respectively. Builder Remix snaps copies to the editor grid. Keep map and profile comparisons separate to isolate effects.
+- The results show wins by first Prism owner and first simultaneous pair owner out of games where those milestones occurred. Cap share counts owned tower time at or above cap. For the first wave launched at a rival per game, track loss of that source and capture of that target by a third party within 10 seconds. Siphons count payouts by color. Use the JSON rows for details. Single runs retain the v1 summary. Comparisons use v2 with separate arms (0 original, 1 test). No causal inference from win associations alone.
+
+## Arena progression
+
+Start a temporary profile with the unlock override off. Classic Triad and Random · Initiate are available. Swipe across all 21 cards and tap a lock to see the requirement. Clear an official arena on any difficulty in either solo mode to open the next one. Replay, loss, random and out-of-order wins must never skip the next arena. Daily and Online keep independent access. Verify an older save that earned Chapter II with four wins still enters Split Ridge.
+
+In Dev Tools choose Preview chapter to repeat the introduction without consuming it. Wins on Primal Chaos and Bastion Drift open a briefing over results the first time the corresponding new chapter is earned. Dismiss it to replay, enter the next arena or return to the menu. Test both themes, landscape down to 568 × 320, portrait and desktop. Check the four troop caps in Field Guide and verify the values refer to production across tiers I / II / III. Builder experiments remain separate.

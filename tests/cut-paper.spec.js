@@ -13,7 +13,9 @@ test('Cut Paper menu, the guide, Bootcamp and a match', async ({page}, info) => 
   await expect(page.locator('#map-picker')).toHaveCSS('scrollbar-width','none');
   await page.locator('#map-picker button').last().scrollIntoViewIfNeeded();
   await page.locator('#map-picker button').last().tap();
-  await expect(page.locator('#map-picker button').last()).toHaveAttribute('aria-checked','true');
+  await expect(page.locator('#map-picker button').last()).toHaveAttribute('aria-checked','false');
+  await page.locator('#map-picker [data-map-id="random"]').tap();
+  await expect(page.locator('#map-picker [data-map-id="random"]')).toHaveAttribute('aria-checked','true');
   await page.locator('#btn-start-settings').tap();
   await page.locator('#theme-picker [data-theme="light"]').tap();
   await capture('settings-light');

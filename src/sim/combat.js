@@ -69,7 +69,7 @@ export class SpatialHash {
  * Overdrive strengthens a faction's tower shields by 1 step (minimum 1/2).
  */
 export function getTowerShieldInterval(sim, tower) {
-  const tierCfg = getTowerTierConfig(tower.archetype, tower.tier);
+  const tierCfg = sim.tuning?.tiers[tower.archetype]?.[tower.tier-1] ?? getTowerTierConfig(tower.archetype, tower.tier);
   let interval = tierCfg.shieldInterval || SIM_CONFIG.defenseShieldInterval;
   if (tower.owner !== 'neutral' && sim.momentum?.[tower.owner]?.overdriveLeft > 0) {
     interval = Math.max(2, interval - 1);
@@ -180,10 +180,10 @@ export function resolveTroopCombat(sim, spatialHash) {
 
       // Momentum awards for primary-vs-primary kills only (not neutral fodder)
       if (aDies && a.owner !== 'neutral' && b.owner !== 'neutral') {
-        sim.addMomentum?.(b.owner, SIM_CONFIG.momentumClashKill);
+        sim.addMomentum?.(b.owner, SIM_CONFIG.momentumClashKill * (aDefending && !bDefending ? (sim.tuning?.attack ?? 1) : 1));
       }
       if (bDies && b.owner !== 'neutral' && a.owner !== 'neutral') {
-        sim.addMomentum?.(a.owner, SIM_CONFIG.momentumClashKill);
+        sim.addMomentum?.(a.owner, SIM_CONFIG.momentumClashKill * (bDefending && !aDefending ? (sim.tuning?.attack ?? 1) : 1));
       }
 
       const secondaryType = getSecondaryId(a.owner, b.owner);

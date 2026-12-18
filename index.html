@@ -444,11 +444,8 @@
             </div>
           </div>
 
-          <!-- Compact Chapter I · II · III Switcher + Chapter Info Trigger -->
           <div class="chapter-row">
-            <div id="chapter-picker" class="chapter-pills" role="tablist" aria-label="Select Chapter">
-              <!-- Populated dynamically from CHAPTERS -->
-            </div>
+            <span id="route-caption" aria-live="polite"></span>
             <button
               id="btn-chapter-info"
               class="chapter-info-btn"
@@ -460,7 +457,7 @@
             </button>
           </div>
 
-          <!-- Sleek Horizontal Snap-Scroll Arena Carousel (6 Handcrafted + Chapter Random Arena) -->
+          <!-- One scroll rail for all chapters -->
           <div class="arena-carousel-wrap">
             <div id="map-picker" class="arena-carousel" role="radiogroup" aria-label="Select Arena">
               <!-- Populated dynamically with geometric mini-map SVGs & saved stars -->
@@ -581,7 +578,7 @@
                   </svg>
                   <strong>FORGE</strong>
                   <span class="v-tag">BALANCED</span>
-                  <span class="v-sub">Steady spawn · Max 45–90 troops</span>
+                  <span class="v-sub"><b>Troop cap · 45 / 65 / 90</b>Steady production and balanced defense.</span>
                 </div>
                 <div class="v-card">
                   <svg class="v-card-svg" viewBox="0 0 64 64" aria-hidden="true">
@@ -591,7 +588,7 @@
                   </svg>
                   <strong>PRISM</strong>
                   <span class="v-tag">LASER · +18% SPD</span>
-                  <span class="v-sub">Zaps nearby foes · Fast launch · Max 35–68</span>
+                  <span class="v-sub"><b>Troop cap · 35 / 50 / 68</b>Zaps moving enemies and launches 18% faster.</span>
                 </div>
                 <div class="v-card">
                   <svg class="v-card-svg" viewBox="0 0 64 64" aria-hidden="true">
@@ -600,8 +597,8 @@
                     <text x="32" y="36" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" font-family="Space Grotesk, sans-serif">20</text>
                   </svg>
                   <strong>BASTION</strong>
-                  <span class="v-tag">BLOCKS 1/3 HITS · HIGH MAX</span>
-                  <span class="v-sub">Blocks every 3rd enemy hit (1/2 at T3) · Auto-spawns up to 65–130 troops</span>
+                  <span class="v-tag">HEAVY SHIELD</span>
+                  <span class="v-sub"><b>Troop cap · 65 / 95 / 130</b>Blocks every third hit, then every second hit at Tier III.</span>
                 </div>
               </div>
             </div>
@@ -622,7 +619,7 @@
                   <div class="v-card-landmark-body">
                     <strong>MORTAR <span class="v-landmark-ch">CH. II+</span></strong>
                     <span class="v-tag">LOBS OVER WALLS</span>
-                    <span class="v-sub">Troop caps 38 / 54 / 72 · Range 560 / 640 / 720. Lobs arcing shells over walls at the strongest enemy towers in range and rotates targets (2–3 troops; never solo-captures).</span>
+                    <span class="v-sub"><b>Troop cap · 38 / 54 / 72</b>Range · 560 / 640 / 720. Rotates among strong targets. Shells remove 2–3 troops but cannot capture alone.</span>
                   </div>
                 </div>
               </div>
@@ -891,12 +888,16 @@
             </div>
 
             <div id="settings-dev-row" class="setting-row hidden">
-              <span>Dev: Unlock All Chapters</span>
+              <span>Dev: Unlock All Arenas</span>
               <button id="btn-dev-unlock-chapters" class="toggle-pill" type="button" aria-pressed="false">
                 OFF
               </button>
             </div>
 
+            <div id="preview-chapters" class="setting-row hidden">
+              <span>Preview chapter</span>
+              <div role="group" aria-label="Preview chapter introduction"></div>
+            </div>
             <div id="test-progress-row" class="setting-row hidden">
               <span>Test progress · temporary</span>
               <button id="test-progress" class="toggle-pill" type="button" aria-pressed="false">START</button>
@@ -908,6 +909,10 @@
               </button>
             </div>
 
+            <div id="settings-workshop-row" class="setting-row hidden">
+              <span>Tower Workshop</span>
+              <button id="btn-workshop" type="button" class="toggle-pill">Original</button>
+            </div>
             <div id="settings-lab-row" class="setting-row hidden">
               <span>Dev: Balance Lab</span>
               <button id="btn-lab" class="toggle-pill" type="button">OPEN</button>
@@ -1499,6 +1504,7 @@
               ✕
             </button>
           </div>
+          <div id="chapter-entry" hidden></div>
           <ul id="chapter-briefing-list" class="chapter-briefing-list"></ul>
           <div class="modal-actions">
             <button id="btn-chapter-briefing-ok" class="play-cta modal-primary" type="button">

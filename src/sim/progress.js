@@ -3,7 +3,7 @@
  * Safe in both browser (localStorage) and headless Node.js environments.
  */
 
-import { CHAPTERS, getMapsByChapter, isRandomMapId } from './maps.js';
+import { MAPS, CHAPTERS, getMapsByChapter, isRandomMapId } from './maps.js';
 
 export const PROGRESS_STORAGE_KEY = 'primal_color_progress_v2';
 export const DEV_OVERRIDE_STORAGE_KEY = 'primal_color_dev_override_v1';
@@ -11,6 +11,7 @@ export const DEV_OVERRIDE_STORAGE_KEY = 'primal_color_dev_override_v1';
 function createEmptyProgress() {
   return {
     version: 2,
+    openThrough: MAPS[0].id,
     tutorialCompleted: false,
     onboardingSeen: false,
     maps: {},
@@ -63,6 +64,7 @@ export function loadProgress() {
     const dailyRaw = parsed.daily && typeof parsed.daily === 'object' ? parsed.daily : {};
     return {
       version: 2,
+      openThrough: MAPS[frontier(parsed)].id,
       tutorialCompleted: Boolean(parsed.tutorialCompleted),
       onboardingSeen: Boolean(parsed.onboardingSeen || parsed.tutorialCompleted),
       maps: parsed.maps && typeof parsed.maps === 'object' ? parsed.maps : {},
@@ -255,6 +257,11 @@ export function recordMatchResult({
     // Lifetime aggregates still drive unlocks. Personal bests belong to a difficulty.
 
     if (victory) {
+      // A Daily or Dev win beyond the frontier still records stats but cannot skip the line.
+      const index = MAPS.findIndex(m => m.id === mapId);
+      if (index === frontier(progress) && MAPS[index + 1]) {
+        progress.openThrough = MAPS[index + 1].id;
+      }
       progress.totals.wins += 1;
       mapRec.wins = (Number(mapRec.wins) || 0) + 1;
       diffRec.wins = (Number(diffRec.wins) || 0) + 1;
@@ -345,6 +352,31 @@ export function getChapterProgress(progress, chapterId) {
   };
 }
 
+// Old profiles used four wins per chapter. Preserve earned chapters and
+// completed arenas within them without treating a distant Daily as a shortcut.
+function frontier(progress) {
+  const saved = MAPS.findIndex(m => m.id === progress?.openThrough);
+  if (saved >= 0) return saved;
+  let end = 0;
+  for (const chapter of CHAPTERS) {
+    if (chapter.prevChapterId && getChapterProgress(progress,chapter.prevChapterId).clearedCount < 4) break;
+    const maps = getMapsByChapter(chapter.id);
+    const start = MAPS.indexOf(maps[0]);
+    end = start;
+    for (const [i,map] of maps.entries()) {
+      const record = progress?.maps?.[map.id];
+      if (record?.wins > 0 || record?.bestStars > 0) end = start + Math.min(i+1,maps.length-1);
+    }
+  }
+  return end;
+}
+
+export function isArenaUnlocked(progress, mapId, devOverride = false) {
+  const chapter = CHAPTERS.find(ch => ch.randomMapId === mapId);
+  const index = chapter ? MAPS.findIndex(m => m.chapter === chapter.id) : MAPS.findIndex(m => m.id === mapId);
+  return index >= 0 && (devOverride || index <= frontier(progress));
+}
+
 export function getChapterUnlockState(progress, { devOverride = false } = {}) {
   const counts = {};
   for (const ch of CHAPTERS) {
@@ -357,9 +389,7 @@ export function getChapterUnlockState(progress, { devOverride = false } = {}) {
     const prevProg = prev ? counts[prev.id] : null;
     const prevCleared = prevProg ? prevProg.clearedCount : 0;
     const requiredWins = ch.unlockRequiredWins || 0;
-    const prevEarnedUnlocked = prev ? byId[prev.id].earnedUnlocked : true;
-    const earnedUnlocked =
-      !prev || (prevEarnedUnlocked && prevCleared >= requiredWins);
+    const earnedUnlocked = isArenaUnlocked(progress, ch.randomMapId);
     const unlocked = Boolean(earnedUnlocked || devOverride);
 
     byId[ch.id] = {
