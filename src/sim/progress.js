@@ -8,10 +8,13 @@ import { MAPS, CHAPTERS, getMapsByChapter, isRandomMapId } from './maps.js';
 export const PROGRESS_STORAGE_KEY = 'primal_color_progress_v2';
 export const DEV_OVERRIDE_STORAGE_KEY = 'primal_color_dev_override_v1';
 
+// The first three official arenas are always playable, including on older saves.
+const STARTER_END = 2;
+
 function createEmptyProgress() {
   return {
     version: 2,
-    openThrough: MAPS[0].id,
+    openThrough: MAPS[STARTER_END].id,
     tutorialCompleted: false,
     onboardingSeen: false,
     maps: {},
@@ -356,7 +359,7 @@ export function getChapterProgress(progress, chapterId) {
 // completed arenas within them without treating a distant Daily as a shortcut.
 function frontier(progress) {
   const saved = MAPS.findIndex(m => m.id === progress?.openThrough);
-  if (saved >= 0) return saved;
+  if (saved >= 0) return Math.max(STARTER_END, saved);
   let end = 0;
   for (const chapter of CHAPTERS) {
     if (chapter.prevChapterId && getChapterProgress(progress,chapter.prevChapterId).clearedCount < 4) break;
@@ -368,7 +371,7 @@ function frontier(progress) {
       if (record?.wins > 0 || record?.bestStars > 0) end = start + Math.min(i+1,maps.length-1);
     }
   }
-  return end;
+  return Math.max(STARTER_END, end);
 }
 
 export function isArenaUnlocked(progress, mapId, devOverride = false) {

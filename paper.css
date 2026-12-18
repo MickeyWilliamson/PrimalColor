@@ -65,20 +65,15 @@ body[data-theme="light"] #screen-start.title-screen {
   padding:2px; gap:2px; border-radius:2px; align-items:center;
   background:var(--face); color:var(--type); border:2px solid var(--edge);
 }
-#screen-start.title-screen .chapter-row {
-  pointer-events:auto;
-  display:inline-flex; align-items:center; justify-content:center;
-  gap:6px; max-width:100%;
-}
-
 #screen-start.title-screen .chapter-info-btn {
-  appearance:none; pointer-events:auto; flex:none; cursor:pointer;
-  width:28px; height:28px; padding:0; border-radius:50%;
-  display:inline-flex; align-items:center; justify-content:center;
-  background:var(--face); color:var(--type);
-  border:2px solid var(--edge); box-shadow:2px 2px var(--ink);
-  font-family:var(--font-main); font-size:12px; font-weight:900;
-  font-style:italic; line-height:1;
+  appearance:none; flex:none; cursor:pointer;
+  width:42px; height:42px; padding:0; border-radius:50%;
+  display:grid; place-items:center; transform:rotate(7deg);
+  background:#65caff; color:var(--ink);
+  border:2px solid var(--ink); box-shadow:3px 3px var(--ink);
+}
+#screen-start.title-screen .chapter-info-btn:active {
+  transform:translate(2px,2px) rotate(7deg); box-shadow:1px 1px var(--ink);
 }
 #screen-start.title-screen .orb-picker { border-radius:32px; padding:1px 6px; gap:8px; }
 #screen-start.title-screen .faction-orb { width:42px; height:42px; transform:none; }
@@ -216,7 +211,8 @@ body[data-theme="light"] #screen-start.title-screen {
 @media (max-width:550px), (max-height:590px) {
   #screen-start.title-screen .title-dock { max-width:450px; --space:10px; }
   #screen-start.title-screen .title-top-controls, #screen-start.title-screen .title-secondary-row { gap:8px; }
-  #screen-start.title-screen .title-top-controls { width:100%; justify-content:space-around; }
+  #screen-start.title-screen .title-top-controls { width:100%; justify-content:center; gap:10px; }
+  #screen-start.title-screen .chapter-info-btn { width:38px; height:38px; }
   #screen-start.title-screen .orb-picker { gap:1px; padding-inline:3px; }
   #screen-start.title-screen .mode-chip { padding:0 8px; font-size:11px; gap:4px; }
   #screen-start.title-screen .mode-pip { width:5px; height:5px; }
@@ -253,8 +249,13 @@ body[data-theme="light"] #screen-start.title-screen {
   #screen-start.title-screen .diff-chip, #screen-start.title-screen .mode-chip { min-height:32px; }
   #screen-start.title-screen .play-cta { min-height:40px; }
 }
-@media (max-width:370px), (max-height:590px) and (max-width:780px) {
+@media (max-width:395px), (max-height:590px) and (max-width:780px) {
+  #screen-start.title-screen .title-top-controls { gap:8px; }
+  #screen-start.title-screen .faction-orb { width:36px; }
+  #screen-start.title-screen .mode-chip { padding-inline:7px; }
   #screen-start.title-screen .mode-pips { display:none; }
+}
+@media (max-width:370px), (max-height:590px) and (max-width:780px) {
   #screen-start.title-screen .title-primary-bar { gap:7px; }
   #screen-start.title-screen .diff-chip { padding-inline:7px; font-size:11px; }
   #screen-start.title-screen .title-secondary-row button { font-size:10px; gap:2px; }
@@ -1035,11 +1036,6 @@ body.cut-paper .chapter-briefing-list li:nth-child(3) { border-left-color:var(--
 }
 
 /* One rail, with chapter and arena numbers printed over the miniatures. */
-#route-caption {
-  background:var(--face);color:var(--type);padding:4px 10px;
-  font:850 11px/1.25 var(--font-main);letter-spacing:.06em;text-transform:uppercase;
-  transform:rotate(-1deg);border:2px solid var(--edge);box-shadow:2px 2px var(--ink);
-}
 #map-picker .map-index,#map-picker .map-lock {
   position:absolute;pointer-events:none;border:1.5px solid #080f22;color:#080f22;
   background:#fffbed;box-shadow:2px 2px #080f22;

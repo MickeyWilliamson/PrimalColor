@@ -72,7 +72,7 @@ export const CHAPTERS = [
       bullets: [
         'Fixed starting bases — everyone launches from predictable corners.',
         'Classic Forge (●), Prism (▲), and Bastion (■) arenas with clean lanes.',
-        'Win each arena to open the next. Clear Primal Chaos to reach Tactician.',
+        'Start with three arenas. Beat Chromatic Maze to open the fourth, then win each new arena to advance. Clear Primal Chaos to reach Tactician.',
       ],
     },
   },

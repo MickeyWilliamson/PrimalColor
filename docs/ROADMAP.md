@@ -2,9 +2,9 @@
 
 Aligned with [Game design](GAME_DESIGN.md) and the GDD `Gameplay Depth & Builder Plan`. See [Project status](PROJECT_STATUS.md) for shipped PRs and [Implementation plan](DEVELOPMENT_PLAN.md) for PR slices.
 
-## Carousel revision in review
+## Arena progression
 
-The continuous carousel supersedes the switcher and four-win rule below once merged. First clears open adjacent handcrafted arenas. Random cards accompany their chapters and remain optional. Existing chapter access carries forward.
+PR #58 replaced the switcher and four-win rule below with a continuous carousel. The first three handcrafted arenas are available from the start. Beat the furthest unlocked handcrafted arena to open the next. Random cards accompany their chapters and remain optional. Existing chapter access carries forward.
 
 ## Shipped foundation
 

@@ -177,15 +177,23 @@ assert.equal(isArenaUnlocked(loadProgress(),'amber_crossroads'),false);
 store.set(PROGRESS_STORAGE_KEY,JSON.stringify({version:2,maps:p1.maps}));
 assert.equal(isChapterUnlocked(loadProgress(),'chapter_2'),true);
 store.clear();
-assert.equal(isArenaUnlocked(loadProgress(),'classic_triad'),true);
+// Both short-lived one-arena saves and legacy saves receive the starter trio.
+for (const openThrough of [undefined, MAPS[0].id, MAPS[1].id, MAPS[5].id]) {
+  store.set(PROGRESS_STORAGE_KEY,JSON.stringify({version:2,openThrough,maps:{}}));
+  assert.equal(loadProgress().openThrough,openThrough===MAPS[5].id ? MAPS[5].id : MAPS[2].id);
+}
+store.clear();
+for (const m of MAPS.slice(0,3)) assert.equal(isArenaUnlocked(loadProgress(),m.id),true);
+assert.equal(isArenaUnlocked(loadProgress(),MAPS[3].id),false);
 assert.equal(isArenaUnlocked(loadProgress(),'random'),true);
 assert.equal(isArenaUnlocked(loadProgress(),'random_chapter_2'),false);
 recordMatchResult({mapId:'prism_nexus',victory:true});
 recordMatchResult({mapId:'classic_triad',victory:false});
-assert.equal(isArenaUnlocked(loadProgress(),'prism_nexus'),false);
+recordMatchResult({mapId:MAPS[4].id,victory:true});
+assert.equal(isArenaUnlocked(loadProgress(),MAPS[3].id),false);
 for (const [i,m] of MAPS.entries()) {
   assert.equal(isArenaUnlocked(loadProgress(),m.id),true);
-  if(MAPS[i+1]) assert.equal(isArenaUnlocked(loadProgress(),MAPS[i+1].id),false);
+  if(i>=2 && MAPS[i+1]) assert.equal(isArenaUnlocked(loadProgress(),MAPS[i+1].id),false);
   recordMatchResult({mapId:m.id,victory:true,difficulty:'easy'});
   recordMatchResult({mapId:m.id,victory:true,difficulty:'hard'});
 }
