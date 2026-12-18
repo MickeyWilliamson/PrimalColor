@@ -20,9 +20,14 @@ for (const [width,height,theme] of [[411,918,'light'],[852,393,'dark'],[1280,800
     await expect(page.locator('#map-picker button:not(.is-locked) .arena-card-name')).toHaveText([
       'Classic Triad','Prism Nexus','Chromatic Maze','Random · Initiate'
     ]);
+    // A locked shared URL points at the furthest open arena, now the third.
+    const selected=page.locator('#map-picker .active');
+    await expect(selected).toHaveAttribute('data-map-id','memphis_labyrinth');
+    await page.locator('#map-picker [data-map-id="classic_triad"]').tap();
+    await expect(selected).toHaveAttribute('data-map-id','classic_triad');
     await page.locator('#map-picker [data-map-id="citadel_crossfire"]').tap();
     await expect(page.locator('#event-toast')).toContainText('Beat Chromatic Maze');
-    await expect(page.locator('#map-picker .active')).toHaveAttribute('data-map-id','classic_triad');
+    await expect(selected).toHaveAttribute('data-map-id','classic_triad');
     await page.locator('#btn-title-guide').tap();
     const guide=page.locator('#screen-guide');
     await expect(guide.locator('.v-card-tier strong')).toHaveText(['TIER I','TIER II','TIER III']);
