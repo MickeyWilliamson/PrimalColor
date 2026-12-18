@@ -1688,7 +1688,7 @@ export class CanvasRenderer {
         ctx.arc(0, 0, baseR * tierScale + 12, 0, Math.PI * 2);
         ctx.stroke();
         if (archetype === 'mortar') {
-          const mRange = getTowerTierConfig('mortar', tier).mortarRange || 560;
+          const mRange = sim.tuning?.tiers.mortar[tier-1]?.mortarRange ?? getTowerTierConfig('mortar', tier).mortarRange ?? 560;
           ctx.globalAlpha = isSelected ? 0.34 : 0.2;
           ctx.strokeStyle = this.theme === 'light' ? '#080F22' : '#FFDA21';
           ctx.lineWidth = 2.2;
@@ -2765,7 +2765,7 @@ export class CanvasRenderer {
       if (inspectId != null) {
         const inspectTower = sim.towersById.get(inspectId);
         if (inspectTower) {
-          this._drawArchetypeMicroTag(ctx, inspectTower, up);
+          this._drawArchetypeMicroTag(ctx, inspectTower, up, sim.tuning);
         }
       }
     }
@@ -2918,7 +2918,7 @@ export class CanvasRenderer {
     ctx.restore();
   }
 
-  _drawArchetypeMicroTag(ctx, tower, up) {
+  _drawArchetypeMicroTag(ctx, tower, up, tuning) {
     const archId = tower.archetype || 'forge';
     const archCfg = TOWER_ARCHETYPES?.[archId];
     const name = (archCfg?.label || archId).toUpperCase();
@@ -2927,10 +2927,12 @@ export class CanvasRenderer {
     const cap = tower.softCap || tierCfg?.softCap || SIM_CONFIG.softSpawnCap || 45;
     let roleSummary;
     if (archId === 'bastion') {
-      const sh = tierCfg?.shieldInterval || 3;
+      const sh = tuning?.tiers.bastion[tier-1]?.shieldInterval ?? tierCfg?.shieldInterval ?? 3;
       roleSummary = `BLOCKS 1/${sh} HITS · MAX ${cap}`;
     } else if (archId === 'prism') {
-      roleSummary = `LASER +18% SPD · MAX ${cap}`;
+      roleSummary = tuning
+        ? 'LASER ' + (tower.garrison<tuning.beamMinimum?'OFF':'×'+tuning.speed+' SPD') + ' · MAX '+cap
+        : `LASER +18% SPD · MAX ${cap}`;
     } else if (archId === 'mortar') {
       roleSummary = `LOBS OVER WALLS · MAX ${cap}`;
     } else {

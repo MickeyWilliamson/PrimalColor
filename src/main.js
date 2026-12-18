@@ -1103,6 +1103,7 @@ function startMatch(opts = {}) {
     playerFaction: state.playerFaction,
     mapId: opts.customMapDef ? opts.customMapDef.id : state.mapId,
     mapDef: opts.customMapDef || null,
+    tuning: opts.customMapDef ? builderTuning : null,
     mode: activeMode,
     seed: matchSeed,
     difficulty: activeDifficulty,
@@ -2383,6 +2384,7 @@ function updateDevUnlockUI() {
     settingsDevRowEl.classList.toggle('hidden', !showDev);
   }
   document.getElementById('test-progress-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
+  document.getElementById('settings-workshop-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   document.getElementById('settings-lab-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   if (settingsDevBuilderRowEl) {
     settingsDevBuilderRowEl.classList.toggle('hidden', !showDev);
@@ -2467,7 +2469,7 @@ document.getElementById('btn-lab').addEventListener('click', async (event) => {
   button.disabled = true;
   try {
     const { openLab } = await import('./dev/balanceLab.js');
-    if (!screenSettingsEl.classList.contains('hidden') && state.settingsOpenedFrom === 'start') openLab();
+    if (!screenSettingsEl.classList.contains('hidden') && state.settingsOpenedFrom === 'start') openLab(syncProfile);
   } catch {
     showToast('Could not load Balance Lab. Reload to retry.', COLORS.red);
   } finally {
@@ -2970,6 +2972,17 @@ function applyUrlChallengeParams() {
 // CUT PAPER ARENA BUILDER CONTROLLER
 // =========================================================================
 
+let builderTuning = null;
+async function tuneTowers() {
+  const { openWorkshop } = await import('./dev/workshop.js');
+  openWorkshop(syncProfile);
+}
+function syncProfile(profile) {
+  builderTuning = profile;
+  document.getElementById('btn-workshop').textContent = profile.name;
+  document.getElementById('draft-workshop').textContent = profile.name;
+}
+document.getElementById('btn-workshop').onclick=tuneTowers;
 const arenaBuilder = new ArenaBuilderUI({
   onClose: () => openStartScreen(),
   onPlaytest: (playableMap, opts = {}) => {
@@ -2983,6 +2996,7 @@ const arenaBuilder = new ArenaBuilderUI({
   playClick: () => audio.playUiClick(),
 });
 mountWorkspace(arenaBuilder);
+document.getElementById('draft-workshop').onclick=tuneTowers;
 
 // =========================================================================
 // ONLINE MULTIPLAYER SESSION & LOBBY CONTROLLER (Primal Color 3.1)

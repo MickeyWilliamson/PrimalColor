@@ -324,7 +324,7 @@ export class AIController {
       const nearestDist = Math.hypot(nearestSender.x - target.x, nearestSender.y - target.y);
       const launchSpeed =
         SIM_CONFIG.transitSpeed *
-        (nearestSender.archetype === 'prism' ? TOWER_ARCHETYPES.prism.launchSpeedMult : 1.0) *
+        (nearestSender.archetype === 'prism' ? (sim.tuning?.speed ?? TOWER_ARCHETYPES.prism.launchSpeedMult) : 1.0) *
         (inOverdrive ? SIM_CONFIG.overdriveSpeedMult : 1.0);
       const transitTime = nearestDist / launchSpeed;
       const alreadySent = incomingFriendly.get(target.id) || 0;
