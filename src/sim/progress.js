@@ -42,7 +42,17 @@ function getStorage() {
   return null;
 }
 
+// Session-only chapter testing. Never write the temporary profile to real storage.
+let sandbox = null;
+export function useTestProgress(enabled) {
+  sandbox = null;
+  if (enabled) {
+    const { daily, tutorialCompleted, onboardingSeen } = loadProgress();
+    sandbox = { ...createEmptyProgress(), daily, tutorialCompleted, onboardingSeen };
+  }
+}
 export function loadProgress() {
+  if (sandbox) return JSON.parse(JSON.stringify(sandbox));
   const storage = getStorage();
   if (!storage) return createEmptyProgress();
   try {
@@ -81,6 +91,7 @@ export function loadProgress() {
 }
 
 function saveProgress(progress) {
+  if (sandbox) { sandbox = JSON.parse(JSON.stringify(progress)); return; }
   const storage = getStorage();
   if (!storage) return;
   try {

@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Drag from an upgrade badge without spending troops. Improve muted HUD contrast and explain Mortar caps and Purple Siphon. Test chapter progression in an isolated temporary profile.
 - Add Balance Lab to title-screen Dev Tools. Watch AI play, compare opponents across swapped starts, replay a result and export a JSON report. Match difficulty and saved records are unchanged.
 - Refresh the menu icons and the Arena Builder in Dev Tools. Tap or drag pieces, edit wall ends, change rules beside the tools, undo or redo, test a draft, and transfer JSON through Files. Remix aligns editable copies of all 18 arenas to the grid. Official arenas and existing saves are unchanged.
 - Mark cleared difficulties on the selected arena. Show stars, times and new bests only for the chosen difficulty. Existing wins still count toward chapter unlocks.

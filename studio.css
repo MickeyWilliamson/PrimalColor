@@ -311,3 +311,13 @@ body.cut-paper #screen-builder .bench-top #btn-builder-close {
   #screen-builder .bench-top button {padding-inline:3px;}
   #screen-builder .bench-top #btn-builder-playtest {padding-inline:5px;}
 }
+
+body.cut-paper #hud #btn-mute.muted,body.cut-paper #hud #btn-mute.muted svg {
+  color:#160f25; background:#ff8790;
+}
+body.cut-paper #hud #btn-mute.muted {border:2px solid #160f25;box-shadow:0 0 0 2px #fff8e7}
+#leave-test:not([hidden]) {
+  position:absolute; z-index:20; top:calc(env(safe-area-inset-top,0px) + 60px); left:12px;
+  padding:8px; background:#ffde58; color:#160f25; font:bold 12px system-ui;
+  border:2px solid; transform:rotate(-2deg); cursor:pointer;
+}
