@@ -217,7 +217,6 @@ const btnFeedbackAnother = document.getElementById('btn-feedback-another');
 
 const colorPickerEl = document.getElementById('color-picker');
 const modePickerEl = document.getElementById('mode-picker');
-const routeCaption = document.getElementById('route-caption');
 const btnChapterInfo = document.getElementById('btn-chapter-info');
 const screenChapterBriefingEl = document.getElementById('screen-chapter-briefing');
 const chapterBriefingBadgeEl = document.getElementById('chapter-briefing-badge');
@@ -615,8 +614,8 @@ function updateDifficultyMarks(progress) {
 
 function updateMapSelectionUI() {
   const chapter = getChapterById(state.chapterId);
-  const num = MAPS.findIndex(m=>m.id===state.mapId)+1;
-  routeCaption.textContent = chapter.numeral+' · '+chapter.name+'   /   '+(num ? 'Arena '+num+' of '+MAPS.length : 'Random');
+  btnChapterInfo.title = 'Chapter ' + chapter.numeral + ' · ' + chapter.name + ' rules';
+  btnChapterInfo.setAttribute('aria-label', 'Chapter rules for ' + chapter.name);
   updateDifficultyMarks(loadProgress());
   mapPickerEl.querySelectorAll('.arena-card').forEach((card) => {
     const active = card.dataset.mapId === state.mapId;

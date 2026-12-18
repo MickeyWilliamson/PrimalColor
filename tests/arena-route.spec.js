@@ -5,12 +5,32 @@ for (const [width,height,theme] of [[411,918,'light'],[852,393,'dark'],[1280,800
     test.setTimeout(90000);
     await page.setViewportSize({width,height});
     await page.goto('/?map=open_field');
-    await expect(page.locator('#chapter-picker')).toHaveCount(0);
+    await expect(page.locator('#chapter-picker, .chapter-row, #route-caption')).toHaveCount(0);
+    const infoButton=page.locator('#btn-chapter-info');
+    await expect(infoButton).toBeInViewport({ratio:.99});
+    const duel=await page.locator('#mode-picker [data-mode="1v1"]').boundingBox();
+    const icon=await infoButton.boundingBox();
+    expect(icon.x).toBeGreaterThan(duel.x + duel.width - 3);
+    expect(Math.abs(icon.y + icon.height/2 - duel.y - duel.height/2)).toBeLessThan(4);
+    await infoButton.tap();
+    await expect(page.locator('#chapter-briefing-list')).toContainText('Chromatic Maze');
+    await page.locator('#btn-chapter-briefing-ok').tap();
     await expect(page.locator('#map-picker button')).toHaveCount(21);
-    await expect(page.locator('#map-picker button.is-locked')).toHaveCount(19);
-    await page.locator('#map-picker [data-map-id="prism_nexus"]').tap();
-    await expect(page.locator('#event-toast')).toContainText('Beat Classic Triad');
+    await expect(page.locator('#map-picker button.is-locked')).toHaveCount(17);
+    await expect(page.locator('#map-picker button:not(.is-locked) .arena-card-name')).toHaveText([
+      'Classic Triad','Prism Nexus','Chromatic Maze','Random · Initiate'
+    ]);
+    await page.locator('#map-picker [data-map-id="citadel_crossfire"]').tap();
+    await expect(page.locator('#event-toast')).toContainText('Beat Chromatic Maze');
     await expect(page.locator('#map-picker .active')).toHaveAttribute('data-map-id','classic_triad');
+    await page.locator('#btn-title-guide').tap();
+    const guide=page.locator('#screen-guide');
+    await expect(guide.locator('.v-card-tier strong')).toHaveText(['TIER I','TIER II','TIER III']);
+    await expect(guide.locator('.v-card-tier .v-sub')).toHaveText([
+      /Starting tier.*troop cap/,/14–16 troops.*troop cap/,/24–26 troops.*troop cap/
+    ]);
+    await expect(guide.locator('.guide-scroll')).not.toContainText(/\bmax\b/i);
+    await page.locator('#btn-close-guide').tap();
     await page.locator('#btn-start-settings').tap();
     for(let i=0;i<5;i++) await page.locator('#settings-title').tap();
     const before=await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>/briefing|progress/.test(k)));
