@@ -15,8 +15,6 @@ import {
 import {
   CHAPTERS,
   MAPS,
-  adaptMapForMode,
-  generateRandomMap,
   getChapterById,
   getChapterForMapId,
   getChapterIdForRandomMap,
@@ -26,13 +24,14 @@ import {
   isRandomMapId,
   makeRandomSeedCode,
 } from './sim/maps.js';
+import { renderCarousel } from './ui/arenaCarousel.js';
 import { GameSim } from './sim/gameSim.js';
 import {
   getChapterUnlockState,
   getDailyStatus,
   hasCompletedTutorial,
   hasSeenOnboarding,
-  isChapterUnlocked,
+  isArenaUnlocked,
   useTestProgress,
   loadDevUnlockChapters,
   loadProgress,
@@ -218,7 +217,7 @@ const btnFeedbackAnother = document.getElementById('btn-feedback-another');
 
 const colorPickerEl = document.getElementById('color-picker');
 const modePickerEl = document.getElementById('mode-picker');
-const chapterPickerEl = document.getElementById('chapter-picker');
+const routeCaption = document.getElementById('route-caption');
 const btnChapterInfo = document.getElementById('btn-chapter-info');
 const screenChapterBriefingEl = document.getElementById('screen-chapter-briefing');
 const chapterBriefingBadgeEl = document.getElementById('chapter-briefing-badge');
@@ -478,21 +477,8 @@ function renderArenaMiniSvg(mapDef, slotColors) {
   return `<svg class="arena-preview-svg" viewBox="0 0 160 96" aria-hidden="true">${obsSvg}${towerSvg}</svg>`;
 }
 
-function ensureValidChapterSelection(progress = loadProgress()) {
-  const unlockMap = getChapterUnlockState(progress, { devOverride: state.devUnlockChapters });
-  if (!unlockMap[state.chapterId]?.unlocked) {
-    const fallback = [...CHAPTERS].reverse().find((c) => unlockMap[c.id]?.unlocked) || CHAPTERS[0];
-    state.chapterId = fallback.id;
-  }
-  const activeChapter = getChapterById(state.chapterId);
-  const chapterMaps = getMapsByChapter(activeChapter.id);
-  const belongs =
-    state.mapId === activeChapter.randomMapId ||
-    chapterMaps.some((m) => m.id === state.mapId);
-  if (!belongs) {
-    state.mapId = chapterMaps[0]?.id || MAPS[0].id;
-  }
-  return { unlockMap, activeChapter, chapterMaps };
+function canPlay(mapId, progress = loadProgress()) {
+  return isArenaUnlocked(progress, mapId, state.devUnlockChapters);
 }
 
 const CHAPTER_BRIEFINGS_KEY = 'primal_color_chapter_briefings_v1';
@@ -519,7 +505,8 @@ function markBriefingSeen(chapterId) {
   }
 }
 
-function openChapterBriefing(chapterId = state.chapterId) {
+let briefingFocus = null;
+function openChapterBriefing(chapterId = state.chapterId, kind = 'rules') {
   if (!screenChapterBriefingEl) return;
   const ch = getChapterById(chapterId);
   const b = ch?.briefing;
@@ -534,21 +521,31 @@ function openChapterBriefing(chapterId = state.chapterId) {
       chapterBriefingListEl.appendChild(li);
     }
   }
-  markBriefingSeen(ch.id);
+  const entry = document.getElementById('chapter-entry');
+  entry.hidden = kind === 'rules';
+  if (!entry.hidden) {
+    const first = getMapsByChapter(ch.id)[0];
+    entry.innerHTML = renderArenaMiniSvg(first,[COLORS.red,COLORS.yellow,COLORS.blue]) +
+      '<span>Chapter unlocked<b>'+first.name+'</b></span>';
+  }
+  if (kind === 'unlock') markBriefingSeen(ch.id);
+  briefingFocus = document.activeElement;
   screenChapterBriefingEl.classList.remove('hidden');
+  btnChapterBriefingOk.focus({preventScroll:true});
 }
 
 function closeChapterBriefing() {
   if (!screenChapterBriefingEl || screenChapterBriefingEl.classList.contains('hidden')) return;
   audio.playUiClick();
   screenChapterBriefingEl.classList.add('hidden');
+  briefingFocus?.focus?.({preventScroll:true});
 }
 
 function maybeShowChapterBriefing(chapterId) {
   if (chapterId === 'chapter_1') return;
   const seen = loadSeenBriefings();
   if (!seen[chapterId]) {
-    openChapterBriefing(chapterId);
+    openChapterBriefing(chapterId, 'unlock');
   }
 }
 
@@ -565,158 +562,44 @@ screenChapterBriefingEl?.addEventListener('click', (e) => {
   if (e.target === screenChapterBriefingEl) closeChapterBriefing();
 });
 
-function buildChapterPicker(progress = loadProgress()) {
-  if (!chapterPickerEl) return;
-  const { unlockMap } = ensureValidChapterSelection(progress);
-  chapterPickerEl.innerHTML = '';
-
-  CHAPTERS.forEach((ch) => {
-    const info = unlockMap[ch.id];
-    const active = ch.id === state.chapterId;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `chapter-chip${active ? ' active' : ''}${info.unlocked ? '' : ' is-locked'}${
-      info.unlockedByDev ? ' is-dev-unlocked' : ''
-    }`;
-    btn.dataset.chapterId = ch.id;
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-selected', String(active));
-    btn.setAttribute(
-      'aria-label',
-      info.unlocked
-        ? `Chapter ${ch.numeral} ${ch.name}`
-        : `Chapter ${ch.numeral} ${ch.name}, locked, ${info.prevCleared} of ${info.requiredWins} ${info.prevChapterName} arenas cleared`
-    );
-    btn.title = info.unlocked
-      ? `${ch.name} — ${ch.subtitle}`
-      : `Locked: Beat ${info.requiredWins} ${info.prevChapterName} arenas (${info.prevCleared}/${info.requiredWins})`;
-
-    const lockSvg =
-      '<svg class="chapter-lock-icon" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
-      '<path d="M3.5 5.2V3.8a2.5 2.5 0 0 1 5 0v1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>' +
-      '<rect x="2.2" y="5.2" width="7.6" height="5.6" rx="1" fill="currentColor"/>' +
-      '</svg>';
-    const metaHtml = !info.unlocked
-      ? `${lockSvg}<span>${info.prevCleared}/${info.requiredWins}</span>`
-      : info.unlockedByDev
-        ? 'DEV'
-        : `${info.progress.clearedCount}/${info.progress.totalCount}`;
-
-    btn.innerHTML = `
-      <span class="chapter-num">${ch.numeral}</span>
-      <span class="chapter-name">${ch.name}</span>
-      <span class="chapter-meta">${metaHtml}</span>
-    `;
-
-    btn.addEventListener('click', () => {
-      audio.unlock();
-      audio.playUiClick();
-      if (!info.unlocked) {
-        showToast(
-          `Beat ${info.requiredWins} ${info.prevChapterName} arenas to unlock ${ch.name} (${info.prevCleared}/${info.requiredWins})`,
-          COLORS.yellow
-        );
-        return;
-      }
-      if (state.chapterId === ch.id) return;
-      state.chapterId = ch.id;
-      const maps = getMapsByChapter(ch.id);
-      state.mapId = maps[0]?.id || ch.randomMapId;
-      state.isDailyMatch = false;
-      buildMapPicker();
-      if (mapPickerEl) mapPickerEl.scrollLeft = 0;
-      maybeShowChapterBriefing(ch.id);
-    });
-
-    chapterPickerEl.appendChild(btn);
-  });
+const previews = document.querySelector('#preview-chapters [role=group]');
+for (const chapter of CHAPTERS) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = chapter.numeral;
+  button.setAttribute('aria-label', 'Preview '+chapter.name);
+  button.onclick = () => openChapterBriefing(chapter.id, 'preview');
+  previews.append(button);
 }
 
-/**
- * Generates sleek widescreen geometric mini-map SVG cards for the active chapter's
- * 6 handcrafted arenas + chapter-tuned Random Arena.
- */
 function buildMapPicker() {
-  mapPickerEl.innerHTML = '';
   const progress = loadProgress();
-  const { activeChapter, chapterMaps } = ensureValidChapterSelection(progress);
-  buildChapterPicker(progress);
-
-  const others = ['red', 'yellow', 'blue'].filter((f) => f !== state.playerFaction);
-  const slotColors = [COLORS[state.playerFaction], COLORS[others[0]], COLORS[others[1]]];
-
-  chapterMaps.forEach((rawMap) => {
-    const m = adaptMapForMode(rawMap, state.matchMode);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `arena-card${rawMap.id === state.mapId ? ' active' : ''}`;
-    btn.dataset.mapId = rawMap.id;
-    btn.setAttribute('role', 'radio');
-    btn.setAttribute('aria-checked', String(rawMap.id === state.mapId));
-
-    const saved = getSavedMapStats(progress, rawMap.id, state.difficulty);
-    const starPath = 'M8 1.2l2.1 4.26 4.7.68-3.4 3.31.8 4.68L8 11.92l-4.2 2.21.8-4.68-3.4-3.31 4.7-.68L8 1.2z';
-    const starsHtml = [1, 2, 3]
-      .map(
-        (n) =>
-          `<span class="arena-star${n <= saved.stars ? ' lit' : ''}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="${starPath}"/></svg></span>`
-      )
-      .join('');
-    const metaRight = saved.bestTime != null ? formatTime(saved.bestTime) : '';
-
-    btn.innerHTML = `
-      ${renderArenaMiniSvg(m, slotColors)}
-      <span class="arena-card-name">${rawMap.name}</span>
-      <span class="arena-card-foot">
-        <span class="arena-stars" aria-label="${saved.stars} stars">${starsHtml}</span>
-        <span class="arena-tag">${metaRight}</span>
-      </span>
-    `;
-
-    btn.addEventListener('click', () => {
+  if (!canPlay(state.mapId,progress)) state.mapId = progress.openThrough;
+  state.chapterId = getChapterForMapId(state.mapId);
+  const colors = [state.playerFaction,...['red','yellow','blue'].filter(c=>c!==state.playerFaction)];
+  renderCarousel(mapPickerEl,state,progress,
+    map => renderArenaMiniSvg(map,colors.map(c=>COLORS[c])),
+    id => {
+      const stats = getSavedMapStats(progress,id,state.difficulty);
+      return {stars:stats.stars,time:stats.bestTime==null?'':formatTime(stats.bestTime)};
+    },
+    (id,chapter,shuffle) => {
       audio.unlock();
       audio.playUiClick();
-      state.mapId = rawMap.id;
+      const reroll = shuffle && id===state.mapId;
+      const crossed = chapter !== state.chapterId;
+      state.chapterId = chapter;
+      state.mapId = id;
       state.isDailyMatch = false;
-      updateMapSelectionUI();
-      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    });
-    mapPickerEl.appendChild(btn);
-  });
-
-  // 7th Card: Chapter-Tuned Seeded Random Arena (tap again while selected to reshuffle!)
-  const rndMapId = activeChapter.randomMapId;
-  const rndMap = generateRandomMap(state.randomSeed, state.matchMode, activeChapter.id);
-  const rndBtn = document.createElement('button');
-  rndBtn.type = 'button';
-  rndBtn.className = `arena-card arena-card-random${state.mapId === rndMapId ? ' active' : ''}`;
-  rndBtn.dataset.mapId = rndMapId;
-  rndBtn.setAttribute('role', 'radio');
-  rndBtn.setAttribute('aria-checked', String(state.mapId === rndMapId));
-  rndBtn.innerHTML = `
-    ${renderArenaMiniSvg(rndMap, slotColors)}
-    <span class="arena-card-name">Random · ${activeChapter.name}</span>
-    <span class="arena-card-foot">
-      <span class="arena-tag">↻ ${state.randomSeed}</span>
-      <span class="arena-tag">${state.matchMode === '1v1' ? MODE_LABELS['1v1'].short : MODE_LABELS['3way'].short}</span>
-    </span>
-  `;
-  rndBtn.addEventListener('click', () => {
-    audio.unlock();
-    audio.playUiClick();
-    if (state.mapId === rndMapId) {
-      state.randomSeed = makeRandomSeedCode();
-      buildMapPicker();
-    } else {
-      state.mapId = rndMapId;
-      updateMapSelectionUI();
-    }
-    state.isDailyMatch = false;
-    const activeCard = mapPickerEl.querySelector(`.arena-card[data-map-id="${rndMapId}"]`);
-    activeCard?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  });
-  mapPickerEl.appendChild(rndBtn);
-  updateDifficultyMarks(progress);
+      if (reroll) {
+        state.randomSeed = makeRandomSeedCode();
+        buildMapPicker();
+      } else updateMapSelectionUI();
+      mapPickerEl.querySelector('.active')?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+      if (crossed && !state.devUnlockChapters) maybeShowChapterBriefing(chapter);
+    },
+    goal => showToast(goal,COLORS.yellow));
+  updateMapSelectionUI();
 }
 
 // A win in either solo mode clears this arena on that difficulty.
@@ -731,6 +614,9 @@ function updateDifficultyMarks(progress) {
 }
 
 function updateMapSelectionUI() {
+  const chapter = getChapterById(state.chapterId);
+  const num = MAPS.findIndex(m=>m.id===state.mapId)+1;
+  routeCaption.textContent = chapter.numeral+' · '+chapter.name+'   /   '+(num ? 'Arena '+num+' of '+MAPS.length : 'Random');
   updateDifficultyMarks(loadProgress());
   mapPickerEl.querySelectorAll('.arena-card').forEach((card) => {
     const active = card.dataset.mapId === state.mapId;
@@ -1060,6 +946,11 @@ function startDailyChallenge() {
 }
 
 function startMatch(opts = {}) {
+  if (!opts.isDaily && !opts.customMapDef && !canPlay(state.mapId)) {
+    openStartScreen();
+    showToast('Clear the previous arena first',COLORS.yellow);
+    return;
+  }
   audio.unlock();
   audio.playUiClick();
   if (state.isOnline) mpSession.leave();
@@ -1700,7 +1591,7 @@ function showGameOver() {
   let dailyStatus = null;
   let newlyUnlockedChapter = null;
   if (!state.isOnline && !state.isCustomPlaytest) {
-    const beforeUnlocks = getChapterUnlockState(loadProgress(), { devUnlock: false });
+    const beforeUnlocks = getChapterUnlockState(loadProgress(), { devOverride: false });
     rec = recordMatchResult({
       mapId: state.mapId,
       mode: state.matchMode,
@@ -1713,7 +1604,7 @@ function showGameOver() {
       overdrives: state.sim.stats.overdrivesByPlayer || 0,
     });
     if (isWin && rec?.progress) {
-      const afterUnlocks = getChapterUnlockState(rec.progress, { devUnlock: false });
+      const afterUnlocks = getChapterUnlockState(rec.progress, { devOverride: false });
       for (const ch of CHAPTERS) {
         if (!beforeUnlocks[ch.id]?.unlocked && afterUnlocks[ch.id]?.unlocked) {
           newlyUnlockedChapter = ch;
@@ -1730,13 +1621,6 @@ function showGameOver() {
       });
       updateDailyCtaUI();
     }
-  }
-
-  if (newlyUnlockedChapter) {
-    showToast(
-      `Chapter ${newlyUnlockedChapter.numeral} · ${newlyUnlockedChapter.name} Unlocked!`,
-      COLORS.yellow
-    );
   }
 
   gameoverBadgeEl.textContent = state.isOnline
@@ -1847,13 +1731,10 @@ function showGameOver() {
     const progress = loadProgress();
     const curIdx = MAPS.findIndex((m) => m.id === state.mapId);
     const nextMap = curIdx >= 0 && curIdx < MAPS.length - 1 ? MAPS[curIdx + 1] : null;
-    const nextUnlocked =
-      nextMap &&
-      isChapterUnlocked(progress, nextMap.chapter || 'chapter_1', {
-        devOverride: state.devUnlockChapters,
-      });
+    const nextUnlocked = nextMap && canPlay(nextMap.id,progress);
     const hasNext = Boolean(isWin && !state.isDailyMatch && nextUnlocked);
     btnNextArena.classList.toggle('hidden', !hasNext);
+    if (hasNext) gameoverSubEl.textContent = 'Next arena · ' + nextMap.name;
     btnRematch.classList.toggle('modal-primary', !hasNext);
     btnRematch.classList.toggle('play-cta', !hasNext);
     btnRematch.classList.toggle('glass-btn', hasNext);
@@ -1868,6 +1749,7 @@ function showGameOver() {
   }
 
   screenGameoverEl.classList.remove('hidden');
+  if (newlyUnlockedChapter) openChapterBriefing(newlyUnlockedChapter.id, 'unlock');
 }
 
 function syncHud() {
@@ -2383,6 +2265,7 @@ function updateDevUnlockUI() {
   if (settingsDevRowEl) {
     settingsDevRowEl.classList.toggle('hidden', !showDev);
   }
+  document.getElementById('preview-chapters').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   document.getElementById('test-progress-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   document.getElementById('settings-workshop-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   document.getElementById('settings-lab-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
@@ -2457,7 +2340,7 @@ if (btnDevUnlockChapters) {
     updateDevUnlockUI();
     buildMapPicker();
     showToast(
-      next ? 'Dev Unlock ON — All Chapters open' : 'Dev Unlock OFF — Earned progress restored',
+      next ? 'Dev Unlock ON — All arenas open' : 'Dev Unlock OFF — Earned progress restored',
       next ? COLORS.blue : COLORS.yellow
     );
   });
@@ -2578,6 +2461,14 @@ window.addEventListener('pointermove', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (!screenChapterBriefingEl.classList.contains('hidden')) {
+    if (e.key === 'Escape') closeChapterBriefing();
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      (document.activeElement===btnChapterBriefingOk ? btnCloseChapterBriefing : btnChapterBriefingOk).focus();
+    }
+    return;
+  }
   // Ignore global gameplay hotkeys while typing inside inputs (e.g. player name / room code / feedback)
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
@@ -2939,6 +2830,11 @@ function applyUrlChallengeParams() {
     const seedParam = params.get('seed');
     let loaded = false;
     if (isRandomMapId(mapParam) || MAPS.some((m) => m.id === mapParam)) {
+      if (!canPlay(mapParam)) {
+        state.mapId = loadProgress().openThrough;
+        showToast('Shared arena locked · Clear earlier arenas first',COLORS.yellow);
+        return false;
+      }
       state.mapId = mapParam;
       state.chapterId = getChapterForMapId(mapParam);
       loaded = true;

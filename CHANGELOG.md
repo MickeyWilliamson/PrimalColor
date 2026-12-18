@@ -1,6 +1,8 @@
 # Primal Color changes
 
 ## Unreleased
+- Browse every arena on one rail. Win to open the next arena and discover each chapter with a briefing. Replay introductions from Dev Tools.
+- Show all four production caps consistently in Field Guide. Keep result controls beside match stats on landscape phones.
 - Experiment in Dev Tools with Tower Workshop presets, shifted Prism layouts and paired Balance Lab reports. Standard match rules and official maps are unchanged.
 - Drag from an upgrade badge without spending troops. Improve muted HUD contrast and explain Mortar caps and Purple Siphon. Test chapter progression in an isolated temporary profile.
 - Add Balance Lab to title-screen Dev Tools. Watch AI play, compare opponents across swapped starts, replay a result and export a JSON report. Match difficulty and saved records are unchanged.

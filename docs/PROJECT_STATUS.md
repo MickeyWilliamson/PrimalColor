@@ -1,6 +1,6 @@
 # Primal Color · Start here
 
-Through [PR #49](https://github.com/MickeyWilliamson/PrimalColor/pull/49) (`c75bee4`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
+Through [PR #54](https://github.com/MickeyWilliamson/PrimalColor/pull/54) (`bf71e90`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
 ## Shipped milestones
 
@@ -11,6 +11,10 @@ Through [PR #49](https://github.com/MickeyWilliamson/PrimalColor/pull/49) (`c75b
 - **Arena records ([PR #44](https://github.com/MickeyWilliamson/PrimalColor/pull/44))** — The selected arena shows which difficulties have been cleared. Stars, times and new bests use the chosen difficulty. Existing wins still count toward unlocks.
 - **Ink buttons and Pocket Builder ([PR #46](https://github.com/MickeyWilliamson/PrimalColor/pull/46))** — The Dev Tools workspace includes grid-aligned Remix for all 18 arenas.
 - **Balance Lab ([PR #49](https://github.com/MickeyWilliamson/PrimalColor/pull/49))** — Tap the Settings heading five times and open Balance Lab to watch or batch seeded duels and three-way rotations, replay a result or export JSON. See the [test guide](TESTING.md#balance-lab).
+
+## Carousel review
+
+This branch restores the Tower Workshop from #55 (merged into #54's branch after #54 landed). Test the continuous rail with a temporary profile. In title Settings tap the heading five times, then choose Preview chapter I, II or III. These previews never mark a briefing as seen. The one-at-a-time rule replaces the older four-win threshold for new profiles. Read [Testing](TESTING.md) for migration and review steps.
 
 ## Next up
 

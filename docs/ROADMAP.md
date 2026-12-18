@@ -2,6 +2,10 @@
 
 Aligned with [Game design](GAME_DESIGN.md) and the GDD `Gameplay Depth & Builder Plan`. See [Project status](PROJECT_STATUS.md) for shipped PRs and [Implementation plan](DEVELOPMENT_PLAN.md) for PR slices.
 
+## Carousel revision in review
+
+The continuous carousel supersedes the switcher and four-win rule below once merged. First clears open adjacent handcrafted arenas. Random cards accompany their chapters and remain optional. Existing chapter access carries forward.
+
 ## Shipped foundation
 
 - **Wave 1A (Shipped · PR #35):** Cut Paper UI, responsive Twist title orbit, calm static backgrounds (`Blank`/`Minimal`/`Normal`/`Vibrant`), Light/Dark themes, printed tower patterns, and 6-cell Tape production timer.

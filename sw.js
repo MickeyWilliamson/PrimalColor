@@ -5,7 +5,7 @@
  * network-first fallback for non-core assets so the game plays seamlessly offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-43-workshop';
+const CACHE_NAME = 'primal-color-v3-44-carousel';
 
 const CORE_ASSETS = [
   './',
@@ -27,6 +27,7 @@ const CORE_ASSETS = [
   './icons/apple-touch-icon-180.png',
   './src/config.js',
   './src/main.js',
+  './src/ui/arenaCarousel.js',
   './src/audio/synthAudio.js',
   './src/input/pointerController.js',
   './src/input/builderController.js',
