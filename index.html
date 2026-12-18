@@ -258,7 +258,8 @@
         aria-labelledby="game-title"
       >
         <!-- Floating Split Top Utility Bar: Left (? + Install) | Right (Sound + Settings) -->
-        <div class="title-top-bar">
+        <button id="leave-test" type="button" hidden>Test profile · Exit</button>
+            <div class="title-top-bar">
           <div class="title-util-btns title-util-left">
             <button
               id="btn-title-guide"
@@ -621,7 +622,7 @@
                   <div class="v-card-landmark-body">
                     <strong>MORTAR <span class="v-landmark-ch">CH. II+</span></strong>
                     <span class="v-tag">LOBS OVER WALLS</span>
-                    <span class="v-sub">Slower growth, but lobs arcing shells over walls at the strongest enemy towers in range and rotates targets (2–3 troops; never solo-captures).</span>
+                    <span class="v-sub">Troop caps 38 / 54 / 72 · Range 560 / 640 / 720. Lobs arcing shells over walls at the strongest enemy towers in range and rotates targets (2–3 troops; never solo-captures).</span>
                   </div>
                 </div>
               </div>
@@ -694,7 +695,7 @@
                     <strong>VOID VORTEX</strong>
                   </div>
                   <span class="z-pill z-purple">-22% SLOW · +1 SIPHON</span>
-                  <span class="v-sub">Slows troops &amp; grants bonus troops inside</span>
+                  <span class="v-sub">Red and blue create it. All colors slow down. The color with the most troops inside adds one troop to its nearest tower every 1.45s. Yellow can take control too.</span>
                 </div>
               </div>
             </div>
@@ -896,6 +897,10 @@
               </button>
             </div>
 
+            <div id="test-progress-row" class="setting-row hidden">
+              <span>Test progress · temporary</span>
+              <button id="test-progress" class="toggle-pill" type="button" aria-pressed="false">START</button>
+            </div>
             <div id="settings-dev-builder-row" class="setting-row hidden">
               <span>Dev: Arena Builder</span>
               <button id="btn-dev-open-builder" class="toggle-pill" type="button">

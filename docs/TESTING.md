@@ -37,3 +37,7 @@ From the title, open Settings and tap the Settings heading five times. Open Bala
 Start with equal difficulties for a map check. Compare P1/P2/P3 wins, then change one difficulty and repeat with the same seed. Use Watch first for the opening matchup. Run batch simulates at fixed steps in a worker. Stop keeps complete rotations. Percentages include unresolved games in the denominator, mean win time excludes them. The limit is 240 simulated seconds. Results are session-only. Replay a match before closing or export JSON for later analysis. Replays rerun the same setup, not a recording. The existing npm balance script remains a standalone Normal duel smoke test.
 
 For the planned Chapter I demo, omit the dev entry, worker, assets and cache entries together. Limit the playable map catalogue and all alternate entry paths, separate demo saves and verify the offline cache. Keep one shared simulation.
+
+## Temporary progress and gestures
+
+From title Settings, reveal Dev Tools and choose Test progress. Chapter unlocks and first-visit briefings start fresh. The Daily streak is copied into memory. All wins during testing are temporary. Exit from Settings or the yellow title button, or reload to discard the profile. Verify earned chapters, Daily, records and Dev unlock return. Drag from an upgrade badge to another tower and verify a wave launches without upgrading. Cancel a touch, then tap the badge to upgrade. Check mute in both themes.

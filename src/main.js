@@ -33,6 +33,7 @@ import {
   hasCompletedTutorial,
   hasSeenOnboarding,
   isChapterUnlocked,
+  useTestProgress,
   loadDevUnlockChapters,
   loadProgress,
   loadSettings,
@@ -496,7 +497,9 @@ function ensureValidChapterSelection(progress = loadProgress()) {
 
 const CHAPTER_BRIEFINGS_KEY = 'primal_color_chapter_briefings_v1';
 
+let testProfile = null;
 function loadSeenBriefings() {
+  if (testProfile) return testProfile.seen;
   try {
     const raw = localStorage.getItem(CHAPTER_BRIEFINGS_KEY);
     return raw ? JSON.parse(raw) : {};
@@ -509,6 +512,7 @@ function markBriefingSeen(chapterId) {
   try {
     const seen = loadSeenBriefings();
     seen[chapterId] = true;
+    if (testProfile) return;
     localStorage.setItem(CHAPTER_BRIEFINGS_KEY, JSON.stringify(seen));
   } catch {
     // Ignore storage errors
@@ -2347,11 +2351,38 @@ function updateColorblindUI(enabled) {
   }
 }
 
+const testButton = document.getElementById('test-progress');
+const exitTest = document.getElementById('leave-test');
+function toggleTestProfile() {
+  if (testProfile) {
+    const { chapterId, mapId, devUnlockChapters } = testProfile;
+    Object.assign(state, { chapterId, mapId, devUnlockChapters });
+    testProfile = null;
+  } else {
+    const { chapterId, mapId, devUnlockChapters } = state;
+    testProfile = { chapterId, mapId, devUnlockChapters, seen: {} };
+    state.devUnlockChapters = false;
+    state.chapterId = CHAPTERS[0].id;
+    state.mapId = MAPS[0].id;
+  }
+  useTestProgress(!!testProfile);
+  exitTest.hidden = !testProfile;
+  testButton.textContent = testProfile ? 'EXIT' : 'START';
+  testButton.setAttribute('aria-pressed', String(!!testProfile));
+  updateDevUnlockUI();
+  buildMapPicker();
+  updateDailyCtaUI();
+  showToast(testProfile ? 'Temporary progress · No saved wins' : 'Your progress restored', COLORS.yellow);
+}
+testButton.addEventListener('click', toggleTestProfile);
+exitTest.addEventListener('click', toggleTestProfile);
+
 function updateDevUnlockUI() {
   const showDev = Boolean(state.devUnlockRevealed || state.devUnlockChapters);
   if (settingsDevRowEl) {
     settingsDevRowEl.classList.toggle('hidden', !showDev);
   }
+  document.getElementById('test-progress-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   document.getElementById('settings-lab-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   if (settingsDevBuilderRowEl) {
     settingsDevBuilderRowEl.classList.toggle('hidden', !showDev);
@@ -2419,7 +2450,7 @@ if (btnDevUnlockChapters) {
     audio.unlock();
     audio.playUiClick();
     const next = !state.devUnlockChapters;
-    state.devUnlockChapters = saveDevUnlockChapters(next);
+    state.devUnlockChapters = testProfile ? next : saveDevUnlockChapters(next);
     state.devUnlockRevealed = true;
     updateDevUnlockUI();
     buildMapPicker();

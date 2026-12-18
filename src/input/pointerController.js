@@ -215,6 +215,7 @@ export class PointerController {
   }
 
   _clearDragState() {
+    this._pendingUpgrade = null;
     this.activePointerId = null;
     this.isDragging = false;
     this.isRightDrag = false;
@@ -572,18 +573,10 @@ export class PointerController {
     this.cursor = pt;
     this.tapSelectedIds = this._pruneOwnedIds(this.tapSelectedIds, sim);
 
-    // 1. Check floating canvas "▲ UPGRADE" pill on ANY upgrade-ready friendly tower first
-    if (isPrimary) {
-      const upgradeTower = this._isPointOnUpgradeButton(pt, sim, isTouch);
-      if (upgradeTower) {
-        e.preventDefault();
-        if (sim.upgradeTower(sim.playerFaction, upgradeTower.id)) {
-          this._vibrate(16);
-          this.callbacks.onUpgrade?.(upgradeTower.id);
-        }
-        return;
-      }
-
+    // A press on a pill can still become a wave. Never spend on pointerdown.
+    const pill = isPrimary && this._isPointOnUpgradeButton(pt, sim, isTouch);
+    this._pendingUpgrade = pill ? pill.id : null;
+    if (isPrimary && !pill) {
       // 1B. Check floating canvas "✕" Cut-Rally chip on ANY active player supply line
       const cutRallyTower = this._isPointOnRallyCancelButton(pt, sim, isTouch);
       if (cutRallyTower) {
@@ -597,7 +590,7 @@ export class PointerController {
     }
 
     const grabRadius = this._getGrabRadius(isTouch);
-    const tower = this._findTowerAt(pt.x, pt.y, grabRadius);
+    const tower = pill || this._findTowerAt(pt.x, pt.y, grabRadius);
 
     // 2. Right-click / Right-drag handling (desktop)
     if (isRight) {
@@ -829,6 +822,10 @@ export class PointerController {
 
     const now = performance.now();
     const elapsedMs = now - this._pointerDownTime;
+    // A fast swipe can arrive without an intermediate move event.
+    if (Math.hypot(pt.x - this._pointerDownPos.x, pt.y - this._pointerDownPos.y) >= this._getTapMaxDist(isTouch)) {
+      this._movedBeyondTap = true;
+    }
     const isQuickTap = !this._movedBeyondTap && elapsedMs < (isTouch ? 320 : TAP_MAX_MS);
 
     if (sim && sim.status === 'playing') {
@@ -859,6 +856,15 @@ export class PointerController {
           }
         }
         this._clearDragState();
+      } else if (this._pendingUpgrade != null && !this._movedBeyondTap) {
+        const id = this._pendingUpgrade;
+        this._clearDragState();
+        this._lastTapTowerId = null;
+        if (isQuickTap && this._isPointOnUpgradeButton(pt, sim, isTouch)?.id === id &&
+            sim.upgradeTower(sim.playerFaction, id)) {
+          this._vibrate(16);
+          this.callbacks.onUpgrade?.(id);
+        }
       } else if (isQuickTap) {
         // Tap-to-Select / Tap-to-Reinforce / Double-Tap
         const tappedId = this.originTowerId;
