@@ -5,7 +5,7 @@
  * network-first fallback for non-core assets so the game plays seamlessly offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-40-pocket';
+const CACHE_NAME = 'primal-color-v3-41-lab';
 
 const CORE_ASSETS = [
   './',
@@ -49,6 +49,11 @@ const CORE_ASSETS = [
   './src/ui/builderWorkspace.js',
   './src/input/wallHandles.js',
   './src/sim/remix.js',
+  './src/dev/balanceLab.css',
+  './src/dev/balanceLab.js',
+  './src/dev/balanceEngine.js',
+  './src/dev/balanceWorker.js',
+  './src/dev/spectator.js',
 ];
 
 const CORE_ASSET_URLS = new Set(

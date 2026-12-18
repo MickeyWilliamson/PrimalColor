@@ -29,3 +29,11 @@ For balance or AI changes, run `npm run balance -- 30` (30 seeded Normal AI duel
 ## Arena Builder workspace
 
 Open Settings, tap the heading five times, then choose Arena Builder. Confirm the back button returns to the title and the real install prompt is the only source of an install button. In landscape, check the single command row, board edges, and controls with phone safe areas. Remix Citadel Crossfire, select Move, stretch one wall end and rotate. The guide should stay straight. Tap the status for full checks, then try Undo, Redo, Test and Back to Builder. Check that a tap dismissing a rule menu leaves the draft unchanged. Compare both themes and confirm portrait still puts the rules below the board.
+
+## Balance Lab
+
+From the title, open Settings and tap the Settings heading five times. Open Balance Lab. Choose an arena, chapter, all arenas or a valid locally saved builder map. A duel tests both start orders for each seed. Three-way matches rotate each of A/B/C through every starting slot. Each slot keeps its normal opening stagger. Balanced uses one common personality. Rotate cycles the three personalities by seed and keeps each bot's profile and random stream with it when swapping starts. Use multiples of three seeds in Rotate.
+
+Start with equal difficulties for a map check. Compare P1/P2/P3 wins, then change one difficulty and repeat with the same seed. Use Watch first for the opening matchup. Run batch simulates at fixed steps in a worker. Stop keeps complete rotations. Percentages include unresolved games in the denominator, mean win time excludes them. The limit is 240 simulated seconds. Results are session-only. Replay a match before closing or export JSON for later analysis. Replays rerun the same setup, not a recording. The existing npm balance script remains a standalone Normal duel smoke test.
+
+For the planned Chapter I demo, omit the dev entry, worker, assets and cache entries together. Limit the playable map catalogue and all alternate entry paths, separate demo saves and verify the offline cache. Keep one shared simulation.
