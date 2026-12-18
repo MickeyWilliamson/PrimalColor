@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Flip the unmuted main-menu mute button to a dark ink cutout with a cream speaker icon in Light mode so it stands out cleanly against the light background.
 - Restore the clean Cut Paper in-game muted HUD button style (coral-red circle with dark ink icon and matching HUD border/shadow in both themes), removing the redundant over-correction.
 - Start with three arenas. Beat Chromatic Maze to unlock the fourth and advance one at a time. Find chapter info beside Duel, with no separate chapter row.
 - Standardize Field Guide wording, tier costs, zone effects and controls.

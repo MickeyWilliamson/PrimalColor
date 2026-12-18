@@ -13,6 +13,8 @@ body.cut-paper #screen-start.title-screen .title-top-bar #btn-start-settings cir
 body.cut-paper #screen-start.title-screen .title-top-bar #btn-install-app {--slant:5deg;--front:#61d9ff;--back:var(--pc-yellow);}
 body.cut-paper #screen-start.title-screen .title-top-bar #btn-title-guide { --front:var(--pc-yellow); --back:var(--pc-red); }
 body.cut-paper #screen-start.title-screen .title-top-bar #btn-title-mute { --front:var(--pc-stock); --back:var(--pc-blue); }
+body.cut-paper[data-theme="light"] #screen-start.title-screen .title-top-bar #btn-title-mute:not(.muted) { --front:var(--pc-black); }
+body.cut-paper[data-theme="light"] #screen-start.title-screen .title-top-bar #btn-title-mute:not(.muted) :is(svg,path) { color:var(--pc-stock); }
 body.cut-paper #screen-start.title-screen .title-top-bar #btn-start-settings { --front:var(--pc-blue); --back:var(--pc-yellow); }
 body.cut-paper #hud #btn-mute {background:var(--pc-stock);color:var(--pc-black);display:grid;place-items:center;}
 body.cut-paper #hud #btn-mute.muted { background:#ff6473; border-radius:50%; }
