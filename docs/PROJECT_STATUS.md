@@ -1,6 +1,6 @@
 # Primal Color · Start here
 
-Snapshot on 16 December 2026, through [PR #45](https://github.com/MickeyWilliamson/PrimalColor/pull/45) (`8ceed4f`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
+Through [PR #49](https://github.com/MickeyWilliamson/PrimalColor/pull/49) (`c75bee4`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
 ## Shipped milestones
 
@@ -9,14 +9,18 @@ Snapshot on 16 December 2026, through [PR #45](https://github.com/MickeyWilliams
 - **Arena Builder v1 + Wave 2A Mortar ([PR #39](https://github.com/MickeyWilliamson/PrimalColor/pull/39), [PR #40](https://github.com/MickeyWilliamson/PrimalColor/pull/40)):** Cut Paper Arena Builder behind Settings Dev Tools (`Forge`/`Prism`/`Bastion`/`Mortar`, walls, symmetry, `215u`/`88u` orbit-safe validation, local saves, JSON export, 1-tap playtest); Chapter II **Mortar (`⬠`)** over-the-wall landmark with rotating strongest-enemy targeting, range ring, MP sync, Field Guide entry, and Chapter Briefing modal (`i`).
 - **Crash resilience & PC GPU stability ([PR #41](https://github.com/MickeyWilliamson/PrimalColor/pull/41)):** Self-healing RAF loop, Canvas2D `save`/`clip` unwinding + `contextlost` recovery, batched Forge dots/wall stripes, `maxClipDepth <= 1`, `2.6M` desktop backing-pixel cap, `SynthAudio` node cleanup + 24-voice cap, atomic active-cache `sw.js` (`primal-color-v3-37`), and Guest Prism beam fix.
 - **Arena records ([PR #44](https://github.com/MickeyWilliamson/PrimalColor/pull/44))** — The selected arena shows which difficulties have been cleared. Stars, times and new bests use the chosen difficulty. Existing wins still count toward unlocks.
+- **Ink buttons and Pocket Builder ([PR #46](https://github.com/MickeyWilliamson/PrimalColor/pull/46))** — The Dev Tools workspace includes grid-aligned Remix for all 18 arenas.
+- **Balance Lab ([PR #49](https://github.com/MickeyWilliamson/PrimalColor/pull/49))** — Tap the Settings heading five times and open Balance Lab to watch or batch seeded duels and three-way rotations, replay a result or export JSON. See the [test guide](TESTING.md#balance-lab).
 
 ## Next up
 
-1. **Arena Builder v2 · Remix & Submit:** Load any of the 18 official arenas to remix + opt-in Cloudflare `Submit Arena` → GitHub Issue.
+1. **Arena Builder submission** — Opt-in Cloudflare `Submit Arena` → GitHub Issue.
 2. **Wave 2B · Chapter III Landmark:** Diamond Overdrive Catalyst (`◆`).
 3. **Wave 1E · Fair `Master` AI:** Day-1 unlock alongside Easy/Normal/Hard (zero economy cheats).
 4. **Wave 4 · Prism Gauntlet:** 5-stage seeded roguelite run with between-match boons.
 5. **Pre-v1.0 Launch Prep:** Promote Arena Builder out of Dev Tools (`?map=` links + Online custom maps) and integrate handmade audio/title assets.
+
+The [Chapter I demo and accomplishment decisions](DESIGN_DECISIONS.md#chapter-i-demo) describe planned work. Hard currently awards three stars on every win.
 
 ## Arena Builder workspace
 
@@ -26,6 +30,7 @@ The Ink icons and Pocket layout were selected from [the #45 design review](https
 
 - [iOS touch report #24](https://github.com/MickeyWilliamson/PrimalColor/issues/24) was not reproduced on follow-up. Revisit if it recurs.
 - [Seeded duel baseline](https://github.com/MickeyWilliamson/PrimalColor/actions/runs/49453965367) saw first-slot wins of 7/12 on Classic Triad, 6/12 on Prism Nexus, and 10/12 on Chromatic Maze. Expand sample and swap sides before tuning.
+- **Three-way baseline on #49** — All 18 arenas, Normal / Hard / Normal, Rotate, seed `primal`, 10 seeds. Hard won 206/540, the Normals won 144 and 178, and 12 timed out. The first nine seeds give each bot equal exposure to all three personalities. Hard won 181/486 there. Chromatic Maze had 19/8/3 slot wins across all ten seeds. Check equal bots with Balanced before changing starts.
 - Physical-device verification and live [GitHub Pages](https://mickeywilliamson.github.io/PrimalColor/) checks remain separate from PR merges; installed PWAs update only after accepting the refresh prompt.
 
 ## Handoff

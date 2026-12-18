@@ -6,6 +6,14 @@ Keep all six towers and lessons. Chain attacks need several targets. Preserve ma
 ## Testing
 Keep browser automation and Node tests outside the deployed game. Run fast deterministic Node suites before Playwright. Compare seeded duels with observed play before adjusting balance; a high timeout count can hide a starting-position advantage.
 
+## Chapter I demo
+
+Plan a standalone, offline Chapter I release with Bootcamp, arena progression and mastery. Give players a locked preview of later content with a Kickstarter link. Keep Chapters II and III unplayable even after the usual unlock threshold. Omit Arena Builder, developer tools and online play. Share the simulation with the full game, restrict the playable catalogue at every entry point and isolate demo saves and caches. See the [demo checks](TESTING.md#balance-lab).
+
+## Arena accomplishments
+
+Keep three goals distinct. A victory marks the arena cleared on that difficulty. The best time and speed stars reward faster wins on that same difficulty, including Hard. Mastery gets its own recognition so a slower win can still count toward it. Preserve earned clears and unlock progress. Decide the mastery condition, time targets and handling of existing automatic Hard stars before changing scoring. Keep the same economy and legal actions for every standard difficulty, including the planned Master AI.
+
 ## Title and gameplay readability
 Use one responsive title layout with decorative motion independent of `GameSim`. Keep the patterned and plain Twist SVGs in `assets/brand`. The orbit scales with depth and splits trails at the lettering plane. Leave clearance for each silhouette as it passes the sides. Never change match geometry to fit the artwork. Never use the word "Memphis" in player-facing UI copy.
 
