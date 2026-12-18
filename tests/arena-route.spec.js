@@ -1,20 +1,19 @@
 import {test,expect} from '@playwright/test';
 
-test('continuous rail, locks and repeatable chapter previews',async({page},info)=>{
-  test.setTimeout(90000);
-  await page.setViewportSize({width:411,height:918});
-  await page.goto('/?map=open_field');
-  await expect(page.locator('#chapter-picker')).toHaveCount(0);
-  await expect(page.locator('#map-picker button')).toHaveCount(21);
-  await expect(page.locator('#map-picker button.is-locked')).toHaveCount(19);
-  await page.locator('#map-picker [data-map-id="prism_nexus"]').tap();
-  await expect(page.locator('#event-toast')).toContainText('Beat Classic Triad');
-  await expect(page.locator('#map-picker .active')).toHaveAttribute('data-map-id','classic_triad');
-  await page.locator('#btn-start-settings').tap();
-  for(let i=0;i<5;i++) await page.locator('#settings-title').tap();
-  const before=await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>/briefing|progress/.test(k)));
-  for (const [width,height,theme] of [[411,918,'light'],[852,393,'dark'],[1280,800,'light']]){
+for (const [width,height,theme] of [[411,918,'light'],[852,393,'dark'],[1280,800,'light']]) {
+  test('continuous rail, locks and repeatable chapter previews at '+width,async({page},info)=>{
+    test.setTimeout(90000);
     await page.setViewportSize({width,height});
+    await page.goto('/?map=open_field');
+    await expect(page.locator('#chapter-picker')).toHaveCount(0);
+    await expect(page.locator('#map-picker button')).toHaveCount(21);
+    await expect(page.locator('#map-picker button.is-locked')).toHaveCount(19);
+    await page.locator('#map-picker [data-map-id="prism_nexus"]').tap();
+    await expect(page.locator('#event-toast')).toContainText('Beat Classic Triad');
+    await expect(page.locator('#map-picker .active')).toHaveAttribute('data-map-id','classic_triad');
+    await page.locator('#btn-start-settings').tap();
+    for(let i=0;i<5;i++) await page.locator('#settings-title').tap();
+    const before=await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>/briefing|progress/.test(k)));
     await page.locator('#theme-picker [data-theme="'+theme+'"]').tap();
     await page.getByRole('button',{name:'Preview Tactician'}).tap();
     await expect(page.locator('#chapter-entry')).toContainText('Split Ridge');
@@ -22,12 +21,12 @@ test('continuous rail, locks and repeatable chapter previews',async({page},info)
     await page.screenshot({path:info.outputPath('preview-'+width+'.png')});
     await page.locator('#btn-chapter-briefing-ok').tap();
     await expect(page.locator('#screen-settings')).toBeVisible();
-  }
-  await page.getByRole('button',{name:'Preview Crucible'}).tap();
-  await expect(page.locator('#chapter-entry')).toContainText('Open Field');
-  await page.keyboard.press('Escape');
-  expect(await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>/briefing|progress/.test(k)))).toEqual(before);
-});
+    await page.getByRole('button',{name:'Preview Crucible'}).tap();
+    await expect(page.locator('#chapter-entry')).toContainText('Open Field');
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>/briefing|progress/.test(k)))).toEqual(before);
+  });
+}
 
 test('a chapter victory opens the real briefing and keeps result actions in reach',async({page},info)=>{
   test.setTimeout(75000);

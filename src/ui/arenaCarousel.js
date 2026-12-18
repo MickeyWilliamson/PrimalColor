@@ -40,7 +40,7 @@ export function renderCarousel(rail, state, progress, preview, savedStats, choos
       const stars = saved.stars;
       const footer = shuffle
         ? '<span class="arena-tag">↻ '+state.randomSeed+'</span>'
-        : stars ? '<span class="arena-stars">'+rating(stars)+'</span><span class="arena-tag">'+saved.time+'</span>' : '';
+        : '<span class="arena-stars">'+rating(stars)+'</span><span class="arena-tag">'+saved.time+'</span>';
       const detail = locked ? 'Locked. '+goal : shuffle ? 'Random seed '+state.randomSeed : stars+' stars '+saved.time;
       card.setAttribute('aria-label',name+', chapter '+chapter.numeral+'. '+detail);
       if (locked) card.title = goal;
