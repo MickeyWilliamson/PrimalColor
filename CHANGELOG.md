@@ -1,6 +1,7 @@
 # Primal Color changes
 
 ## Unreleased
+- Add Balance Lab to title-screen Dev Tools. Watch AI play, compare opponents across swapped starts, replay a result and export a JSON report. Match difficulty and saved records are unchanged.
 - Refresh the menu icons and the Arena Builder in Dev Tools. Tap or drag pieces, edit wall ends, change rules beside the tools, undo or redo, test a draft, and transfer JSON through Files. Remix aligns editable copies of all 18 arenas to the grid. Official arenas and existing saves are unchanged.
 - Mark cleared difficulties on the selected arena. Show stars, times and new bests only for the chosen difficulty. Existing wins still count toward chapter unlocks.
 - Harden runtime crash resilience and PC GPU stability: make the `requestAnimationFrame` loop self-healing with throttled recovery, unwind Canvas2D `save`/`clip` state cleanly in `finally` on any render error, handle `contextlost`/`contextrestored` GPU resets, eliminate nested territory `ctx.clip()` calls (`maxClipDepth <= 1`), batch Forge halftone dots and obstacle hatch stripes, cap desktop backing-canvas resolution to 2.6M pixels, fix portrait `MAX` pill orientation, harden `SynthAudio` (skip suspended-context voice pileups, disconnect ended nodes, cap active voices, rate-limit bursts), serve precached PWA modules atomically from the active cache to prevent mixed-version tabs, and fix multiplayer Guest Prism beam snapshot coordinates.

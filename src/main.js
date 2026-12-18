@@ -1352,6 +1352,7 @@ function openSettings(from) {
     audio.setAmbientActive(false, 0);
   }
   const inMatch = from === 'playing';
+  updateDevUnlockUI();
   btnResume.classList.toggle('hidden', !inMatch);
   btnRestartMatch.classList.toggle('hidden', !inMatch || state.isOnline);
   btnBackSetup.classList.toggle('hidden', !inMatch);
@@ -2351,6 +2352,7 @@ function updateDevUnlockUI() {
   if (settingsDevRowEl) {
     settingsDevRowEl.classList.toggle('hidden', !showDev);
   }
+  document.getElementById('settings-lab-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   if (settingsDevBuilderRowEl) {
     settingsDevBuilderRowEl.classList.toggle('hidden', !showDev);
   }
@@ -2427,6 +2429,20 @@ if (btnDevUnlockChapters) {
     );
   });
 }
+
+// Keep test controls out of ordinary matches and off the startup path.
+document.getElementById('btn-lab').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const { openLab } = await import('./dev/balanceLab.js');
+    if (!screenSettingsEl.classList.contains('hidden') && state.settingsOpenedFrom === 'start') openLab();
+  } catch {
+    showToast('Could not load Balance Lab. Reload to retry.', COLORS.red);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 if (btnDevOpenBuilder) {
   btnDevOpenBuilder.addEventListener('click', () => {

@@ -1,0 +1,69 @@
+.balance-lab {
+  --ink:#0a1124;--stock:#fffbed;--sun:#ffdc27;--sky:#65b7ff;--rose:#ff6273;
+  width:min(630px,94vw);max-height:92dvh;margin:auto;padding:0 16px 16px;
+  background:var(--stock);color:var(--ink);border:3px solid var(--ink);
+  box-shadow:5px 6px var(--sky);font:700 14px/1.3 var(--font-main);
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ink) var(--sun);
+}
+.balance-lab::backdrop {background:#080e24bb;}
+.balance-lab [hidden] {display:none!important;}
+.balance-lab header,.balance-lab .lab-actions,.lab-choice,.lab-pair,.lab-stats,.lab-scores {
+  display:flex;gap:7px;align-items:center;justify-content:space-between;
+}
+.balance-lab header {position:sticky;top:0;background:var(--stock);padding:12px 0;z-index:2;}
+.balance-lab h2 {padding:3px 12px;transform:rotate(-2deg);background:var(--sun);font-size:22px;letter-spacing:-.04em;text-transform:uppercase;border:2px solid;margin:0;box-shadow:3px 3px var(--ink);}
+.balance-lab :is(button,summary,input) {
+  background:#fff;color:var(--ink);min-height:40px;border:2px solid var(--ink);
+  cursor:pointer;font:800 14px/1.2 var(--font-main);padding:6px;border-radius:3px;
+  box-shadow:2px 2px var(--ink);overflow-wrap:anywhere;
+}
+.balance-lab button:hover {outline:2px solid #237cca;}
+.balance-lab button:disabled {opacity:.5;cursor:default;}
+.balance-lab header button {border-radius:50%;width:40px;background:var(--rose);font-size:21px;}
+.balance-lab summary {padding:10px;background:var(--sky);margin:6px 0;}
+.lab-maps {display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.lab-maps button {font-size:12px;}
+.lab-maps button:first-child {grid-column:1/-1;background:var(--sun);}
+.lab-choice {margin:10px 0;flex-wrap:wrap;}
+.lab-choice strong {min-width:70px;}
+.lab-choice button,.lab-actions button,.lab-pair label,.lab-stats div,.lab-scores div {flex:1;min-width:0;}
+.balance-lab :is(.lab-choice button[aria-pressed=true],.lab-go) {background:var(--sun);}
+.lab-choice:is(.lab-a,.lab-b,.lab-c) strong {background:var(--ink);color:white;min-width:32px;text-align:center;padding:6px;}
+.balance-lab .lab-a {--mark:var(--rose);}
+.balance-lab .lab-b {--mark:var(--sky);}
+.balance-lab .lab-c {--mark:var(--sun);}
+.balance-lab .lab-choice button[aria-pressed=true] {background:var(--mark,var(--sun));}
+.lab-pair input {width:100%;font-size:16px;margin-top:4px;cursor:text;}
+.balance-lab p {font-size:13px;margin:10px 0;overflow-wrap:anywhere;}
+.balance-lab .lab-actions button {font-size:15px;}
+.balance-lab progress {width:100%;accent-color:#285ab8;margin-top:12px;}
+.lab-stats div,.lab-scores div {background:var(--mark);border:2px solid;padding:6px;text-align:center;font-size:12px;text-transform:capitalize;}
+.lab-stats b {display:block;font-size:24px;}
+.lab-breakdown table {width:100%;font-size:12px;text-align:center;border-collapse:collapse;}
+.lab-breakdown :is(td,th) {padding:5px 2px;border-bottom:1px dashed;}
+.lab-breakdown :is(td,th):first-child {text-align:left;overflow-wrap:anywhere;}
+.balance-lab .lab-log button {width:100%;margin:3px 0;font-size:13px;}
+.lab-viewer canvas {display:block;width:100%;height:clamp(245px,46dvh,460px);border:2px solid;}
+.lab-scores {margin-top:6px;align-items:stretch;}
+.lab-scores span,.lab-scores small {display:block;}
+.lab-scores .seat-0 {--mark:var(--rose);}
+.lab-scores .seat-1 {--mark:var(--sun);}
+.lab-scores .seat-2 {--mark:var(--sky);}
+.lab-error:empty {display:none;}
+@media(max-width:440px){
+  .balance-lab {padding-inline:10px;}
+  .lab-choice {gap:4px;}
+  .lab-choice button {font-size:12px;padding-inline:3px;}
+  .lab-choice:last-child strong {width:100%;}
+}
+@media(orientation:landscape) and (max-height:540px) {
+  .balance-lab:has(.lab-viewer:not([hidden])) {width:95vw;padding:6px 12px;}
+  .balance-lab:has(.lab-viewer:not([hidden])) header {display:none;}
+  .lab-viewer {display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:6px;}
+  .lab-viewer canvas {grid-area:1/1/5/2;height:84dvh;min-width:0;}
+  .lab-viewer .lab-actions {flex-wrap:wrap;gap:4px;}
+  .lab-viewer .lab-actions button {font-size:12px;padding:2px;}
+  .lab-scores {flex-direction:column;gap:3px;}
+  .lab-scores div {padding:2px;}
+  .lab-scores small {display:inline;}
+}
