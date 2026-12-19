@@ -80,6 +80,8 @@ test('a chapter victory opens the real briefing and keeps result actions in reac
     for(const id of ['btn-next-arena','btn-rematch','btn-gameover-setup','btn-share-result'])
       await expect(page.locator('#'+id)).toBeInViewport({ratio:.99});
     await expect.poll(()=>page.locator('#screen-gameover .gameover-modal').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThan(2);
+    const resultBox=await page.locator('#screen-gameover .gameover-modal').boundingBox();
+    expect(Math.abs(resultBox.y + resultBox.height/2 - height/2)).toBeLessThan(10);
     await page.screenshot({path:info.outputPath('results-'+width+'.png')});
   }
   await page.locator('#btn-gameover-setup').tap();

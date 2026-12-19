@@ -1,3 +1,4 @@
+import { playtests } from './playtests.js';
 /**
  * Primal Color — Cloudflare Worker Entry
  *
@@ -243,8 +244,12 @@ async function handleFeedbackPost(request, env) {
 }
 
 export default {
+  async scheduled(event,env){
+    if(env.PLAYTEST_DB) await env.PLAYTEST_DB.prepare('DELETE FROM playtests WHERE received <= unixepoch()-7776000').run();
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if(url.pathname==='/api/playtests')return playtests(request,env);
 
     if (url.pathname === '/api/health') {
       if (request.method === 'OPTIONS') {

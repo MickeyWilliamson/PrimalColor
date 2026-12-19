@@ -5,7 +5,7 @@
  * network-first fallback for non-core assets so the game plays seamlessly offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-47-title-mute';
+const CACHE_NAME = 'primal-color-v3-48-playlog';
 
 const CORE_ASSETS = [
   './',
@@ -50,6 +50,10 @@ const CORE_ASSETS = [
   './src/ui/builderWorkspace.js',
   './src/input/wallHandles.js',
   './src/sim/remix.js',
+  './src/sim/reinforcement.js',
+  './src/dev/matchStats.js',
+  './src/dev/playLog.js',
+  './src/dev/playDashboard.js',
   './src/dev/balanceMetrics.js',
   './src/dev/towerProfiles.js',
   './src/dev/workshop.js',
