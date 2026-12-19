@@ -1,3 +1,4 @@
+import { policy, capacity, freeSlots, reserveIncoming } from './reinforcement.js';
 /**
  * Primal Color 2.0 — Pure Headless Fixed-Timestep Game Simulation (60 Hz)
  *
@@ -628,15 +629,10 @@ export class GameSim {
     const minReserve = Math.max(0, Number(options.minReserve) || 0);
     const isRally = Boolean(options.isRally);
 
-    let room = Infinity;
-    if (this.tuning?.limitTransfers && target.owner === faction) {
-      room = target.softCap - target.garrison;
-      for (const tr of this.troops) {
-        if (tr.alive && tr.owner === faction && tr.state === 'transit' && tr.targetTowerId === target.id) room--;
-      }
-      if (room <= 0) return 0;
-    }
+    const limit = target.owner === faction ? capacity(target,policy(this.tuning),isRally) : Infinity;
+    const room = freeSlots(this,target,limit);
     let totalLaunched = 0;
+    let held = 0;
     const uniqueSources = [...new Set(sourceTowerIds)];
 
     if (this.remoteCommandHandler && faction === this.playerFaction) {
@@ -681,7 +677,9 @@ export class GameSim {
       const rawCount =
         frac >= 0.999 ? garrisonTroops.length : Math.max(1, Math.floor(garrisonTroops.length * frac));
       const maxAllowed = garrisonTroops.length - minReserve;
-      const sendCount = Math.min(rawCount, maxAllowed, room - totalLaunched);
+      const requested = Math.min(rawCount, maxAllowed);
+      const sendCount = Math.min(requested, room - totalLaunched);
+      held += requested - sendCount;
       if (sendCount <= 0) continue;
 
       // Launch troops closest to the target first for snappy feel
@@ -731,6 +729,11 @@ export class GameSim {
       });
     }
 
+    // A chained order has one outcome, even when several sources hit the cap.
+    if (held > 0) this.emit({
+      type:'capacity', faction, isRally, sourceId:uniqueSources.length===1?uniqueSources[0]:-1,
+      targetId:target.id, held, sent:totalLaunched
+    });
     if (totalLaunched > 0 && faction === this.playerFaction && !isRally) {
       this.stats.wavesSentByPlayer += 1;
     }
@@ -798,6 +801,7 @@ export class GameSim {
 
     // 11. Recount garrisons & run archetype/tier/Green/Overdrive auto-spawning
     this._recountGarrisons();
+    if (policy(this.tuning)!=='open') reserveIncoming(this);
     this._stepTowerSpawning(dt);
     this._syncTowerUpgradeFlags();
 
@@ -1148,7 +1152,7 @@ export class GameSim {
                 nearest = tw;
               }
             }
-            if (nearest) {
+            if (nearest && (policy(this.tuning)==='open' || freeSlots(this,nearest,nearest.softCap)>0)) {
               this._spawnTroopAtTower(nearest);
               nearest.garrison += 1;
               this.emit({
@@ -1467,7 +1471,8 @@ export class GameSim {
     for (let i = 0; i < this.towers.length; i++) {
       const tower = this.towers[i];
       if (tower.owner === 'neutral') continue;
-      if (tower.garrison >= tower.softCap) {
+      const available = tower.softCap - (tower.reserved || 0);
+      if (tower.garrison >= available) {
         tower.spawnTimer = 0;
         continue;
       }
@@ -1493,7 +1498,7 @@ export class GameSim {
       }
 
       tower.spawnTimer += dt * rateMult;
-      while (tower.spawnTimer >= tower.spawnInterval && tower.garrison < tower.softCap) {
+      while (tower.spawnTimer >= tower.spawnInterval && tower.garrison < available) {
         tower.spawnTimer -= tower.spawnInterval;
         this._spawnTroopAtTower(tower);
         tower.garrison += 1;

@@ -94,3 +94,37 @@
 body[data-theme=dark] .balance-lab {background:#191e32;color:#fffbed;border-color:#fffbed}
 body[data-theme=dark] .balance-lab :is(header, footer, button, summary, input, h2, .lab-stats, .lab-scores,.lab-comparison th) {color:var(--ink)}
 @media(max-width:390px){.workshop h2{font-size:17px}.workshop .wk-presets button{font-size:12px}}
+
+.wk-rules {border:2px solid currentColor;margin:10px 0;padding:8px;min-width:0}
+.wk-rules legend {text-transform:uppercase;padding:0 6px;font-size:12px}
+.wk-rules button {width:calc(50% - 6px);margin:3px}
+.wk-rules button[aria-pressed=true] {background:var(--sun)}
+.wk-rules p {margin:8px 4px 2px}
+
+.play-log .log-choice,.play-log form {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+.play-log .record {min-width:74px;background:var(--stock)}
+.play-log .record[aria-pressed=true] {background:var(--sun)}
+.play-log .filters,.play-log .scores {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.play-log select,.play-log input {min-width:0;max-width:100%;min-height:40px;border:2px solid var(--ink);background:white;color:var(--ink);font:700 16px var(--font-main)}
+.play-log form input {flex:1}
+.play-log .scores {grid-template-columns:repeat(4,minmax(0,1fr))}
+.play-log .scores div {display:grid;place-items:center;background:var(--sun);padding:7px 2px;color:var(--ink);border:2px solid;box-shadow:2px 3px var(--ink);text-align:center}
+.play-log .scores div:nth-child(even) {background:var(--sky);transform:rotate(1deg)}
+.play-log .scores b {font-size:clamp(15px,4vw,21px)}
+.play-log .log-bar {position:relative;isolation:isolate;display:flex;justify-content:space-between;background:var(--stock);color:var(--ink);padding:7px;border:2px solid;margin:6px 0}
+.log-bar i {position:absolute;inset:0 auto 0 0;background:#87dfbe;z-index:-1}
+.play-log .tower-rows {display:grid;gap:4px}
+.play-log .matches details[open] {border-left:4px solid var(--sky);padding-left:9px}
+.play-log .matches summary {text-transform:capitalize}
+.play-log p {line-height:1.4;margin:7px 0}
+.play-log [role=status] {font-size:13px}
+.play-log .clear {background:var(--rose)}
+@media(max-width:380px){.play-log .scores {grid-template-columns:repeat(2,1fr)}.play-log h2{font-size:18px}}
+
+.play-log .log-insights:not(:empty) {padding:10px 12px;border-left:5px solid var(--sky);margin:12px 0;background:#70acff24}
+.play-log .log-insights strong {text-transform:uppercase;font-size:13px;letter-spacing:.04em}
+.play-log .territory {margin:10px 0;padding:10px;background:#10192e;color:#fffbed}
+.play-log .samples {display:flex;align-items:end;gap:1px;height:80px;margin:7px 0;border-bottom:1px solid #fffbed;background:repeating-linear-gradient(#ffffff29 0 1px,transparent 1px 20px)}
+.play-log .samples span {flex:1;display:flex;align-items:end;height:100%}
+.play-log .samples i {flex:1;background:var(--sky)}
+.play-log .samples i+i {background:var(--rose)}

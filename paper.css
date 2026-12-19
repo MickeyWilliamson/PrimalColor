@@ -1080,8 +1080,9 @@ body.cut-paper #screen-gameover .cpu-pill {color:var(--print);background:var(--c
   body.cut-paper .chapter-briefing-list {gap:3px}
   body.cut-paper .chapter-briefing-list li {font-size:12px;line-height:1.22;padding:4px 6px}
   body.cut-paper #screen-chapter-briefing .play-cta {min-height:37px;padding:6px}
+  body.cut-paper #screen-gameover {align-items:center;justify-content:center}
   body.cut-paper #screen-gameover .gameover-modal {
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,32%);
+    margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,32%);
     grid-template-rows:repeat(6,auto);align-content:center;
     max-width:760px;gap:6px 16px;padding:18px 15px 12px;
   }

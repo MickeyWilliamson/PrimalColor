@@ -1,3 +1,4 @@
+import { beginLog, finishLog, sampleLog, enabled as loggingEnabled } from './dev/playLog.js';
 /**
  * Primal Color 2.0 — Application Entrypoint, Fixed-Timestep Loop & Floating Game UI Glue
  */
@@ -856,6 +857,7 @@ function showTutorialComplete() {
 }
 
 function startTutorial() {
+  finishLog('left');
   audio.unlock();
   audio.playUiClick();
   if (state.isOnline) mpSession.leave();
@@ -945,6 +947,7 @@ function startDailyChallenge() {
 }
 
 function startMatch(opts = {}) {
+  finishLog('restart');
   if (!opts.isDaily && !opts.customMapDef && !canPlay(state.mapId)) {
     openStartScreen();
     showToast('Clear the previous arena first',COLORS.yellow);
@@ -993,7 +996,7 @@ function startMatch(opts = {}) {
     playerFaction: state.playerFaction,
     mapId: opts.customMapDef ? opts.customMapDef.id : state.mapId,
     mapDef: opts.customMapDef || null,
-    tuning: opts.customMapDef ? builderTuning : null,
+    tuning: opts.workshop || (opts.customMapDef ? builderTuning : null),
     mode: activeMode,
     seed: matchSeed,
     difficulty: activeDifficulty,
@@ -1006,9 +1009,14 @@ function startMatch(opts = {}) {
   state.introFightAnnounced = false;
   state.screen = 'playing';
 
+  state.workshop = opts.workshop || null;
+  const source = state.workshop ? 'workshop' : opts.customMapDef ? 'builder' :
+    opts.isDaily ? 'daily' : testProfile ? 'sandbox' : state.devUnlockChapters ? 'developer' : 'solo';
+  beginLog(state.sim, source, state.mapId, matchSeed);
   const modeTag = activeMode === '1v1' ? ' · 1v1' : '';
   hudMapNameEl.textContent = state.isDailyMatch && state.dailyConfig
     ? `${state.dailyConfig.title}${modeTag}`
+    : state.workshop ? 'TEST · '+state.workshop.name+' · '+state.workshop.reinforcements
     : state.isCustomPlaytest
       ? `TEST · ${state.sim.mapDef.name}${modeTag}`
       : `${state.sim.mapDef.name}${modeTag}`;
@@ -1071,6 +1079,8 @@ function updateOnlineHudPill() {
 }
 
 function startOnlineMatch(config, { isHost, myFaction }) {
+  finishLog('left');
+  state.workshop=null;
   audio.unlock();
   audio.playUiClick();
   particles.clear();
@@ -1121,6 +1131,7 @@ function startOnlineMatch(config, { isHost, myFaction }) {
   state.introFightAnnounced = false;
   state.screen = 'playing';
 
+  beginLog(state.sim,'online',config.mapId,null);
   const modeTag =
     config.mode === '1v1' ? ` · ${MODE_LABELS['1v1'].short}` : ` · ${MODE_LABELS['3way'].short}`;
   hudMapNameEl.textContent = `${state.sim.mapDef.name}${modeTag}`;
@@ -1159,6 +1170,8 @@ function startOnlineMatch(config, { isHost, myFaction }) {
 }
 
 function openStartScreen() {
+  finishLog('left');
+  state.workshop=null;
   if (state.isOnline || mpSession.isActive) {
     mpSession.leave();
   }
@@ -1212,6 +1225,8 @@ function openStartScreen() {
 }
 
 function openArenaBuilder({ preserveCurrent = true } = {}) {
+  finishLog('left');
+  state.workshop=null;
   audio.unlock();
   if (state.isOnline || mpSession.isActive) {
     mpSession.leave();
@@ -1586,10 +1601,11 @@ function showGameOver() {
   const isWin = state.sim.status === 'victory';
   const stars = isWin && typeof state.sim.computeStars === 'function' ? state.sim.computeStars() : 0;
 
+  finishLog(isWin?'victory':'defeat',stars);
   let rec = null;
   let dailyStatus = null;
   let newlyUnlockedChapter = null;
-  if (!state.isOnline && !state.isCustomPlaytest) {
+  if (!state.isOnline && !state.isCustomPlaytest && !state.workshop) {
     const beforeUnlocks = getChapterUnlockState(loadProgress(), { devOverride: false });
     rec = recordMatchResult({
       mapId: state.mapId,
@@ -1702,10 +1718,10 @@ function showGameOver() {
   // Share Result button on offline Victory
   if (btnShareResult) {
     state.lastWinShareData =
-      !state.isOnline && !state.isCustomPlaytest && isWin
+      !state.isOnline && !state.isCustomPlaytest && !state.workshop && isWin
         ? buildSharePayload({ isWin, stars, elapsedSec: state.sim.elapsed, dailyStatus })
         : null;
-    btnShareResult.classList.toggle('hidden', state.isOnline || state.isCustomPlaytest || !isWin);
+    btnShareResult.classList.toggle('hidden', state.isOnline || state.isCustomPlaytest || !!state.workshop || !isWin);
   }
 
   if (state.isOnline) {
@@ -1731,7 +1747,8 @@ function showGameOver() {
     const curIdx = MAPS.findIndex((m) => m.id === state.mapId);
     const nextMap = curIdx >= 0 && curIdx < MAPS.length - 1 ? MAPS[curIdx + 1] : null;
     const nextUnlocked = nextMap && canPlay(nextMap.id,progress);
-    const hasNext = Boolean(isWin && !state.isDailyMatch && nextUnlocked);
+    const hasNext = Boolean(!state.workshop && isWin && !state.isDailyMatch && nextUnlocked);
+    if(state.workshop) gameoverSubEl.textContent='Workshop · No saved wins';
     btnNextArena.classList.toggle('hidden', !hasNext);
     if (hasNext) gameoverSubEl.textContent = 'Next arena · ' + nextMap.name;
     btnRematch.classList.toggle('modal-primary', !hasNext);
@@ -1832,6 +1849,9 @@ function handleMatchEvents(events) {
 
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
+    if(ev.type==='capacity' && !ev.isRally && ev.faction===state.playerFaction){
+      showToast(ev.sent ? ev.sent+' sent · '+ev.held+' held back' : 'Friendly tower full', COLORS.yellow);
+    }
     if (ev.type === 'clash') {
       state.combatHeat = Math.min(1, state.combatHeat + 0.035);
     } else if (ev.type === 'mortar_hit') {
@@ -2063,7 +2083,7 @@ btnRestartMatch.addEventListener('click', () => {
       difficultyOverride: state.customPlaytestOpts?.difficulty,
       seedOverride: state.activeMatchSeed,
     });
-  } else startMatch({ seedOverride: state.activeMatchSeed });
+  } else startMatch({ seedOverride: state.activeMatchSeed, workshop:state.workshop });
 });
 btnBackSetup.addEventListener('click', () => {
   if (state.isCustomPlaytest) openArenaBuilder({ preserveCurrent: true });
@@ -2083,7 +2103,7 @@ btnRematch.addEventListener('click', () => {
       modeOverride: state.customPlaytestOpts?.mode,
       difficultyOverride: state.customPlaytestOpts?.difficulty,
     });
-  } else startMatch({ seedOverride: isRandomMapId(state.mapId) ? state.randomSeed : null });
+  } else startMatch({ seedOverride: isRandomMapId(state.mapId) ? state.randomSeed : null, workshop:state.workshop });
 });
 if (btnGameoverLobby) {
   btnGameoverLobby.addEventListener('click', () => {
@@ -2266,6 +2286,9 @@ function updateDevUnlockUI() {
   }
   document.getElementById('preview-chapters').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   document.getElementById('test-progress-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
+  document.getElementById('log-row').classList.toggle('hidden',!(showDev||loggingEnabled()) || state.settingsOpenedFrom!=='start');
+  document.getElementById('btn-log').textContent=loggingEnabled()?'ON':'OPEN';
+  document.getElementById('trial-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom!=='start');
   document.getElementById('settings-workshop-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   document.getElementById('settings-lab-row').classList.toggle('hidden', !showDev || state.settingsOpenedFrom !== 'start');
   if (settingsDevBuilderRowEl) {
@@ -2576,7 +2599,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'R' && e.shiftKey && !state.isOnline) {
     if (state.isTutorial) startTutorial();
     else if (state.isDailyMatch) startDailyChallenge();
-    else startMatch();
+    else btnRestartMatch.click();
   }
 });
 
@@ -2727,6 +2750,7 @@ function frame(now) {
               substeps++;
 
               const events = state.sim.drainEvents();
+              sampleLog(events);
               if (events.length > 0) {
                 handleMatchEvents(events);
               }
@@ -2868,6 +2892,17 @@ function applyUrlChallengeParams() {
 // =========================================================================
 
 let builderTuning = null;
+document.getElementById('btn-log').onclick=async()=>{
+  const {openDashboard}=await import('./dev/playDashboard.js');
+  if(state.screen==='start' || state.settingsOpenedFrom==='start')openDashboard();
+};
+window.addEventListener('play-log-change',()=>document.getElementById('btn-log').textContent=loggingEnabled()?'ON':'OPEN');
+document.getElementById('btn-trial').onclick=async()=>{
+  const {selection}=await import('./dev/towerProfiles.js');
+  if(!screenSettingsEl.classList.contains('hidden') && state.settingsOpenedFrom==='start'){
+    startMatch({workshop:selection()});
+  }
+};
 async function tuneTowers() {
   const { openWorkshop } = await import('./dev/workshop.js');
   openWorkshop(syncProfile);
@@ -3416,7 +3451,8 @@ if (btnDroppedTitle) {
 window.addEventListener('beforeunload', () => {
   mpSession.leave();
 });
-window.addEventListener('pagehide', () => {
+window.addEventListener('pagehide', (event) => {
+  if(!event.persisted)finishLog('left');
   mpSession.leave();
 });
 

@@ -1,6 +1,9 @@
 # Primal Color changes
 
 ## Unreleased
+- Add opt-in Playtest Log for local match reports, territory charts, JSON export and separately gated private sync. See [Playtest setup](docs/PLAYTEST_LOG.md).
+- Test a Workshop profile in the selected arena without saving progression. Compare four friendly reinforcement rules. Count incoming troops when allocating space and producing defenders in limited tests.
+- Add starting tower IDs, stacking, quiet periods and early Prism pairs to Balance Lab exports. Center landscape results.
 - Flip the unmuted main-menu mute button to a dark ink cutout with a cream speaker icon in Light mode so it stands out cleanly against the light background.
 - Restore the clean Cut Paper in-game muted HUD button style (coral-red circle with dark ink icon and matching HUD border/shadow in both themes), removing the redundant over-correction.
 - Start with three arenas. Beat Chromatic Maze to unlock the fourth and advance one at a time. Find chapter info beside Duel, with no separate chapter row.

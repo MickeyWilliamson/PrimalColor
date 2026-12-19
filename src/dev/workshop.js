@@ -26,7 +26,7 @@ const fields = {
 const tips = {
   Original:'Live tower rules. Use this as your baseline.',
   'Tighter caps':'Lower production caps only. Prism starts at 20.',
-  'Tower identity':'Lower caps. Forge grows fastest. Prism needs five defenders to fire and keeps its speed.',
+  'Tower identity':'Lower caps. Forge grows fastest. Prism needs five defenders to fire and keeps its speed. Friendly rallies pause at capacity.',
   Custom:'Your adjustments apply to every faction in this tab.'
 };
 
@@ -39,7 +39,7 @@ export function openWorkshop(onApply=()=>{}) {
   dlg.setAttribute('aria-label','Tower Workshop');
   dlg.innerHTML=`
     <header><h2>Tower Workshop</h2><button type="button" aria-label="Cancel">×</button></header>
-    <p>For Lab and Builder tests only. Reload to restore original rules.</p>
+    <p>Use Test arena in Settings for solo play. Also applies to Lab and Builder. Regular Play stays unchanged.</p>
     <nav class="wk-presets"></nav><p class="wk-tip"></p>
     <form><div class="wk-fields"></div>
       <footer><span role="status"></span><button type="submit" class="lab-go">Apply to tests</button></footer>
@@ -117,14 +117,34 @@ export function openWorkshop(onApply=()=>{}) {
     extras.append(element('summary','Momentum & reinforcements'));
     field(extras,draft,original,'attack','Combat');
     extras.append(element('p','2× awards 1 instead of 0.5 for defeating an enemy tower defender. Overdrive stays the same.'));
-    const transfer=element('label','Limit friendly sends to free space, including incoming waves');
-    const toggle=document.createElement('input');
-    toggle.type='checkbox';
-    toggle.checked=draft.limitTransfers;
-    toggle.onchange=()=>{draft.name='Custom';draft.limitTransfers=toggle.checked;status();};
-    transfer.append(toggle);
-    extras.append(transfer);
     root.append(extras);
+    const rules=element('fieldset','');
+    rules.className='wk-rules';
+    rules.append(element('legend','Friendly reinforcements'));
+    const explainer=element('p','');
+    for(const [id,name,help] of [
+      ['open','Unlimited','Friendly sends and rallies may exceed the production cap.'],
+      ['rallies','Cap rallies','Rallies pause at the cap. You can still mass troops by hand.'],
+      ['strict','Cap both','Manual sends and rallies reserve only free slots. Extra troops stay home.'],
+      ['reserve','Reserve','Rallies pause at the cap. Manual sends may fill a 25% reserve.']
+    ]) {
+      const btn=element('button',name);
+      btn.type='button';
+      const active=(draft.limitTransfers?'strict':draft.reinforcements)===id;
+      btn.setAttribute('aria-pressed',String(active));
+      if(active) explainer.textContent=help;
+      btn.onclick=()=>{
+        draft.name='Custom';
+        draft.limitTransfers=id==='strict';
+        draft.reinforcements=id;
+        for(const b of rules.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b===btn));
+        explainer.textContent=help;
+        status();
+      };
+      rules.append(btn);
+    }
+    rules.append(explainer);
+    root.prepend(rules);
     status();
   }
   form.onsubmit=e=>{

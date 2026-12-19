@@ -17,7 +17,7 @@ export function preset(name = presets[0]) {
     });
   }
   return {name,tiers,beamMinimum:name==='Tower identity'?5:0,
-    speed:TOWER_ARCHETYPES.prism.launchSpeedMult,attack:1,limitTransfers:false};
+    speed:TOWER_ARCHETYPES.prism.launchSpeedMult,attack:1,limitTransfers:false,reinforcements:name==='Tower identity'?'rallies':'open'};
 }
 
 // The selection lives only in this tab. Match snapshots never mutate the presets.
