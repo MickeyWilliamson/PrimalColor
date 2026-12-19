@@ -133,7 +133,7 @@ test('opt in, play the selected Workshop rules, inspect results without unlockin
   await settings(page);
   await page.locator('#btn-log').tap();
   await log.locator('.matches summary').first().tap();
-  await expect(log).toContainText('Custom / strict');
+  await expect(log).toContainText('Custom / Cap both');
   await expect(log.locator('.scores')).toContainText('100%');
   await expect(log.locator('.territory')).toBeVisible();
   const [download]=await Promise.all([page.waitForEvent('download'),log.locator('.download').tap()]);
@@ -201,4 +201,154 @@ test('a chained send shares capacity and emits one accurate receipt',()=>{
   expect(receipts).toHaveLength(1);
   expect(receipts[0]).toMatchObject({sent:3,held:count-3});
   expect(a.garrison+b.garrison).toBe(count-3);
+});
+
+test('long local log keeps the ending, credits manual and rally limits separately and accepts older reports',()=>{
+  const sim=new GameSim({seed:'long',disableAi:true});
+  const log=observeMatch(sim,{id:crypto.randomUUID(),source:'solo',at:Date.now(),map:'classic_triad'});
+  const receipt={type:'capacity',faction:sim.playerFaction,sourceId:0,targetId:3,held:4,sent:1};
+  for(let n=1;n<=180;n++){
+    sim.elapsed=n;
+    log.sample([{...receipt,isRally:n%2===0,sent:n%3===0?0:1}]);
+  }
+  const report={...log.finish('defeat'),attempt:1,personalBest:false};
+  expect(report.stats).toMatchObject({manualLimited:90,manualBlocked:30,manualHeld:360,rallyStops:90,rallyBlocked:30,rallyHeld:360,heldBack:720});
+  expect(report.timeline).toHaveLength(180);
+  expect(report.timeline.at(-1)).toEqual([180,'auto-limit',0,3,4]);
+  expect(report.omitted).toBe(0);
+  expect(validReport(report)).toBe(true);
+  const legacy=structuredClone(report);
+  legacy.build='3.48';
+  legacy.timeline=legacy.timeline.filter(t=>t[1]==='limit');
+  for(const key of ['manualLimited','manualBlocked','manualHeld','rallyBlocked','rallyHeld'])delete legacy.stats[key];
+  expect(validReport(legacy)).toBe(true);
+  expect(validReport({...legacy,stats:{...legacy.stats,unknown:1}})).toBe(false);
+});
+
+test('extra long matches bound memory and keep the final events and territory in order',()=>{
+  const sim=new GameSim({seed:'extra-long',disableAi:true});
+  const log=observeMatch(sim,{id:crypto.randomUUID(),source:'solo',at:Date.now(),map:'classic_triad'});
+  for(let i=1;i<=8400;i++){
+    sim.elapsed=i;
+    log.sample([{type:'overdrive_start',faction:sim.playerFaction}]);
+  }
+  sim.elapsed=8400.2;
+  const m={...log.finish('left'),attempt:1,personalBest:false};
+  expect(m.timeline.length).toBe(4096);
+  expect(m.omitted).toBe(4304);
+  expect(m.stats.overdrives).toBe(8400);
+  expect(m.timeline.slice(0,2048).every((t,i)=>t[0]===i+1)).toBe(true);
+  expect(m.timeline.slice(2048).every((t,i)=>t[0]===6353+i)).toBe(true);
+  expect(m.history.length).toBeLessThanOrEqual(720);
+  expect(m.history[0][0]).toBe(0);
+  expect(m.history.at(-1)[0]).toBe(8400.2);
+  expect(validReport(m)).toBe(true);
+  expect(validReport({...m,timeline:[...m.timeline,m.timeline[0]]})).toBe(false);
+});
+
+test('review and reuse finished tests, compare only matched settings, page through events and export all',async({page},info)=>{
+  test.setTimeout(80000);
+  await page.goto('/');
+  const sizes=await page.evaluate(async()=>{
+    const {GameSim}=await import('/src/sim/gameSim.js');
+    const {preset}=await import('/src/dev/towerProfiles.js');
+    const log=await import('/src/dev/playLog.js');
+    log.setRecording(true);
+    const result=[];
+    for(const [rule,cap,outcome] of [['strict',19,'victory'],['strict',20,'victory'],['reserve',20,'defeat'],['open',22,'restart']]){
+      const tuning={...preset('Tower identity'),name:'Custom',reinforcements:rule};
+      tuning.tiers.prism[0].softCap=cap;
+      const sim=new GameSim({tuning,seed:'test',disableAi:true});
+      log.beginLog(sim,'workshop','classic_triad','test');
+      for(let i=1;i<=1800;i++){
+        sim.elapsed=i/10;
+        log.sampleLog([{type:'capacity',isRally:i%2===0,faction:sim.playerFaction,sourceId:0,targetId:3,held:2,sent:1}]);
+      }
+      log.finishLog(outcome);
+      const original=log.records()[0].match;
+      const sent=log.uploadCopy(original);
+      result.push([original.timeline.length,JSON.stringify(sent).length,sent.timeline.at(-1)[0],sent.timeline.length+sent.omitted]);
+    }
+    return result;
+  });
+  for(const size of sizes)expect(size).toEqual([1800,expect.any(Number),180,1800]);
+  expect(sizes.every(s=>s[1]<=32768)).toBe(true);
+  await page.reload();
+  await page.evaluate(async()=>{(await import('/src/dev/playDashboard.js')).openDashboard();});
+  const log=page.locator('.play-log');
+  await log.locator('.transfer-comparison summary').click();
+  await expect(log.locator('.rule-card')).toHaveCount(2);
+  await expect(log.locator('.rule-rows')).toContainText('Prism 20');
+  await expect(log.locator('.rule-rows')).toContainText('Reserve');
+  await expect(log.locator('.rule-rows')).toContainText('Cap both');
+  await expect(log.locator('.transfer-comparison option')).toHaveCount(2);
+  for(const [width,height] of [[411,918],[918,411],[1280,800]])for(const theme of ['light','dark']){
+    await page.setViewportSize({width,height});
+    await page.evaluate(t=>document.body.dataset.theme=t,theme);
+    await log.locator('.rule-rows').scrollIntoViewIfNeeded();
+    expect(await log.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(2);
+    await page.screenshot({path:info.outputPath('comparison-'+width+'-'+theme+'.png')});
+  }
+  await log.getByLabel('Filter rules').selectOption('reserve');
+  await log.locator('.matches summary').first().click();
+  await log.locator('.event-trail summary').click();
+  await expect(log.locator('.event-lines div')).toHaveCount(40);
+  await expect(log.locator('.event-lines div').last()).toContainText('3∶00');
+  await log.getByRole('button',{name:'Earlier'}).click();
+  await expect(log.locator('.event-controls')).toContainText('44 / 45');
+  const [download]=await Promise.all([page.waitForEvent('download'),log.locator('.download').click()]);
+  const file=JSON.parse(await readFile(await download.path(),'utf8'));
+  expect(file.reports).toHaveLength(1);
+  expect(file.reports[0].match.timeline).toHaveLength(1800);
+  expect(validReport(file.reports[0].match)).toBe(true);
+  await log.getByLabel('Close log').click();
+  await page.evaluate(async()=>{(await import('/src/dev/workshop.js')).openWorkshop();});
+  await page.getByRole('button',{name:'Restore last test'}).click();
+  await expect(page.getByRole('button',{name:'Reserve',exact:true})).toHaveAttribute('aria-pressed','true');
+  const current=()=>page.evaluate(async()=>(await import('/src/dev/towerProfiles.js')).selection());
+  expect((await current()).name).toBe('Original');
+  await page.getByRole('button',{name:'Cap rallies'}).click();
+  await page.getByRole('button',{name:'Apply to tests'}).click();
+  expect((await current()).reinforcements).toBe('rallies');
+  expect((await current()).tiers.prism[0].softCap).toBe(20);
+});
+
+test('quota pressure preserves previous rows and warns about shorter timelines',async({page})=>{
+  await page.goto('/');
+  const results=await page.evaluate(async()=>{
+    const {GameSim}=await import('/src/sim/gameSim.js');
+    const log=await import('/src/dev/playLog.js');
+    log.setRecording(true);
+    const write=Storage.prototype.setItem;
+    let ceiling=200;
+    Storage.prototype.setItem=function(key,value){
+      if(key.startsWith('pc.log.row.')&&JSON.parse(value).match.timeline.length>ceiling)
+        throw new DOMException('Insufficient space','QuotaExceededError');
+      return write.call(this,key,value);
+    };
+    try{
+      const run=()=>{
+        const sim=new GameSim({disableAi:true});
+        log.beginLog(sim,'solo','classic_triad','test');
+        for(let i=1;i<=180;i++){
+          sim.elapsed=i;
+          log.sampleLog([{type:'overdrive_start',faction:sim.playerFaction}]);
+        }
+        log.finishLog('victory');
+        return log.status().error;
+      };
+      run();
+      ceiling=100;
+      const warning=run();
+      ceiling=0;
+      const failure=run();
+      const saved=log.records().map(({match:m})=>[m.timeline.length,m.timeline[0][0],m.timeline.at(-1)[0],m.omitted,m.stats.overdrives]);
+      return {warning,failure,saved};
+    } finally {Storage.prototype.setItem=write;}
+  });
+  expect(results.warning).toContain('Shortened');
+  expect(results.failure).toContain('not saved');
+  expect(results.saved).toHaveLength(2);
+  expect(results.saved).toContainEqual([180,1,180,0,180]);
+  expect(results.saved).toContainEqual([90,1,180,90,180]);
 });

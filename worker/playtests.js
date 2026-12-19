@@ -1,4 +1,4 @@
-import { counters, towerKeys, verbs } from '../src/dev/matchStats.js';
+import { counters, transferCounters, towerKeys, verbs, eventLimit, historyLimit } from '../src/dev/matchStats.js';
 import { MAPS, CHAPTERS } from '../src/sim/maps.js';
 
 // No feedback text, arbitrary map names, seeds, account IDs or client headers.
@@ -22,10 +22,10 @@ export function validReport(r){
     && typeof r.build==='string' && /^\d{1,3}\.\d{1,4}$/.test(r.build)
     && number(r.seconds) && r.seconds>=0 && [0,1,2,3].includes(r.stars)
     && number(r.omitted) && number(r.attempt) && typeof r.personalBest==='boolean'
-    && exact(r.stats,counters) && Object.values(r.stats).every(number)
+    && (exact(r.stats,counters) || exact(r.stats,[...counters,...transferCounters])) && Object.values(r.stats).every(number)
     && series(r.towers,80,t=>exact(t,towerKeys)&&Object.values(t).every(number))
-    && series(r.timeline,120,t=>Array.isArray(t)&&t.length===5&&verbs.includes(t[1])&&vector([t[0],...t.slice(2)],4))
-    && series(r.history,120,t=>vector(t,5)) && series(r.tuning,150,number));
+    && series(r.timeline,eventLimit,t=>Array.isArray(t)&&t.length===5&&verbs.includes(t[1])&&vector([t[0],...t.slice(2)],4))
+    && series(r.history,historyLimit,t=>vector(t,5)) && series(r.tuning,150,number));
 }
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const fail=status=>json({ok:false},status);

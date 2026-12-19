@@ -1,6 +1,8 @@
 # Primal Color changes
 
 ## Unreleased
+- Keep the troop bar stable during Overdrive on mobile (#64). The bonus stays in the meter tip on compact displays.
+- Expand local playtest timelines from 120 to 4,096 events with paged viewing, final territory and explicit gap counts. Separate manual limits from rally retries. Compare matching Workshop tests and restore the last finished local setup for editing.
 - Add opt-in Playtest Log for local match reports, territory charts, JSON export and separately gated private sync. See [Playtest setup](docs/PLAYTEST_LOG.md).
 - Test a Workshop profile in the selected arena without saving progression. Compare four friendly reinforcement rules. Count incoming troops when allocating space and producing defenders in limited tests.
 - Add starting tower IDs, stacking, quiet periods and early Prism pairs to Balance Lab exports. Center landscape results.

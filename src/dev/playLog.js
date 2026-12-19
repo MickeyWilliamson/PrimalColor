@@ -58,6 +58,45 @@ export function sampleLog(events){
   if(!current || current.online)return;
   try {current.observer.sample(events);} catch {current=null;error='Match recording interrupted.';}
 }
+// Keep both ends on quota pressure. Never shorten a local report for an upload.
+function shorter(match){
+  const {timeline,history}=match;
+  if(timeline.length>64){
+    const keep=Math.floor(timeline.length/4);
+    return {...match,timeline:[...timeline.slice(0,keep),...timeline.slice(-keep)],
+      omitted:match.omitted+timeline.length-2*keep};
+  }
+  if(history.length>60) return {...match,history:history.filter((_,i)=>i%2===0||i===history.length-1)};
+  return null;
+}
+export function uploadCopy(match){
+  // Keep the Worker's existing 32 KiB request budget, including for old queued reports.
+  const encoder=new TextEncoder();
+  while(match && encoder.encode(JSON.stringify(match)).length>32768) match=shorter(match);
+  if(!match)throw Error('Report too large.');
+  return match;
+}
+
+function save(record,rows){
+  const key=prefix+record.match.id;
+  const oldest=rows.length>=maxRows && rows.findLast(r=>!r.pending);
+  if(rows.length>=maxRows&&!oldest)throw Error('Queue full');
+  let copy=record;
+  while(true){
+    try {
+      localStorage.setItem(key,JSON.stringify(copy));
+      break;
+    } catch(e){
+      if(e.name!=='QuotaExceededError')throw e;
+      const match=shorter(copy.match);
+      if(!match)throw e;
+      copy={...copy,match};
+    }
+  }
+  // Rotate only after the new row is safe. Queued rows are never evicted.
+  if(oldest)localStorage.removeItem(prefix+oldest.match.id);
+  if(copy!==record)error='Low storage. Shortened this report. Export your log before clearing it.';
+}
 export function finishLog(outcome,stars=0){
   const item=current;
   current=null;
@@ -77,13 +116,7 @@ export function finishLog(outcome,stars=0){
     const wins=rows.filter(r=>same(r)&&r.match.outcome==='victory');
     match.personalBest=outcome==='victory'&&wins.every(r=>r.match.seconds>match.seconds);
     const record={match,seed:item.seed,settings:item.settings,pending:item.share&&!!invite};
-    // Never delete progress or silently discard queued reports.
-    if(rows.length>=maxRows){
-      const oldest=rows.reverse().find(r=>!r.pending);
-      if(!oldest)throw Error('full');
-      localStorage.removeItem(prefix+oldest.match.id);
-    }
-    localStorage.setItem(prefix+match.id,JSON.stringify(record));
+    save(record,rows);
     if(record.pending)void flush();
   } catch {error='Report not saved. Export and clear logs or check storage.';}
   changed();
@@ -122,7 +155,7 @@ export async function flush(){
       if(!r.pending)continue;
       controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),15000);
-      try {await cloud(invite,r.match);} finally {clearTimeout(timeout);}
+      try {await cloud(invite,uploadCopy(r.match));} finally {clearTimeout(timeout);}
       if(!invite)break;
       const key=prefix+r.match.id, row=read(key);
       if(row?.pending) localStorage.setItem(key,JSON.stringify({...row,pending:false,shared:true}));
