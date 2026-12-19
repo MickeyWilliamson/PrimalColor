@@ -1,6 +1,9 @@
 # Primal Color changes
 
 ## Unreleased
+- Review feedback before public posting. Leave names blank and diagnostics off by default. Keep player names, custom arena titles and report text out of automatic URL construction.
+- Save named Workshop profiles on this device. Replay a completed local Workshop start with another reinforcement rule, without changing earned records or the menu setup.
+- Compare two standalone results concepts in `post-match.html` with illustrative data only.
 - Keep the troop bar stable during Overdrive on mobile (#64). The bonus stays in the meter tip on compact displays.
 - Expand local playtest timelines from 120 to 4,096 events with paged viewing, final territory and explicit gap counts. Separate manual limits from rally retries. Compare matching Workshop tests and restore the last finished local setup for editing.
 - Add opt-in Playtest Log for local match reports, territory charts, JSON export and separately gated private sync. See [Playtest setup](docs/PLAYTEST_LOG.md).

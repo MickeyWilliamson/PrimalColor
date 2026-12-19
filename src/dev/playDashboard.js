@@ -132,7 +132,28 @@ function eventPages(m){
   return trail;
 }
 
-export function openDashboard(){
+function rerun(record,launch){
+  const {match:m,seed,settings}=record;
+  const panel=node('section','','repeat-trial');
+  const choice=node('select','');
+  choice.setAttribute('aria-label','Replay transfer rule');
+  for(const [id,name] of Object.entries(rules))choice.add(new Option(name,id));
+  choice.value=m.rule;
+  const play=node('button','Play same seed','lab-go');
+  const note=node('p',enabled()?'A fresh game with the same start and tower stats. No saved wins.':'Recording is off. This test will not be logged.');
+  note.setAttribute('role','status');
+  play.onclick=()=>{
+    const profile=structuredClone(settings);
+    profile.reinforcements=choice.value;
+    profile.limitTransfers=choice.value==='strict';
+    if(choice.value!==m.rule)profile.name='Custom';
+    if(!launch(m,seed,profile))note.textContent='Unlock this arena or enable Unlock All Arenas first.';
+  };
+  panel.append(node('strong','Replay seed '+seed),note,choice,play);
+  return panel;
+}
+
+export function openDashboard(onReplay){
   loadLabStyle();
   const dlg=document.createElement('dialog');
   dlg.className='balance-lab play-log';
@@ -161,11 +182,19 @@ export function openDashboard(){
   const $=s=>dlg.querySelector(s);
   let remote=null,visible=[],filters={},busy=false;
   const syncNote=$('.sync-status');
-  function detail(m){
+  function detail(m,record){
     const box=document.createDocumentFragment();
     box.append(node('p',new Date(m.at).toLocaleString()+' · '+m.source+' · '+m.difficulty+' · '+m.mode+' · '+m.color+' · '+m.layout+' · v'+m.build));
     box.append(node('p',m.profile+' / '+label(m.rule)+' · Attempt '+m.attempt+' · '+quantity(m.stars,'star')+(m.personalBest?' · Best in log':'')));
     if(m.source==='online')return box;
+    if(onReplay && m.source==='workshop' && record?.settings?.tiers && record.seed &&
+      names.has(m.map) && m.map!=='builder' && ['victory','defeat'].includes(m.outcome)){
+      box.append(rerun(record,(...args)=>{
+        if(!onReplay(...args))return false;
+        dlg.close();
+        return true;
+      }));
+    }
     const s=m.stats;
     box.append(node('p','First capture '+(s.firstCapture<0?'—':duration(s.firstCapture))+' · First attack '+(s.firstAttack<0?'—':duration(s.firstAttack))+' · Pushes converted '+s.converted+'/'+s.attacksResolved));
     box.append(node('p',[quantity(s.captures,'capture'),quantity(s.losses,'loss','losses'),quantity(s.upgrades,'upgrade'),quantity(s.laserKills,'laser kill'),quantity(s.siphons,'siphon')].join(' · ')));
@@ -234,7 +263,7 @@ export function openDashboard(){
     if(!visible.length) $('.matches').append(node('p',list.length?'No matches fit these filters.':'No reports yet. Turn on recording, then play a match.'));
     for(const m of visible){
       const row=node('details','');row.append(node('summary',label(m.map)+' · '+m.outcome+' · '+duration(m.seconds)+(m.source==='workshop'?' · '+label(m.rule):'')));
-      row.ontoggle=()=>{if(row.open&&row.children.length===1)row.append(detail(m));};
+      row.ontoggle=()=>{if(row.open&&row.children.length===1)row.append(detail(m,remote?null:local.find(r=>r.match.id===m.id)));};
       $('.matches').append(row);
     }
   }

@@ -5,7 +5,7 @@
  * network-first fallback for non-core assets so the game plays seamlessly offline.
  */
 
-const CACHE_NAME = 'primal-color-v3-49-timeline-2';
+const CACHE_NAME = 'primal-color-v3-49-workshop-shelf';
 
 const CORE_ASSETS = [
   './',
@@ -57,6 +57,7 @@ const CORE_ASSETS = [
   './src/dev/balanceMetrics.js',
   './src/dev/towerProfiles.js',
   './src/dev/workshop.js',
+  './src/dev/presetShelf.js',
   './src/dev/balanceLab.css',
   './src/dev/balanceLab.js',
   './src/dev/balanceEngine.js',

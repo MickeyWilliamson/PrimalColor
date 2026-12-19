@@ -208,7 +208,6 @@ const feedbackDiagPreviewEl = document.getElementById('feedback-diag-preview');
 const feedbackStatusEl = document.getElementById('feedback-status');
 const feedbackFallbackEl = document.getElementById('feedback-fallback');
 const btnFeedbackCopy = document.getElementById('btn-feedback-copy');
-const btnFeedbackGithub = document.getElementById('btn-feedback-github');
 const btnFeedbackSubmit = document.getElementById('btn-feedback-submit');
 const btnFeedbackCancel = document.getElementById('btn-feedback-cancel');
 const feedbackSuccessEl = document.getElementById('feedback-success');
@@ -1171,6 +1170,7 @@ function startOnlineMatch(config, { isHost, myFaction }) {
 
 function openStartScreen() {
   finishLog('left');
+  restoreTrialMenu();
   state.workshop=null;
   if (state.isOnline || mpSession.isActive) {
     mpSession.leave();
@@ -1226,6 +1226,7 @@ function openStartScreen() {
 
 function openArenaBuilder({ preserveCurrent = true } = {}) {
   finishLog('left');
+  restoreTrialMenu();
   state.workshop=null;
   audio.unlock();
   if (state.isOnline || mpSession.isActive) {
@@ -1311,7 +1312,8 @@ function buildFeedbackDiagnostics() {
             ? 'Daily Challenge'
             : 'Active Match'
       : 'Main Menu';
-  const mapName = state.sim?.mapDef?.name || state.mapId;
+  const mapName = state.isCustomPlaytest ? 'Builder' :
+    MAPS.find(m=>m.id===state.mapId)?.name || (isRandomMapId(state.mapId)?'Random':'Arena');
   const modeLabel =
     state.matchMode === '1v1' ? MODE_LABELS['1v1'].full : MODE_LABELS['3way'].full;
   const modeSummary = `${modeLabel} · ${mapName} (${state.difficulty})`;
@@ -1323,7 +1325,8 @@ function buildFeedbackDiagnostics() {
     input: inputMode === 'touch' ? 'Touch' : 'Mouse',
     viewport: `${w}×${h} ${orient}`,
     standalone: isStandalone,
-    origin: window.location.origin,
+    origin: window.location.hostname.endsWith('.github.io') ? 'GitHub Pages' :
+      window.location.hostname.endsWith('.workers.dev') ? 'Cloudflare' : 'Other',
   };
 }
 
@@ -1335,30 +1338,33 @@ function formatFeedbackPlainText({ category, author, message, meta }) {
     '',
     message,
     '',
-    `Diagnostics: ${meta.version} | ${meta.screen} | ${meta.mode} | ${meta.input} | ${meta.viewport} | PWA: ${meta.standalone ? 'Yes' : 'No'}`,
+    meta ? diagnosticText(meta) : 'No optional diagnostics',
   ].join('\n');
 }
 
-function buildGitHubIssueUrl({ category, author, message, meta }) {
-  const catInfo = FEEDBACK_CATEGORY_META[category] || FEEDBACK_CATEGORY_META.bug;
-  const firstLine = message.split('\n')[0].replace(/\s+/g, ' ').trim();
-  const summary = firstLine.length > 68 ? `${firstLine.slice(0, 65).trimEnd()}...` : firstLine;
-  const title = `[${catInfo.prefix}] ${summary || 'Player Feedback'}`;
-  const body = [
-    `### ${catInfo.prefix} Report`,
-    '',
-    message,
-    '',
-    '---',
-    `**From:** ${author || 'Anonymous'}`,
-    `**Diagnostics:** ${meta.version} · ${meta.screen} · ${meta.mode} · ${meta.input} · ${meta.viewport} · PWA ${meta.standalone ? 'Yes' : 'No'}`,
-  ].join('\n');
-  const params = new URLSearchParams({
-    title,
-    body,
-    labels: `playtest-feedback,${catInfo.label}`,
+const diagnosticToggle=document.getElementById('feedback-diagnostics');
+function diagnosticText(meta){
+  return [meta.version,meta.screen,meta.mode,meta.input,meta.viewport,
+    meta.standalone?'Installed':'Browser',meta.origin].join(' · ');
+}
+function refreshDiagnostics(){
+  feedbackDiagPreviewEl.hidden=!diagnosticToggle.checked;
+  feedbackDiagPreviewEl.textContent=diagnosticToggle.checked?diagnosticText(buildFeedbackDiagnostics()):'';
+}
+diagnosticToggle.addEventListener('change',refreshDiagnostics);
+
+function reviewFeedback(report){
+  const dialog=document.createElement('dialog');
+  dialog.className='feedback-review';
+  dialog.setAttribute('aria-label','Review public report');
+  dialog.innerHTML='<h2>Post to GitHub?</h2><p>This goes through the game’s feedback service to MickeyWilliamson/PrimalColor. Anyone may read it. The service uses your IP address for rate limiting.</p><pre></pre><form method="dialog"><button value="back" autofocus>Edit</button><button value="post">Post publicly</button></form>';
+  dialog.querySelector('pre').textContent=formatFeedbackPlainText(report);
+  dialog.onkeydown=e=>e.stopPropagation();
+  document.body.append(dialog);
+  return new Promise(resolve=>{
+    dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='post');};
+    dialog.showModal();
   });
-  return `https://github.com/${FEEDBACK_CONFIG.githubRepo}/issues/new?${params.toString()}`;
 }
 
 function setFeedbackCategory(category) {
@@ -1393,13 +1399,16 @@ function setFeedbackStatus(text, isError = false) {
 }
 
 function resetFeedbackFormView() {
+  feedbackAuthorInput.value='';
+  diagnosticToggle.checked=false;
+  refreshDiagnostics();
   if (feedbackFormEl) feedbackFormEl.classList.remove('hidden');
   if (feedbackSuccessEl) feedbackSuccessEl.classList.add('hidden');
   if (feedbackFallbackEl) feedbackFallbackEl.classList.add('hidden');
   setFeedbackStatus('');
   if (btnFeedbackSubmit) {
     btnFeedbackSubmit.disabled = false;
-    btnFeedbackSubmit.textContent = 'SEND FEEDBACK';
+    btnFeedbackSubmit.textContent = 'REVIEW REPORT';
   }
 }
 
@@ -1419,15 +1428,8 @@ function openFeedbackModal(from = 'settings') {
     }
   }
   resetFeedbackFormView();
-  if (feedbackAuthorInput && !feedbackAuthorInput.value && state.playerName) {
-    feedbackAuthorInput.value = state.playerName;
-  }
   setFeedbackCategory(state.feedbackCategory || 'bug');
   updateFeedbackCharCount();
-  const meta = buildFeedbackDiagnostics();
-  if (feedbackDiagPreviewEl) {
-    feedbackDiagPreviewEl.textContent = `Auto-attached: ${meta.version} · ${meta.screen} · ${meta.input} · ${meta.viewport}`;
-  }
   screenFeedbackEl.classList.remove('hidden');
   if (feedbackMessageInput) {
     setTimeout(() => feedbackMessageInput.focus(), 40);
@@ -1464,7 +1466,8 @@ async function submitFeedback(e) {
   const author = (feedbackAuthorInput?.value || '').trim().slice(0, 40);
   const website = (feedbackWebsiteInput?.value || '').trim();
   const category = state.feedbackCategory || 'bug';
-  const meta = buildFeedbackDiagnostics();
+  const meta = diagnosticToggle.checked ? buildFeedbackDiagnostics() : null;
+  if(website || !await reviewFeedback({category,author,message,meta}))return;
 
   setFeedbackStatus('');
   if (feedbackFallbackEl) feedbackFallbackEl.classList.add('hidden');
@@ -1473,12 +1476,7 @@ async function submitFeedback(e) {
     btnFeedbackSubmit.textContent = 'SENDING...';
   }
 
-  // Always prepare the fallback GitHub link in case direct Worker relay isn't active
-  const issueUrl = buildGitHubIssueUrl({ category, author, message, meta });
-  if (btnFeedbackGithub) {
-    btnFeedbackGithub.href = issueUrl;
-  }
-
+  // Keep free text out of navigation URLs and browser history.
   const endpoint =
     window.location.hostname.endsWith('.github.io') && FEEDBACK_CONFIG.workerApiUrl
       ? FEEDBACK_CONFIG.workerApiUrl
@@ -1488,7 +1486,8 @@ async function submitFeedback(e) {
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ category, author, message, website, meta }),
+      credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+      body: JSON.stringify({category,author,message,...(meta?{meta}:{})}),
     });
     const data = await res.json().catch(() => ({}));
 
@@ -1511,7 +1510,7 @@ async function submitFeedback(e) {
       setFeedbackStatus(data?.error || 'Could not send feedback — please check your message.', true);
       if (btnFeedbackSubmit) {
         btnFeedbackSubmit.disabled = false;
-        btnFeedbackSubmit.textContent = 'SEND FEEDBACK';
+        btnFeedbackSubmit.textContent = 'REVIEW REPORT';
       }
       return;
     }
@@ -2103,7 +2102,7 @@ btnRematch.addEventListener('click', () => {
       modeOverride: state.customPlaytestOpts?.mode,
       difficultyOverride: state.customPlaytestOpts?.difficulty,
     });
-  } else startMatch({ seedOverride: isRandomMapId(state.mapId) ? state.randomSeed : null, workshop:state.workshop });
+  } else startMatch({ seedOverride: beforeTrial ? state.activeMatchSeed : isRandomMapId(state.mapId) ? state.randomSeed : null, workshop:state.workshop });
 });
 if (btnGameoverLobby) {
   btnGameoverLobby.addEventListener('click', () => {
@@ -2182,7 +2181,7 @@ if (btnFeedbackCopy) {
     audio.playUiClick();
     const message = (feedbackMessageInput?.value || '').trim();
     const author = (feedbackAuthorInput?.value || '').trim().slice(0, 40);
-    const meta = buildFeedbackDiagnostics();
+    const meta = diagnosticToggle.checked ? buildFeedbackDiagnostics() : null;
     const text = formatFeedbackPlainText({
       category: state.feedbackCategory || 'bug',
       author,
@@ -2892,9 +2891,27 @@ function applyUrlChallengeParams() {
 // =========================================================================
 
 let builderTuning = null;
+let beforeTrial=null;
+function restoreTrialMenu(){
+  if(!beforeTrial)return;
+  Object.assign(state,beforeTrial);
+  beforeTrial=null;
+  updateColorSelectionUI();
+  updateDifficultySelectionUI();
+}
+function repeatWorkshop(match,seed,profile){
+  if(state.settingsOpenedFrom!=='start'||screenSettingsEl.classList.contains('hidden')||!canPlay(match.map))return false;
+  const {mapId,chapterId,randomSeed,playerFaction,matchMode,difficulty}=state;
+  beforeTrial={mapId,chapterId,randomSeed,playerFaction,matchMode,difficulty};
+  Object.assign(state,{mapId:match.map,chapterId:getChapterForMapId(match.map),playerFaction:match.color,
+    matchMode:match.mode,difficulty:match.difficulty,randomSeed:seed});
+  updateColorSelectionUI();
+  startMatch({workshop:profile,seedOverride:seed});
+  return true;
+}
 document.getElementById('btn-log').onclick=async()=>{
   const {openDashboard}=await import('./dev/playDashboard.js');
-  if(state.screen==='start' || state.settingsOpenedFrom==='start')openDashboard();
+  if(state.screen==='start' || state.settingsOpenedFrom==='start')openDashboard(repeatWorkshop);
 };
 window.addEventListener('play-log-change',()=>document.getElementById('btn-log').textContent=loggingEnabled()?'ON':'OPEN');
 document.getElementById('btn-trial').onclick=async()=>{

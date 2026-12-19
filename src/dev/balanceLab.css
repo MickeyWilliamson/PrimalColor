@@ -140,3 +140,13 @@ body[data-theme=dark] .balance-lab :is(header, footer, button, summary, input, h
 .play-log .event-lines {font-variant-numeric:tabular-nums;line-height:1.6;overflow-wrap:anywhere}
 .play-log .event-lines div:nth-child(odd) {background:#70acff24}
 .play-log .matches summary {scroll-margin-top:70px}
+
+.wk-shelf .shelf-line,.repeat-trial {display:flex;gap:8px;margin:9px 0;align-items:stretch}
+.wk-shelf .shelf-line>:first-child {flex:1;min-width:0}
+.wk-shelf input {width:100%;font-size:16px}
+.wk-shelf .saved-rows button:last-child {background:var(--rose)}
+.wk-shelf p {overflow-wrap:anywhere}
+.wk-shelf button,.repeat-trial button,.repeat-trial select {min-height:44px}
+.repeat-trial {flex-wrap:wrap;background:#65b7ff26;padding:12px;border-left:4px solid var(--sky)}
+.repeat-trial p,.repeat-trial strong {width:100%;margin:0}
+.repeat-trial select,.repeat-trial button {flex:1 1 115px}

@@ -1,3 +1,4 @@
+import {mountPresets} from './presetShelf.js';
 import {records} from './playLog.js';
 import {presets,preset,selection,applyProfile} from './towerProfiles.js';
 
@@ -42,6 +43,7 @@ export function openWorkshop(onApply=()=>{}) {
     <header><h2>Tower Workshop</h2><button type="button" aria-label="Cancel">×</button></header>
     <p>Use Test arena in Settings for solo play. Also applies to Lab and Builder. Regular Play stays unchanged.</p>
     <nav class="wk-presets"></nav><p class="wk-tip"></p>
+    <details class="wk-shelf"></details>
     <form><div class="wk-fields"></div>
       <footer><span role="status"></span><button type="submit" class="lab-go">Apply to tests</button></footer>
     </form>`;
@@ -73,6 +75,10 @@ export function openWorkshop(onApply=()=>{}) {
     };
     $('nav').after(recall);
   }
+  mountPresets($('.wk-shelf'),()=>{
+    status();
+    return $('footer button').disabled?null:structuredClone(draft);
+  },profile=>{draft=profile;draw();});
   function status() {
     for(const btn of $('nav').children) btn.setAttribute('aria-pressed',String(btn.textContent===draft.name));
     $('.wk-tip').textContent=tips[draft.name];

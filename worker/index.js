@@ -98,7 +98,10 @@ function buildIssueTitle(prefix, message) {
 }
 
 function buildIssueBody({ categoryInfo, author, message, meta }) {
-  const safeMeta = meta && typeof meta === 'object' ? meta : {};
+  if(!meta || typeof meta!=='object'){
+    return [`### ${categoryInfo.prefix} Report`,'',message,'','---',`From: ${author || 'Anonymous Player'}`].join('\n');
+  }
+  const safeMeta=meta;
   const lines = [
     `### ${categoryInfo.prefix} Report`,
     '',

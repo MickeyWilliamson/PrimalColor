@@ -1138,3 +1138,18 @@ body.cut-paper #screen-gameover .cpu-pill {color:var(--print);background:var(--c
   #screen-gameover .cpu-reveal {gap:3px}
   #screen-gameover .cpu-pill {font-size:10px;padding:2px 4px;overflow-wrap:anywhere}
 }
+
+/* Public feedback is separate from the private playtest log. */
+#screen-feedback .public-note,.feedback-review {background:#fffbed;color:#0a1124;border:2px solid #0a1124;padding:10px;line-height:1.4}
+#screen-feedback .public-note {box-shadow:3px 3px #ff6273;font-weight:700;font-size:14px}
+#screen-feedback .feedback-consent {display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+#feedback-diagnostics {width:22px;height:22px;accent-color:#1964bb}
+.feedback-review {margin:auto;width:min(440px,92vw);max-height:90dvh;padding:18px;box-shadow:5px 5px #65b7ff;overflow:auto}
+.feedback-review::backdrop {background:#080f22ce}
+.feedback-review h2 {display:inline-block;background:#ffdc27;padding:2px 7px;transform:rotate(-2deg);margin-bottom:12px}
+.feedback-review pre {white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.4 var(--font-main);padding:10px;border-left:5px solid #2866c5;background:#dceaff;margin-block:12px;user-select:text}
+.feedback-review form {display:flex;gap:10px}
+.feedback-review button {cursor:pointer;background:white;color:#0a1124;min-height:44px;border:2px solid;box-shadow:2px 3px #0a1124;padding:6px 14px;font:800 15px var(--font-main)}
+.feedback-review button:last-child {background:#ffdc27;flex:1}
+body[data-theme=dark] .feedback-review {background:#191e32;color:#fffbed;border-color:#fffbed}
+.feedback-review :is(pre,h2) {color:#0a1124}
