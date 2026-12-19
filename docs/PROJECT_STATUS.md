@@ -1,5 +1,9 @@
 # Primal Color · Start here
 
+## Workshop repeatability and public feedback
+
+Named presets stay in the browser. Finished local Workshop entries can start the same seed with a different friendly rule. Feedback presents a public posting review and optional diagnostics. See [Playtest Log](PLAYTEST_LOG.md). The separate [results study](../post-match.html) uses sample data only. Choose a direction before integrating it into gameplay.
+
 ## Transfer experiments and mobile HUD
 
 Build 3.49 expands [Playtest Log](PLAYTEST_LOG.md) timelines, separates manual limits from rally retries and compares finished Workshop runs with matched settings. Restore last test is opt-in and local. The troop balance meter keeps its width while Overdrive counts down (#64). No rule changes. Continue comparing friendly transfers before tuning arenas, tower identities or difficulty.

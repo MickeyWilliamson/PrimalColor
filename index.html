@@ -968,6 +968,7 @@
           </div>
 
           <form id="feedback-form" class="feedback-form" novalidate>
+            <p class="public-note">This report can become a public GitHub issue. Leave out personal details and private links.</p>
             <div class="mp-field-row">
               <span class="mp-label">Category</span>
               <div id="feedback-cat-picker" class="feedback-cat-grid" role="radiogroup" aria-label="Feedback category">
@@ -1011,8 +1012,8 @@
                 class="mp-input feedback-input"
                 type="text"
                 maxlength="40"
-                autocomplete="nickname"
-                placeholder="e.g. Alex (leave blank for anonymous)"
+                autocomplete="off"
+                placeholder="Leave blank to omit your name"
               />
             </div>
 
@@ -1042,13 +1043,14 @@
               aria-hidden="true"
             />
 
+            <label class="feedback-consent"><input id="feedback-diagnostics" type="checkbox"> Include game and screen details</label>
             <div id="feedback-diag-preview" class="feedback-diag" aria-label="Attached diagnostics"></div>
 
             <div id="feedback-status" class="feedback-status hidden" role="status" aria-live="polite"></div>
 
             <div id="feedback-fallback" class="feedback-fallback hidden">
               <p class="feedback-fallback-text">
-                Direct submit isn't active on this host yet — send your formatted report in one tap:
+                Delivery could not be confirmed. Check GitHub before retrying. Copy the report and paste it into a new public issue if needed.
               </p>
               <div class="feedback-fallback-actions">
                 <button id="btn-feedback-copy" class="glass-btn" type="button">COPY REPORT</button>
@@ -1066,7 +1068,7 @@
 
             <div class="modal-actions">
               <button id="btn-feedback-submit" class="play-cta modal-primary" type="submit">
-                SEND FEEDBACK
+                REVIEW REPORT
               </button>
               <button id="btn-feedback-cancel" class="glass-btn" type="button">Cancel</button>
             </div>

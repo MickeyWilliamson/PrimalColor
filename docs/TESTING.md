@@ -66,3 +66,9 @@ In Dev Tools choose Preview chapter to repeat the introduction without consuming
 
 - For #64 verify that starting and ending Overdrive leaves the troop bar and counts in place. Check three-digit counts, colorblind symbols and tip access at 411 × 918, small phones, landscape and desktop. See `tests/overdrive-hud.spec.js`.
 - Test a match longer than 120 events, the 4,096-event overflow path, a filtered JSON download and the final territory sample. Restore a completed Workshop game after reload, change only its rule and confirm both games appear together. Changing one tower number should create a separate group.
+
+## Feedback, saved profiles and seeded retests
+
+Use a stubbed feedback endpoint for both consent paths. Confirm no POST occurs before public confirmation. Check that the optional author starts empty and that Builder names, preset labels and raw report bodies never appear in fallback URLs. Save two Workshop drafts, reload and change one. Confirm the other, official progress and menu selection survive a matched-seed run. See `tests/workshop-rematch.spec.js`.
+
+Open `post-match.html` directly to compare A (territory chart) and B (turning points). Switch outcomes, scrub or play the chart, and select a moment. Check both themes in portrait, landscape and desktop. This separate study has no game entry point or access to saved results.

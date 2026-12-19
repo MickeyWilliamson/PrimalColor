@@ -8,6 +8,16 @@ Play normally or select an arena, difficulty and mode, then choose **Tower Works
 
 Open the log again and expand a match for its territory chart, powers, tower breakdown and events. Filter before exporting JSON. The local file includes test settings and local solo seeds. Keep real reports private. The last 150 reports fit subject to browser storage. Oldest nonqueued reports roll off first. Export before clearing. Turning recording off keeps history and cancels pending sends. Clearing the log leaves game progress alone. Abrupt process termination can prevent the last report from being saved.
 
+## Named presets and matched starts
+
+In Tower Workshop, expand **My presets**, enter a name and choose **Save preset**. Use another name to keep a variation. Reusing a name prompts before replacing it. Loading edits the draft. **Apply to tests** remains explicit. Deleting a saved preset leaves existing reports alone. Names are local to the current browser and origin and stay out of match reports, exports, Lab jobs and private sync.
+
+To repeat a starting situation, open a finished local Workshop report and choose the transfer rule beside **Play same seed**. This uses its recorded arena, seed, mode, color, difficulty and numeric profile. An arena must be accessible. An unavailable map may require the developer unlock. The current game code and device orientation apply. You play the match again yourself. Recorded inputs are not replayed. An older build may have different rules, so compare within one build. The normal menu selection and Workshop draft are preserved. Cloud reports have no seed. Leave recording on to save the new result.
+
+## Feedback
+
+The report form is separate from logging. The name starts blank. Optional diagnostics show the version, screen, mode and arena, difficulty, input, viewport, installation state and a coarse hosting label. Custom names are replaced by Builder. Review the report before **Post publicly**. The relay processes the IP for rate limiting. Do not submit private information. A failed submission offers copy and a blank GitHub issue link. Verify delivery before retrying.
+
 ## Compare transfer rules on one phone
 
 1. Finish a Workshop test with the tower numbers you want. After a reload, use **Restore last test** in Tower Workshop to load the latest locally recorded, finished Workshop setup into the editor. Restarts and exits are skipped. Review it, choose a different friendly rule and select **Apply to tests**. Restoring alone changes nothing. Select the same arena, difficulty and mode yourself.
