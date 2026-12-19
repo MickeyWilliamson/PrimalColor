@@ -1,7 +1,7 @@
 import { observeMatch } from './matchStats.js';
 
 const setting='pc.log.opt.v1', prefix='pc.log.row.', maxRows=150;
-let current=null, invite='', running=false, retry, error='', syncing='', controller;
+let current=null, invite='', running=false, again=false, retry, error='', syncing='', controller;
 export function enabled() {
   try {return localStorage.getItem(setting)==='yes';} catch {return false;}
 }
@@ -113,7 +113,8 @@ export async function share(token){
   return flush();
 }
 export async function flush(){
-  if(!invite || !enabled() || running)return;
+  if(!invite || !enabled())return;
+  if(running){again=true;return;}
   running=true;clearTimeout(retry);
   try{
     for(const r of records().reverse()){
@@ -129,7 +130,10 @@ export async function flush(){
     syncing=invite?'Sharing new solo matches in this tab.':'';
   } catch {
     if(invite) {syncing='Queued offline or upload failed. Retrying in one minute.';retry=setTimeout(flush,60000);}
-  } finally {running=false;changed();}
+  } finally {
+    running=false;changed();
+    if(again){again=false;void flush();}
+  }
 }
 window.addEventListener('online',flush);
 window.addEventListener('storage',e=>{

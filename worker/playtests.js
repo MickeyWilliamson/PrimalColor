@@ -39,7 +39,7 @@ async function authorized(request,secret){
   const [a,b]=await Promise.all([hash(actual.slice(7)),hash(secret)]);
   return crypto.subtle.timingSafeEqual(a,b);
 }
-export async function playtests(request,env,verify=authorized){
+export async function playtests(request,env){
   const url=new URL(request.url);
   const db=env.PLAYTEST_DB, write=env.PLAYTEST_WRITE, read=env.PLAYTEST_READ;
   if(!db || !write || !read || write.length<32 || read.length<32 || write===read ||
@@ -49,7 +49,7 @@ export async function playtests(request,env,verify=authorized){
   if(origin && origin!==url.origin)return fail(403);
   const check=request.method==='GET' && url.searchParams.get('check')==='1';
   try {
-    if(!await verify(request,check||request.method==='POST'?write:read))return fail(401);
+    if(!await authorized(request,check||request.method==='POST'?write:read))return fail(401);
     if(check){
       await db.prepare('SELECT id FROM playtests LIMIT 1').first();
       return json({ok:true});

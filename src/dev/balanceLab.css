@@ -120,3 +120,11 @@ body[data-theme=dark] .balance-lab :is(header, footer, button, summary, input, h
 .play-log [role=status] {font-size:13px}
 .play-log .clear {background:var(--rose)}
 @media(max-width:380px){.play-log .scores {grid-template-columns:repeat(2,1fr)}.play-log h2{font-size:18px}}
+
+.play-log .log-insights:not(:empty) {padding:10px 12px;border-left:5px solid var(--sky);margin:12px 0;background:#70acff24}
+.play-log .log-insights strong {text-transform:uppercase;font-size:13px;letter-spacing:.04em}
+.play-log .territory {margin:10px 0;padding:10px;background:#10192e;color:#fffbed}
+.play-log .samples {display:flex;align-items:end;gap:1px;height:80px;margin:7px 0;border-bottom:1px solid #fffbed;background:repeating-linear-gradient(#ffffff29 0 1px,transparent 1px 20px)}
+.play-log .samples span {flex:1;display:flex;align-items:end;height:100%}
+.play-log .samples i {flex:1;background:var(--sky)}
+.play-log .samples i+i {background:var(--rose)}

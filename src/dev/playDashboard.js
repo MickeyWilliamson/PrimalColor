@@ -10,6 +10,42 @@ const rate=(n,d)=>d?Math.round(n/d*100)+'%':'—';
 const node=(tag,text,cls='')=>{
   const el=document.createElement(tag); el.textContent=text; el.className=cls; return el;
 };
+function territory(match){
+  const chart=node('figure','','territory');
+  chart.append(node('figcaption','Tower control  ·  You / strongest rival'));
+  const strip=node('div','','samples');
+  const max=Math.max(1, ...match.history.map(([,a,b])=>Math.max(a,b)));
+  for(const [sec,own,other] of match.history){
+    const pair=node('span','');
+    pair.title=duration(sec)+' · '+own+' vs '+other;
+    for(const value of [own,other]){
+      const bar=node('i','');
+      bar.style.height=rate(value,max);
+      pair.append(bar);
+    }
+    strip.append(pair);
+  }
+  const [end,own,rival]=match.history.at(-1);
+  chart.append(strip,node('small','Blue = you · Pink = rival · '+own+' vs '+rival+' at '+duration(end)));
+  return chart;
+}
+function insights(results){
+  const stats=results.filter(m=>m.source!=='online');
+  const box=node('section','','log-insights');
+  if(!stats.length)return box;
+  const sum=(group,k)=>group.reduce((n,m)=>n+m.stats[k],0);
+  const openings=stats.filter(m=>m.stats.firstAttack>=0);
+  const pairs=stats.filter(m=>m.stats.firstPair>=0&&m.stats.firstPair<=60);
+  const wins=group=>group.filter(m=>m.outcome==='victory').length;
+  const comebacks=stats.filter(m=>m.stats.worstDeficit>=2);
+  box.append(node('strong','Solo patterns · '+stats.length+' finished'),
+    node('p','First attack '+(openings.length?duration(sum(openings,'firstAttack')/openings.length)+' avg':'—')+
+      ' · Peak stack '+Math.max(...stats.map(m=>m.stats.peak))+
+      ' · Over cap '+rate(sum(stats,'overCapSeconds'),sum(stats,'ownedSeconds'))+' of tower time'),
+    node('p','Two Prisms by 60s · '+wins(pairs)+' wins in '+pairs.length+' games'),
+    node('p','Trailed by 2+ towers · '+wins(comebacks)+' wins in '+comebacks.length+' games'));
+  return box;
+}
 export function openDashboard(){
   loadLabStyle();
   const dlg=document.createElement('dialog');
@@ -32,6 +68,7 @@ export function openDashboard(){
     <div class="log-choice"><strong class="location"></strong><button class="local">This device</button></div>
     <div class="filters"></div>
     <div class="scores"></div>
+    <div class="patterns"></div>
     <section class="arenas"></section>
     <div class="log-choice"><button class="download lab-go">Export filtered JSON</button><button class="clear">Clear local log</button></div>
     <div class="matches"></div>`;
@@ -39,8 +76,7 @@ export function openDashboard(){
   let remote=null,visible=[],filters={},busy=false;
   const syncNote=$('.sync-status');
   function detail(m){
-    const box=node('details','');
-    box.append(node('summary',label(m.map)+' · '+m.outcome+' · '+duration(m.seconds)));
+    const box=document.createDocumentFragment();
     box.append(node('p',new Date(m.at).toLocaleString()+' · '+m.source+' · '+m.difficulty+' · '+m.mode+' · '+m.color+' · '+m.layout+' · v'+m.build));
     box.append(node('p',m.profile+' / '+m.rule+' · Attempt '+m.attempt+' · '+m.stars+' stars'+(m.personalBest?' · Best in log':'')));
     if(m.source==='online')return box;
@@ -48,6 +84,14 @@ export function openDashboard(){
     box.append(node('p','First capture '+(s.firstCapture<0?'—':duration(s.firstCapture))+' · First attack '+(s.firstAttack<0?'—':duration(s.firstAttack))+' · '+s.converted+'/'+s.attacksResolved+' pushes converted'));
     box.append(node('p',s.captures+' captures · '+s.losses+' losses · '+s.upgrades+' upgrades · '+s.laserKills+' laser kills · '+s.siphons+' siphons'));
     box.append(node('p','Peak '+s.peak+' troops · '+s.overCapSeconds+' tower-seconds over cap · '+s.rallyTroops+' by rally · '+s.heldBack+' held back'));
+    if(m.history.length>1) box.append(territory(m));
+    const more=node('details','');
+    more.append(node('summary','Combat & powers'),
+      node('p',s.troops+' troops launched · '+s.counterattacks+' counterattacks · '+s.recaptures+' recaptures · '+s.longestQuiet+' s longest capture gap'),
+      node('p',s.peakPrisms+' Prisms at once · '+s.pairSeconds+' s with a pair · '+s.shellKills+' shell kills'),
+      node('p',s.rallyOrders+' rallies · '+s.rallyStops+' limited sends by rally · '+s.reinforced+' troops sent to allies'),
+      node('p',s.overdrives+' Overdrives · '+s.orangeSeconds+' s in Surge · '+s.greenSeconds+' s in Ward · '+s.purpleSeconds+' s controlling Vortex'));
+    box.append(more);
     const table=node('div','','tower-rows');
     table.append(node('strong','Tower / time held / peak troops'));
     for(const t of m.towers.filter(t=>t.owned||t.start===1)){
@@ -93,6 +137,7 @@ export function openDashboard(){
     for(const [n,t] of [[done.length,'Finished'],[rate(wins.length,done.length),'Wins'],[done.length?duration(done.reduce((n,m)=>n+m.seconds,0)/done.length):'—','Avg time'],[visible.length-done.length,'Left early']]){
       const stat=node('div','');stat.append(node('b',n),node('small',t));totals.append(stat);
     }
+    $('.patterns').replaceChildren(insights(done));
     $('.arenas').replaceChildren();
     for(const map of new Set(done.map(m=>m.map))){
       const group=done.filter(m=>m.map===map),w=group.filter(m=>m.outcome==='victory').length;
@@ -106,10 +151,11 @@ export function openDashboard(){
     if(!visible.length) $('.matches').append(node('p',list.length?'No matches fit these filters.':'No reports yet. Turn on recording, then play a match.'));
     for(const m of visible){
       const row=node('details','');row.append(node('summary',label(m.map)+' · '+m.outcome+' · '+duration(m.seconds)));
-      row.ontoggle=()=>{if(row.open&&row.children.length===1)row.append(...Array.from(detail(m).children).slice(1));};
+      row.ontoggle=()=>{if(row.open&&row.children.length===1)row.append(detail(m));};
       $('.matches').append(row);
     }
   }
+  $('.record').setAttribute('aria-label','Record my matches');
   $('.record').onclick=()=>setRecording(!enabled());
   $('.stop').onclick=()=>{stopSharing();syncNote.textContent='Sharing off.';};
   $('.local').onclick=()=>{remote=null;filters={};draw();};

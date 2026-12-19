@@ -1,5 +1,11 @@
 # Primal Color · Start here
 
+## Playtest analytics review
+
+The [Playtest Log](PLAYTEST_LOG.md) defaults off. Local reports do not require a Cloudflare database. The Worker rejects remote reads and writes until the private D1 binding, production hostname and two independent secrets are configured. Keep private sync invite-only. Public analytics remain a later decision.
+
+Tower Workshop → Apply to tests → Test arena launches an isolated solo run. Regular Play, Daily and online rules remain unchanged. Tower identity pairs the faster Forge and five-defender Prism with capped friendly rallies. Lab data now includes actual starting tower IDs to study #53 before adjusting spawns. Preserve the accessible Classic Triad start.
+
 Through [PR #54](https://github.com/MickeyWilliamson/PrimalColor/pull/54) (`bf71e90`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
 ## Shipped milestones

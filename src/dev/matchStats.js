@@ -124,11 +124,14 @@ export function observeMatch(sim, meta) {
       for(const z of sim.zones) if(z.type==='green' && (t.x-z.x)**2+(t.y-z.y)**2<=(z.radius+t.radius*.5)**2) green=true;
     }
     if(green) stats.greenSeconds+=dt;
+    let purple=false,orange=false;
     for(const z of sim.zones) {
-      if(z.type==='purple' && z.dominantFaction===me) stats.purpleSeconds+=dt;
+      if(z.type==='purple' && z.dominantFaction===me) purple=true;
       if(z.type==='orange' && sim.troops.some(t=>t.alive && t.owner===me && t.state==='transit' &&
-        (t.x-z.x)**2+(t.y-z.y)**2<=z.radius**2)) stats.orangeSeconds+=dt;
+        (t.x-z.x)**2+(t.y-z.y)**2<=z.radius**2)) orange=true;
     }
+    if(orange) stats.orangeSeconds+=dt;
+    if(purple) stats.purpleSeconds+=dt;
     if(prisms) first('firstPrism');
     if(prisms>=2) {
       if(stats.firstPair<0) event('pair');
@@ -138,7 +141,7 @@ export function observeMatch(sim, meta) {
     stats.peakPrisms=Math.max(stats.peakPrisms,prisms);
     const leader=Math.max(0,...Object.values(opponents));
     stats.worstDeficit=Math.max(stats.worstDeficit,leader-count);
-    if(now-lastPoint>=10 && history.length<120) {
+    if((now-lastPoint>=10 || (sim.status!=='playing' && now>lastPoint)) && history.length<120) {
       history.push([round(now),count,leader,army,prisms]);
       lastPoint=now;
     }
