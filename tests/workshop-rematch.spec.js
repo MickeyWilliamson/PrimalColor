@@ -55,7 +55,7 @@ test('preset names stay local, multiple presets persist independently, applying 
   await expect(dlg.locator('.saved-rows .shelf-line')).toHaveCount(1);
   const selected=()=>page.evaluate(async()=>(await import('/src/dev/towerProfiles.js')).selection());
   expect((await selected()).name).toBe('Original');
-  await dlg.getByText('Apply to tests').click();
+  await dlg.getByRole('button',{name:'Apply to tests',exact:true}).click();
   expect((await selected()).name).toBe('Tower identity');
   expect(JSON.stringify(await selected())).not.toContain('Private trial');
 });
