@@ -312,3 +312,43 @@ test('review and reuse finished tests, compare only matched settings, page throu
   expect((await current()).reinforcements).toBe('rallies');
   expect((await current()).tiers.prism[0].softCap).toBe(20);
 });
+
+test('quota pressure preserves previous rows and warns about shorter timelines',async({page})=>{
+  await page.goto('/');
+  const results=await page.evaluate(async()=>{
+    const {GameSim}=await import('/src/sim/gameSim.js');
+    const log=await import('/src/dev/playLog.js');
+    log.setRecording(true);
+    const write=Storage.prototype.setItem;
+    let ceiling=200;
+    Storage.prototype.setItem=function(key,value){
+      if(key.startsWith('pc.log.row.')&&JSON.parse(value).match.timeline.length>ceiling)
+        throw new DOMException('Insufficient space','QuotaExceededError');
+      return write.call(this,key,value);
+    };
+    try{
+      const run=()=>{
+        const sim=new GameSim({disableAi:true});
+        log.beginLog(sim,'solo','classic_triad','test');
+        for(let i=1;i<=180;i++){
+          sim.elapsed=i;
+          log.sampleLog([{type:'overdrive_start',faction:sim.playerFaction}]);
+        }
+        log.finishLog('victory');
+        return log.status().error;
+      };
+      run();
+      ceiling=100;
+      const warning=run();
+      ceiling=0;
+      const failure=run();
+      const saved=log.records().map(({match:m})=>[m.timeline.length,m.timeline[0][0],m.timeline.at(-1)[0],m.omitted,m.stats.overdrives]);
+      return {warning,failure,saved};
+    } finally {Storage.prototype.setItem=write;}
+  });
+  expect(results.warning).toContain('Shortened');
+  expect(results.failure).toContain('not saved');
+  expect(results.saved).toHaveLength(2);
+  expect(results.saved).toContainEqual([180,1,180,0,180]);
+  expect(results.saved).toContainEqual([90,1,180,90,180]);
+});

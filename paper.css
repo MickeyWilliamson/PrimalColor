@@ -470,6 +470,8 @@ body.cut-paper #hud .momentum-track { background:#46516a; border-radius:0; trans
 body.cut-paper #hud .momentum-fill { border-radius:0; background:var(--sun); }
 body.cut-paper #hud .momentum-wrap.overdrive { background:var(--sun); animation:none; }
 body.cut-paper #hud .momentum-wrap.overdrive .momentum-label { color:var(--ink); }
+body.cut-paper #hud .momentum-wrap.overdrive .momentum-track { background:var(--milk); }
+body.cut-paper #hud .momentum-wrap.overdrive .momentum-fill { background:var(--ink); }
 body.cut-paper #hud .balance-bar { border-radius:0; transform:skew(-9deg); }
 body.cut-paper #hud .balance-bar::after { display:none; }
 body.cut-paper #hud .count-chip { color:var(--hud-ink); text-shadow:none; }
@@ -586,7 +588,7 @@ body.cut-paper #hud .momentum-wrap.overdrive .momentum-label::after { content:" 
   body.cut-paper #hud .hud-online-pill { position:absolute; right:0; top:calc(100% + 5px); padding:3px 6px; }
 }
 @media(min-width:641px) and (max-width:960px) {
-  body.cut-paper #hud .hud-top-bar { grid-template-columns:minmax(0,1fr) minmax(150px,29vw) auto; }
+  body.cut-paper #hud .hud-top-bar { grid-template-columns:minmax(240px,1fr) minmax(150px,29vw) 1fr; }
   body.cut-paper #hud .hud-top-center { width:100%; }
 }
 @media(max-width:640px) {

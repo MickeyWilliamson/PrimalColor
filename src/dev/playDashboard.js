@@ -9,6 +9,7 @@ const label=id=>names.get(id)||rules[id]||id;
 const quantity=(n,single,plural=single+'s')=>n+' '+(n===1?single:plural);
 const duration=s=>Math.floor(s/60)+'∶'+String(Math.floor(s%60)).padStart(2,'0');
 const rate=(n,d)=>d?Math.round(n/d*100)+'%':'—';
+const shareOfTime=(n,d)=>n>0&&n<d/100?'<1%':rate(n,d);
 const node=(tag,text,cls='')=>{
   const el=document.createElement(tag); el.textContent=text; el.className=cls; return el;
 };
@@ -46,7 +47,7 @@ function insights(results){
   box.append(node('strong','Solo patterns · '+stats.length+' finished'),
     node('p','First attack '+(openings.length?duration(sum(openings,'firstAttack')/openings.length)+' avg':'—')+
       ' · Peak stack '+Math.max(...stats.map(m=>m.stats.peak))+
-      ' · Over cap '+rate(sum(stats,'overCapSeconds'),sum(stats,'ownedSeconds'))+' of tower time'),
+      ' · Over cap '+shareOfTime(sum(stats,'overCapSeconds'),sum(stats,'ownedSeconds'))+' of tower time'),
     node('p','Two Prisms by 60s · '+resultsFor(pairs)),
     node('p','Trailed by 2+ towers · '+resultsFor(comebacks)));
   return box;
@@ -81,7 +82,7 @@ function comparison(done){
       const mean=fn=>matches.reduce((n,x)=>n+fn(x),0)/matches.length;
       const card=node('section','','rule-card');
       const wins=matches.filter(x=>x.outcome==='victory').length;
-      card.append(node('strong',title+' · '+wins+' wins / '+matches.length+' finished'),
+      card.append(node('strong',title+' · Won '+wins+' of '+matches.length),
         node('div',duration(mean(x=>x.seconds))+' avg · Peak '+Math.round(mean(x=>x.stats.peak))+' avg'));
       if(matches.every(x=>x.stats.manualLimited!=null)){
         card.append(node('div','Limited per game · Manual '+mean(x=>x.stats.manualLimited).toFixed(1)+
@@ -112,8 +113,9 @@ function eventPages(m){
     position.textContent=(page+1)+' / '+(last+1);
     prev.disabled=!page;
     next.disabled=page===last;
-    const start=page*size;
-    m.timeline.slice(start,start+size).forEach(([sec,verb,id,to,n],i)=>{
+    const end=m.timeline.length-(last-page)*size;
+    const start=Math.max(0,end-size);
+    m.timeline.slice(start,end).forEach(([sec,verb,id,to,n],i)=>{
       if(start+i===split) list.append(node('strong',m.omitted+' events omitted here'));
       const action=({'auto':'rally send','auto-limit':'rally held','limit':'manual held'})[verb]||verb;
       const msg=verb==='zone'?['Solar Surge','Verdant Ward','Void Vortex'][n]||'Zone':action+(id>=0?' #'+(id+1):'')+(to>=0?' → #'+(to+1):'')+(n?' × '+n:'');
@@ -169,8 +171,8 @@ export function openDashboard(){
     box.append(node('p',[quantity(s.captures,'capture'),quantity(s.losses,'loss','losses'),quantity(s.upgrades,'upgrade'),quantity(s.laserKills,'laser kill'),quantity(s.siphons,'siphon')].join(' · ')));
     box.append(node('p','Peak '+quantity(s.peak,'troop')+' · Over cap '+s.overCapSeconds+' s across towers · '+s.rallyTroops+' by rally · '+s.heldBack+' held back'));
     if(s.manualLimited!=null)box.append(node('p',
-      'Manual · '+s.manualLimited+' limited orders ('+s.manualBlocked+' fully blocked) · '+s.manualHeld+' troops held back'),
-      node('p','Rallies · '+s.rallyStops+' limited attempts ('+s.rallyBlocked+' fully blocked) · '+s.rallyHeld+' held back including retries'));
+      'Manual · '+quantity(s.manualLimited,'limited order')+' ('+s.manualBlocked+' fully blocked) · '+s.manualHeld+' troops held back'),
+      node('p','Rallies · '+quantity(s.rallyStops,'limited attempt')+' ('+s.rallyBlocked+' fully blocked) · '+s.rallyHeld+' held back including retries'));
     if(m.history.length>1) box.append(territory(m));
     const more=node('details','');
     more.append(node('summary','Combat & powers'),

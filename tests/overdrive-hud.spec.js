@@ -2,7 +2,8 @@ import {test,expect} from '@playwright/test';
 
 test('issue 64 · Overdrive leaves troop meter and controls in place',async({page},info)=>{
   test.setTimeout(80000);
-  await page.goto('/');
+  // Load a challenge so first-run tutorial choices don't cover Play.
+  await page.goto('/?map=classic_triad');
   await page.evaluate(async()=>{
     const {GameSim}=await import('/src/sim/gameSim.js');
     // Exercise the normal syncHud path with static counts and a toggled timer.
@@ -44,6 +45,7 @@ test('issue 64 · Overdrive leaves troop meter and controls in place',async({pag
       expect(active.width).toBeCloseTo(idle.width,1);
       expect(active.x).toBeCloseTo(idle.x,1);
       expect(active.width).toBeGreaterThan(width>=390?125:80);
+      if(width>=800)expect(Math.abs(active.x+active.width/2-width/2)).toBeLessThan(1);
       expect(active.right).toBeLessThanOrEqual(width);
       expect(active.space).toBeGreaterThan(0);
       expect(active.gap).toBeGreaterThan(0);
