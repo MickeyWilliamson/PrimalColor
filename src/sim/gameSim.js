@@ -632,6 +632,7 @@ export class GameSim {
     const limit = target.owner === faction ? capacity(target,policy(this.tuning),isRally) : Infinity;
     const room = freeSlots(this,target,limit);
     let totalLaunched = 0;
+    let held = 0;
     const uniqueSources = [...new Set(sourceTowerIds)];
 
     if (this.remoteCommandHandler && faction === this.playerFaction) {
@@ -678,10 +679,7 @@ export class GameSim {
       const maxAllowed = garrisonTroops.length - minReserve;
       const requested = Math.min(rawCount, maxAllowed);
       const sendCount = Math.min(requested, room - totalLaunched);
-      if (sendCount < requested) this.emit({
-        type:'capacity', faction, isRally, sourceId:source.id, targetId:target.id,
-        held:requested-sendCount, sent:sendCount
-      });
+      held += requested - sendCount;
       if (sendCount <= 0) continue;
 
       // Launch troops closest to the target first for snappy feel
@@ -731,6 +729,11 @@ export class GameSim {
       });
     }
 
+    // A chained order has one outcome, even when several sources hit the cap.
+    if (held > 0) this.emit({
+      type:'capacity', faction, isRally, sourceId:uniqueSources.length===1?uniqueSources[0]:-1,
+      targetId:target.id, held, sent:totalLaunched
+    });
     if (totalLaunched > 0 && faction === this.playerFaction && !isRally) {
       this.stats.wavesSentByPlayer += 1;
     }

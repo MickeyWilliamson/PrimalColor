@@ -1850,7 +1850,7 @@ function handleMatchEvents(events) {
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
     if(ev.type==='capacity' && !ev.isRally && ev.faction===state.playerFaction){
-      showToast(ev.sent ? 'Only '+ev.sent+' slots free' : 'Friendly tower full', COLORS.yellow);
+      showToast(ev.sent ? ev.sent+' sent · '+ev.held+' held back' : 'Friendly tower full', COLORS.yellow);
     }
     if (ev.type === 'clash') {
       state.combatHeat = Math.min(1, state.combatHeat + 0.035);

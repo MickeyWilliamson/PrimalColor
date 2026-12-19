@@ -5,6 +5,7 @@ import {kinds} from './matchStats.js';
 
 const names=new Map([...MAPS.map(m=>[m.id,m.name]),...CHAPTERS.map(c=>[c.randomMapId,c.randomName]),['builder','Builder']]);
 const label=id=>names.get(id)||id;
+const quantity=(n,single,plural=single+'s')=>n+' '+(n===1?single:plural);
 const duration=s=>Math.floor(s/60)+'∶'+String(Math.floor(s%60)).padStart(2,'0');
 const rate=(n,d)=>d?Math.round(n/d*100)+'%':'—';
 const node=(tag,text,cls='')=>{
@@ -37,13 +38,14 @@ function insights(results){
   const openings=stats.filter(m=>m.stats.firstAttack>=0);
   const pairs=stats.filter(m=>m.stats.firstPair>=0&&m.stats.firstPair<=60);
   const wins=group=>group.filter(m=>m.outcome==='victory').length;
+  const resultsFor=group=>group.length?'Won '+wins(group)+' of '+group.length:'No examples yet';
   const comebacks=stats.filter(m=>m.stats.worstDeficit>=2);
   box.append(node('strong','Solo patterns · '+stats.length+' finished'),
     node('p','First attack '+(openings.length?duration(sum(openings,'firstAttack')/openings.length)+' avg':'—')+
       ' · Peak stack '+Math.max(...stats.map(m=>m.stats.peak))+
       ' · Over cap '+rate(sum(stats,'overCapSeconds'),sum(stats,'ownedSeconds'))+' of tower time'),
-    node('p','Two Prisms by 60s · '+wins(pairs)+' wins in '+pairs.length+' games'),
-    node('p','Trailed by 2+ towers · '+wins(comebacks)+' wins in '+comebacks.length+' games'));
+    node('p','Two Prisms by 60s · '+resultsFor(pairs)),
+    node('p','Trailed by 2+ towers · '+resultsFor(comebacks)));
   return box;
 }
 export function openDashboard(){
@@ -78,19 +80,19 @@ export function openDashboard(){
   function detail(m){
     const box=document.createDocumentFragment();
     box.append(node('p',new Date(m.at).toLocaleString()+' · '+m.source+' · '+m.difficulty+' · '+m.mode+' · '+m.color+' · '+m.layout+' · v'+m.build));
-    box.append(node('p',m.profile+' / '+m.rule+' · Attempt '+m.attempt+' · '+m.stars+' stars'+(m.personalBest?' · Best in log':'')));
+    box.append(node('p',m.profile+' / '+m.rule+' · Attempt '+m.attempt+' · '+quantity(m.stars,'star')+(m.personalBest?' · Best in log':'')));
     if(m.source==='online')return box;
     const s=m.stats;
-    box.append(node('p','First capture '+(s.firstCapture<0?'—':duration(s.firstCapture))+' · First attack '+(s.firstAttack<0?'—':duration(s.firstAttack))+' · '+s.converted+'/'+s.attacksResolved+' pushes converted'));
-    box.append(node('p',s.captures+' captures · '+s.losses+' losses · '+s.upgrades+' upgrades · '+s.laserKills+' laser kills · '+s.siphons+' siphons'));
-    box.append(node('p','Peak '+s.peak+' troops · '+s.overCapSeconds+' tower-seconds over cap · '+s.rallyTroops+' by rally · '+s.heldBack+' held back'));
+    box.append(node('p','First capture '+(s.firstCapture<0?'—':duration(s.firstCapture))+' · First attack '+(s.firstAttack<0?'—':duration(s.firstAttack))+' · Pushes converted '+s.converted+'/'+s.attacksResolved));
+    box.append(node('p',[quantity(s.captures,'capture'),quantity(s.losses,'loss','losses'),quantity(s.upgrades,'upgrade'),quantity(s.laserKills,'laser kill'),quantity(s.siphons,'siphon')].join(' · ')));
+    box.append(node('p','Peak '+quantity(s.peak,'troop')+' · Over cap '+s.overCapSeconds+' s across towers · '+s.rallyTroops+' by rally · '+s.heldBack+' held back'));
     if(m.history.length>1) box.append(territory(m));
     const more=node('details','');
     more.append(node('summary','Combat & powers'),
-      node('p',s.troops+' troops launched · '+s.counterattacks+' counterattacks · '+s.recaptures+' recaptures · '+s.longestQuiet+' s longest capture gap'),
-      node('p',s.peakPrisms+' Prisms at once · '+s.pairSeconds+' s with a pair · '+s.shellKills+' shell kills'),
-      node('p',s.rallyOrders+' rallies · '+s.rallyStops+' limited sends by rally · '+s.reinforced+' troops sent to allies'),
-      node('p',s.overdrives+' Overdrives · '+s.orangeSeconds+' s in Surge · '+s.greenSeconds+' s in Ward · '+s.purpleSeconds+' s controlling Vortex'));
+      node('p',quantity(s.troops,'troop')+' launched · '+quantity(s.counterattacks,'counterattack')+' · '+quantity(s.recaptures,'recapture')+' · Longest capture gap '+s.longestQuiet+' s'),
+      node('p','Peak Prisms '+s.peakPrisms+' · '+s.pairSeconds+' s with a pair · '+quantity(s.shellKills,'shell kill')),
+      node('p',quantity(s.rallyOrders,'rally','rallies')+' · '+quantity(s.rallyStops,'limited rally','limited rallies')+' · '+quantity(s.reinforced,'troop')+' sent to allies'),
+      node('p',quantity(s.overdrives,'Overdrive')+' · '+s.orangeSeconds+' s in Surge · '+s.greenSeconds+' s in Ward · '+s.purpleSeconds+' s controlling Vortex'));
     box.append(more);
     const table=node('div','','tower-rows');
     table.append(node('strong','Tower / time held / peak troops'));

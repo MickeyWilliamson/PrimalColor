@@ -187,3 +187,18 @@ test('only consented games queue, retry without seeds, stop on opt-out',async({p
   expect(await save()).toBe(2);
   expect(posts.length).toBe(2);
 });
+
+test('a chained send shares capacity and emits one accurate receipt',()=>{
+  const tuning={...preset(),reinforcements:'strict'};
+  const sim=new GameSim({tuning,seed:'trio',disableAi:true});
+  const [a,b,target]=sim.towers;
+  b.owner=target.owner=a.owner;
+  sim.grantTroops(b.id,20);
+  sim.grantTroops(target.id,target.softCap-3);
+  const count=a.garrison+b.garrison;
+  expect(sim.dispatchWave(a.owner,[a.id,b.id],target.id,1)).toBe(3);
+  const receipts=sim.drainEvents().filter(e=>e.type==='capacity');
+  expect(receipts).toHaveLength(1);
+  expect(receipts[0]).toMatchObject({sent:3,held:count-3});
+  expect(a.garrison+b.garrison).toBe(count-3);
+});
