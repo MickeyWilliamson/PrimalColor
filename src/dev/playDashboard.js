@@ -4,7 +4,8 @@ import {MAPS,CHAPTERS} from '../sim/maps.js';
 import {kinds} from './matchStats.js';
 
 const names=new Map([...MAPS.map(m=>[m.id,m.name]),...CHAPTERS.map(c=>[c.randomMapId,c.randomName]),['builder','Builder']]);
-const label=id=>names.get(id)||id;
+const rules={open:'Unlimited',rallies:'Cap rallies',strict:'Cap both',reserve:'Reserve'};
+const label=id=>names.get(id)||rules[id]||id;
 const quantity=(n,single,plural=single+'s')=>n+' '+(n===1?single:plural);
 const duration=s=>Math.floor(s/60)+'∶'+String(Math.floor(s%60)).padStart(2,'0');
 const rate=(n,d)=>d?Math.round(n/d*100)+'%':'—';
@@ -16,7 +17,9 @@ function territory(match){
   chart.append(node('figcaption','Tower control  ·  You / strongest rival'));
   const strip=node('div','','samples');
   const max=Math.max(1, ...match.history.map(([,a,b])=>Math.max(a,b)));
-  for(const [sec,own,other] of match.history){
+  // Keep both endpoints even on a narrow phone. JSON retains every sample.
+  const step=Math.max(1,Math.ceil((match.history.length-1)/63));
+  for(const [sec,own,other] of match.history.filter((_,i)=>i%step===0||i===match.history.length-1)){
     const pair=node('span','');
     pair.title=duration(sec)+' · '+own+' vs '+other;
     for(const value of [own,other]){
@@ -48,6 +51,85 @@ function insights(results){
     node('p','Trailed by 2+ towers · '+resultsFor(comebacks)));
   return box;
 }
+function comparison(done){
+  const box=node('details','','transfer-comparison');
+  const groups=new Map();
+  for(const m of done){
+    if(m.source!=='workshop')continue;
+    // The rule and preset name may change independently of the actual tower numbers.
+    const key=JSON.stringify([m.map,m.mode,m.difficulty,m.layout,m.build,m.tuning]);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(m);
+  }
+  if(!groups.size)return document.createDocumentFragment();
+  box.append(node('summary','Compare transfer rules'));
+  const select=node('select','');
+  select.setAttribute('aria-label','Workshop comparison group');
+  const rows=node('div','','rule-rows');
+  const sets=[...groups.values()];
+  sets.forEach(([m],i)=>{
+    select.add(new Option((i+1)+' · '+label(m.map)+' · '+m.difficulty+' · '+m.mode+' · '+m.layout+' · v'+m.build,i));
+  });
+  function render(){
+    const set=sets[select.selectedIndex], m=set[0];
+    const caps=[3,30,57,84].map(i=>m.tuning[i]);
+    rows.replaceChildren(node('p','Tier I · Forge '+caps[0]+' · Prism '+caps[1]+' · Bastion '+caps[2]+' · Mortar '+caps[3]+
+      ' · Laser minimum '+m.tuning[0]));
+    for(const [rule,title] of Object.entries(rules)){
+      const matches=set.filter(x=>x.rule===rule);
+      if(!matches.length)continue;
+      const mean=fn=>matches.reduce((n,x)=>n+fn(x),0)/matches.length;
+      const card=node('section','','rule-card');
+      const wins=matches.filter(x=>x.outcome==='victory').length;
+      card.append(node('strong',title+' · '+wins+' wins / '+matches.length+' finished'),
+        node('div',duration(mean(x=>x.seconds))+' avg · Peak '+Math.round(mean(x=>x.stats.peak))+' avg'));
+      if(matches.every(x=>x.stats.manualLimited!=null)){
+        card.append(node('div','Limited per game · Manual '+mean(x=>x.stats.manualLimited).toFixed(1)+
+          ' · Rally '+mean(x=>x.stats.rallyStops).toFixed(1)));
+      }
+      rows.append(card);
+    }
+  }
+  box.append(node('p','Finished Workshop games with identical tower settings, arena, difficulty, mode, layout and version. Filters apply. Seeds can differ.'));
+  if(sets.length>1)box.append(select);
+  box.append(rows);
+  select.onchange=render;
+  render();
+  return box;
+}
+
+function eventPages(m){
+  const trail=node('details','','event-trail');
+  trail.append(node('summary','Event timeline · '+m.timeline.length+(m.omitted?' saved · '+m.omitted+' omitted':'')));
+  const size=40, last=Math.max(0,Math.ceil(m.timeline.length/size)-1);
+  const controls=node('div','','event-controls'), list=node('div','','event-lines');
+  const prev=node('button','Earlier'), next=node('button','Later'), position=node('span','');
+  position.setAttribute('aria-live','polite');
+  let page=last;
+  const split=m.omitted && m.build!=='3.48'?m.timeline.length/2:-1;
+  function render(){
+    list.replaceChildren();
+    position.textContent=(page+1)+' / '+(last+1);
+    prev.disabled=!page;
+    next.disabled=page===last;
+    const start=page*size;
+    m.timeline.slice(start,start+size).forEach(([sec,verb,id,to,n],i)=>{
+      if(start+i===split) list.append(node('strong',m.omitted+' events omitted here'));
+      const action=({'auto':'rally send','auto-limit':'rally held','limit':'manual held'})[verb]||verb;
+      const msg=verb==='zone'?['Solar Surge','Verdant Ward','Void Vortex'][n]||'Zone':action+(id>=0?' #'+(id+1):'')+(to>=0?' → #'+(to+1):'')+(n?' × '+n:'');
+      list.append(node('div',duration(sec)+'  '+msg));
+    });
+  }
+  prev.onclick=()=>{page--;render();};
+  next.onclick=()=>{page++;render();};
+  controls.append(prev,position,next);
+  if(last)trail.append(controls);
+  if(m.omitted)trail.append(node('p',m.omitted+(split<0?' later':' middle')+' events omitted. Totals cover the full match.'));
+  trail.append(list);
+  trail.ontoggle=()=>{if(trail.open&&!list.childElementCount)render();};
+  return trail;
+}
+
 export function openDashboard(){
   loadLabStyle();
   const dlg=document.createElement('dialog');
@@ -80,12 +162,15 @@ export function openDashboard(){
   function detail(m){
     const box=document.createDocumentFragment();
     box.append(node('p',new Date(m.at).toLocaleString()+' · '+m.source+' · '+m.difficulty+' · '+m.mode+' · '+m.color+' · '+m.layout+' · v'+m.build));
-    box.append(node('p',m.profile+' / '+m.rule+' · Attempt '+m.attempt+' · '+quantity(m.stars,'star')+(m.personalBest?' · Best in log':'')));
+    box.append(node('p',m.profile+' / '+label(m.rule)+' · Attempt '+m.attempt+' · '+quantity(m.stars,'star')+(m.personalBest?' · Best in log':'')));
     if(m.source==='online')return box;
     const s=m.stats;
     box.append(node('p','First capture '+(s.firstCapture<0?'—':duration(s.firstCapture))+' · First attack '+(s.firstAttack<0?'—':duration(s.firstAttack))+' · Pushes converted '+s.converted+'/'+s.attacksResolved));
     box.append(node('p',[quantity(s.captures,'capture'),quantity(s.losses,'loss','losses'),quantity(s.upgrades,'upgrade'),quantity(s.laserKills,'laser kill'),quantity(s.siphons,'siphon')].join(' · ')));
     box.append(node('p','Peak '+quantity(s.peak,'troop')+' · Over cap '+s.overCapSeconds+' s across towers · '+s.rallyTroops+' by rally · '+s.heldBack+' held back'));
+    if(s.manualLimited!=null)box.append(node('p',
+      'Manual · '+s.manualLimited+' limited orders ('+s.manualBlocked+' fully blocked) · '+s.manualHeld+' troops held back'),
+      node('p','Rallies · '+s.rallyStops+' limited attempts ('+s.rallyBlocked+' fully blocked) · '+s.rallyHeld+' held back including retries'));
     if(m.history.length>1) box.append(territory(m));
     const more=node('details','');
     more.append(node('summary','Combat & powers'),
@@ -100,13 +185,7 @@ export function openDashboard(){
       table.append(node('span','#'+(t.id+1)+' '+kinds[t.kind]+(t.start===1?' ★':'')+' · '+duration(t.owned)+' · '+t.peak));
     }
     box.append(table);
-    const trail=node('details','');trail.append(node('summary','Event timeline'));
-    for(const [sec,verb,id,to,n] of m.timeline){
-      const msg=verb==='zone'?['Solar Surge','Verdant Ward','Void Vortex'][n]||'Zone':verb+(id>=0?' #'+(id+1):'')+(to>=0?' → #'+(to+1):'')+(n?' × '+n:'');
-      trail.append(node('div',duration(sec)+'  '+msg));
-    }
-    if(m.omitted)trail.append(node('p',m.omitted+' later events omitted. Totals cover the full match.'));
-    box.append(trail);
+    box.append(eventPages(m));
     return box;
   }
   function draw(){
@@ -139,7 +218,7 @@ export function openDashboard(){
     for(const [n,t] of [[done.length,'Finished'],[rate(wins.length,done.length),'Wins'],[done.length?duration(done.reduce((n,m)=>n+m.seconds,0)/done.length):'—','Avg time'],[visible.length-done.length,'Left early']]){
       const stat=node('div','');stat.append(node('b',n),node('small',t));totals.append(stat);
     }
-    $('.patterns').replaceChildren(insights(done));
+    $('.patterns').replaceChildren(insights(done),comparison(done));
     $('.arenas').replaceChildren();
     for(const map of new Set(done.map(m=>m.map))){
       const group=done.filter(m=>m.map===map),w=group.filter(m=>m.outcome==='victory').length;
@@ -152,7 +231,7 @@ export function openDashboard(){
     $('.matches').replaceChildren();
     if(!visible.length) $('.matches').append(node('p',list.length?'No matches fit these filters.':'No reports yet. Turn on recording, then play a match.'));
     for(const m of visible){
-      const row=node('details','');row.append(node('summary',label(m.map)+' · '+m.outcome+' · '+duration(m.seconds)));
+      const row=node('details','');row.append(node('summary',label(m.map)+' · '+m.outcome+' · '+duration(m.seconds)+(m.source==='workshop'?' · '+label(m.rule):'')));
       row.ontoggle=()=>{if(row.open&&row.children.length===1)row.append(detail(m));};
       $('.matches').append(row);
     }
@@ -167,7 +246,7 @@ export function openDashboard(){
   $('.download').onclick=()=>{
     const ids=new Set(visible.map(m=>m.id));
     const data=remote?visible.map(match=>({match})):records().filter(r=>ids.has(r.match.id));
-    const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,reports:data},null,2)],{type:'application/json'}));
+    const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,reports:data})],{type:'application/json'}));
     const a=document.createElement('a');a.href=url;a.download='primal-playtests.json';a.click();
     setTimeout(()=>URL.revokeObjectURL(url),15000);
   };

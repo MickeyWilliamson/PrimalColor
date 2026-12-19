@@ -128,3 +128,15 @@ body[data-theme=dark] .balance-lab :is(header, footer, button, summary, input, h
 .play-log .samples span {flex:1;display:flex;align-items:end;height:100%}
 .play-log .samples i {flex:1;background:var(--sky)}
 .play-log .samples i+i {background:var(--rose)}
+
+.workshop .wk-recall {width:100%;background:var(--sky);margin:3px 0}
+.play-log .transfer-comparison {margin:12px 0}
+.play-log .transfer-comparison select {width:100%}
+.play-log .rule-rows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:9px}
+.play-log .rule-rows p {grid-column:1/-1}
+.play-log .rule-card {background:var(--stock);color:var(--ink);border:2px solid;box-shadow:3px 3px var(--sky);padding:9px}
+.play-log .rule-card strong {display:block;background:var(--sun);padding:4px 6px;margin-bottom:6px}
+.play-log .event-controls {display:flex;justify-content:space-between;align-items:center;gap:4px;margin:10px 0}
+.play-log .event-lines {font-variant-numeric:tabular-nums;line-height:1.6;overflow-wrap:anywhere}
+.play-log .event-lines div:nth-child(odd) {background:#70acff24}
+.play-log .matches summary {scroll-margin-top:70px}

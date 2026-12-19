@@ -1,12 +1,16 @@
 # Primal Color · Start here
 
+## Transfer experiments and mobile HUD
+
+Build 3.49 expands [Playtest Log](PLAYTEST_LOG.md) timelines, separates manual limits from rally retries and compares finished Workshop runs with matched settings. Restore last test is opt-in and local. The troop balance meter keeps its width while Overdrive counts down (#64). No rule changes. Continue comparing friendly transfers before tuning arenas, tower identities or difficulty.
+
 ## Playtest analytics review
 
 The [Playtest Log](PLAYTEST_LOG.md) defaults off. Local reports do not require a Cloudflare database. The Worker rejects remote reads and writes until the private D1 binding, production hostname and two independent secrets are configured. Keep private sync invite-only. Public analytics remain a later decision.
 
 Tower Workshop → Apply to tests → Test arena launches an isolated solo run. Regular Play, Daily and online rules remain unchanged. Tower identity pairs the faster Forge and five-defender Prism with capped friendly rallies. Lab data now includes actual starting tower IDs to study #53 before adjusting spawns. Preserve the accessible Classic Triad start.
 
-Through [PR #54](https://github.com/MickeyWilliamson/PrimalColor/pull/54) (`bf71e90`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
+Through [PR #63](https://github.com/MickeyWilliamson/PrimalColor/pull/63) (`fb04a87`). Check [newer merges](https://github.com/MickeyWilliamson/PrimalColor/commits/main/) and [open issues](https://github.com/MickeyWilliamson/PrimalColor/issues) before planning work.
 
 ## Shipped milestones
 

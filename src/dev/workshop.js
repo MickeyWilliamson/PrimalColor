@@ -1,3 +1,4 @@
+import {records} from './playLog.js';
 import {presets,preset,selection,applyProfile} from './towerProfiles.js';
 
 export function loadLabStyle() {
@@ -58,6 +59,19 @@ export function openWorkshop(onApply=()=>{}) {
     const button=element('button',name);
     button.onclick=()=>{draft=preset(name);draw();};
     $('nav').append(button);
+  }
+  const last=records().find(r=>r.match.source==='workshop' && r.settings?.tiers &&
+    ['victory','defeat'].includes(r.match.outcome));
+  if(last){
+    const recall=element('button','Restore last test');
+    recall.type='button';
+    recall.className='wk-recall';
+    recall.onclick=()=>{
+      draft=structuredClone(last.settings);
+      draw();
+      $('.wk-tip').textContent='Restored the last finished Workshop match. Choose a transfer rule, then apply.';
+    };
+    $('nav').after(recall);
   }
   function status() {
     for(const btn of $('nav').children) btn.setAttribute('aria-pressed',String(btn.textContent===draft.name));

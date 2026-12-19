@@ -1802,7 +1802,7 @@ function syncHud() {
     if (pm.overdriveLeft > 0) {
       const pct = Math.max(0, Math.min(100, (pm.overdriveLeft / odDur) * 100));
       momentumFillEl.style.width = `${pct}%`;
-      momentumLabelEl.textContent = `OVERDRIVE ${pm.overdriveLeft.toFixed(1)}s · +28% SPAWN`;
+      momentumLabelEl.textContent = `OVERDRIVE ${pm.overdriveLeft.toFixed(1)}s`;
       momentumWrapEl.classList.add('overdrive');
     } else {
       const val = Math.max(0, Math.min(100, Math.round(pm.value || 0)));
